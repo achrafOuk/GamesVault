@@ -3,7 +3,10 @@
 	"compilerOptions": {
 		"composite": true,
 		"outDir": "dist",
+		"ignoreDeprecations": "6.0",
 		"baseUrl": ".",
+			"module": "ESNext", // or "NodeNext"
+			"moduleResolution": "Bundler", // or "NodeNext"
 		"paths": {
 			"@/*": ["./src/*"]
 		},

@@ -16,13 +16,18 @@
     "dev:server": "turbo -F server dev"
   },
   "dependencies": {
+    "@fastify/swagger": "^9.6.1",
+    "@fastify/swagger-ui": "^5.2.3",
     "dotenv": "^17.2.2",
+    "openapi-fetch": "^0.15.0",
+    "openapi-react-query": "^0.5.1",
     "zod": "^4.1.11"
   },
   "devDependencies": {
-    "turbo": "^2.5.4",
     "@biomejs/biome": "^2.2.0",
-    "@types/node": "^22.13.11"
+    "@types/node": "^22.13.11",
+    "openapi-typescript-codegen": "^0.29.0",
+    "turbo": "^2.5.4"
   },
   "packageManager": "npm@10.9.2"
 }
