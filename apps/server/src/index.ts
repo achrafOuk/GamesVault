@@ -6,8 +6,16 @@ import fastifySwaggerUi from "@fastify/swagger-ui";
 
 const fastify = Fastify({ logger: true });
 
+
+const baseCorsConfig = {
+  origin: process.env.CORS_ORIGIN || "",
+  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+  credentials: true,
+  maxAge: 86400,
+};
 // CORS
-fastify.register(fastifyCors);
+fastify.register(fastifyCors, baseCorsConfig);
 
 // SWAGGER
 fastify.register(fastifySwagger, {
@@ -24,7 +32,7 @@ fastify.register(fastifySwagger, {
 });
 
 // ROUTES MUST BE INSIDE A PLUGIN when using OpenAPI mode
-fastify.register(async function (app) {
+fastify.register(async (app) => {
   app.put("/some-route/:id", {
     schema: {
       operationId: "updateSomething",   // IMPORTANT: avoids silent ignore
@@ -80,7 +88,7 @@ fastify.register(async function (app) {
     }
   }, (req, res) => {
     return {
-      name: "test name",
+      name: ["A", "B", "C"][Math.floor(2 * Math.random())],
       id: "test id",
       obj: {
         ob: "dd",
