@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Tomorrow } from "next/font/google";
 import ReactQueryProvider from "@/providers/react-query";
+import "./globals.css";
 
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import type { ReactNode } from "react";
 
-const geistSans = Geist({
-	variable: "--font-geist-sans",
-	subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-	variable: "--font-geist-mono",
+const archivoSans = Archivo({
+	variable: "--font-archivo",
 	subsets: ["latin"],
 });
 
@@ -22,15 +19,15 @@ export const metadata: Metadata = {
 export default function RootLayout({
 	children,
 }: Readonly<{
-	children: React.ReactNode;
+	children: ReactNode;
 }>) {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang="en" className={"h-full"} suppressHydrationWarning>
 			<body
-				className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}
 			>
 				<ReactQueryProvider>
-					<ReactQueryDevtools/>
+					<ReactQueryDevtools />
 					{children}
 				</ReactQueryProvider>
 			</body>
