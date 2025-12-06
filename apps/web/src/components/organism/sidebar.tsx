@@ -1,57 +1,128 @@
-import React, {
-	createContext,
-	type ReactNode,
-	useContext,
-	useState,
-} from "react";
+import { motion } from "framer-motion";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import React, { type ReactNode, useState } from "react";
+import { cn } from "@/lib/utils";
+import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
 
-interface sidebarContextData {
-	open: boolean;
-	setOpen: (open: boolean) => void;
-}
-
-const sidebarContext = createContext<sidebarContextData | undefined>(undefined);
-
-export const SidebarProvider = sidebarContext.Provider;
-
-export const useSidebarContext = () => {
-	const context = useContext(sidebarContext);
-
-	if (!context) {
-		throw new Error("useSidebarContext must be used within a SidebarProvider");
-	}
-	return context;
-};
-
-export const SideBar: React.FC<{ children: React.ReactNode }> & {
+export const SideBar: React.FC<{ children: ReactNode; className?: string }> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
-	Element: React.FC<{ children: ReactNode }>;
-} = ({ children }) => {
-	const [open, setOpen] = useState(false);
+	Element: React.FC<{
+		children: ReactNode;
+		title: string;
+		isActive: boolean;
+		href: string;
+	}>;
+} = ({ children, className }) => {
+	const [open, setOpen] = useState(true);
 	const value = { open, setOpen };
 
 	return (
-		<sidebarContext.Provider value={value}>
-			<aside className={"w-72 border-r"}>{children}</aside>
-		</sidebarContext.Provider>
+		<SidebarProvider value={value}>
+			<motion.aside
+				className={cn("border-r", className)}
+				animate={{
+					width: open ? "280px" : "auto",
+				}}
+				transition={{ duration: 0.5 }}
+				initial={false}
+			>
+				{children}
+			</motion.aside>
+		</SidebarProvider>
 	);
 };
 
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
-	return <div className={"border-b-2 p-4"}>{children}</div>;
+	return (
+		<div className={"relative flex items-center gap-4 border-b p-6 uppercase"}>
+			<Image src="/logo.svg" alt="logo" width={32} height={32} />
+			{open && <div>{children}</div>}
+			<button
+				onClick={() => setOpen(!open)}
+				type={"button"}
+				className={
+					"translate-0 absolute right-0 mr-[-10px] transform cursor-pointer rounded-full border-r-2 bg-background"
+				}
+			>
+				{!open ? (
+					<ChevronRight className={"h-5 w-5"} />
+				) : (
+					<ChevronLeft className={"h-5 w-5"} />
+				)}
+			</button>
+		</div>
+	);
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
-	return <div className={"flex w-full flex-col gap-2 p-6"}>{children}</div>;
+	const { open } = useSidebarContext();
+
+	const containerVariants = {
+		open: {
+			transition: {
+				staggerChildren: 0.05,
+			},
+		},
+		closed: {
+			transition: {
+				staggerChildren: 0.03,
+				staggerDirection: -1,
+			},
+		},
+	};
+
+	return (
+		<motion.div
+			className={"flex w-full flex-col gap-2 p-4"}
+			variants={containerVariants}
+			initial={false}
+			animate={open ? "open" : "closed"}
+		>
+			{children}
+		</motion.div>
+	);
 };
 
-const SidebarElement: React.FC<{ children: ReactNode }> = ({ children }) => {
+const SidebarElement: React.FC<{
+	children: ReactNode;
+	title: string;
+	isActive: boolean;
+	href: string;
+}> = ({ children, title, isActive, href }) => {
+	const { open } = useSidebarContext();
+
+	const itemVariants = {
+		open: {
+			opacity: 1,
+			x: 0,
+		},
+		closed: {
+			opacity: 1,
+			x: 0,
+		},
+	};
+
 	return (
-		<div className={"flex gap-2 rounded-2xl bg-primary p-2 text-sm"}>
-			{children}
-		</div>
+		// @ts-expect-error
+		<Link href={href}>
+			<motion.div
+				className={cn(
+					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-secondary text-sm transition-colors duration-200",
+					isActive && "bg-primary text-foreground",
+				)}
+				variants={itemVariants}
+				whileHover={{ scale: 1.02 }}
+				whileTap={{ scale: 0.98 }}
+				transition={{ duration: 0.1 }}
+			>
+				{children}
+				{open && <p>{title}</p>}
+			</motion.div>
+		</Link>
 	);
 };
 

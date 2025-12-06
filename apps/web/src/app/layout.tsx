@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Archivo, Tomorrow } from "next/font/google";
+import { Archivo } from "next/font/google";
 import ReactQueryProvider from "@/providers/react-query";
 import "./globals.css";
 
@@ -23,6 +23,13 @@ export default function RootLayout({
 }>) {
 	return (
 		<html lang="en" className={"h-full"} suppressHydrationWarning>
+			<head>
+				<script
+					src="https://cdn.jsdelivr.net/npm/react-scan"
+					crossOrigin={"anonymous"}
+				/>
+				<title>FT_TRANSCENDENCE</title>
+			</head>
 			<body
 				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}
 			>
