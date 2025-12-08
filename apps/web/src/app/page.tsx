@@ -1,7 +1,8 @@
 "use client";
 
+import { EXPORT } from "@ft_transcendence/config/exported";
 import { useQuery } from "@tanstack/react-query";
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { $api } from "@/utils/api";
@@ -18,28 +19,15 @@ export default function Home() {
 	// 			.queryKey as readonly string[],
 	// 	},
 	// });
-
+	// useEffect(() => {
+	// 	console.log(EXPORT);
+	// }, []);
 	// if (isPending) return <Loader />;
-	const soundRef = useRef<HTMLAudioElement | null>(null);
-	const playSound = () => soundRef.current?.play();
+
 	return (
 		<GlobalLayout>
-			{/** biome-ignore lint/a11y/useMediaCaption: <explanation> */}
-			<audio
-				ref={soundRef}
-				src="/hover-button.mp3"
-				autoPlay={false}
-				preload="auto"
-			/>
-			<button
-				type={"button"}
-				onMouseOver={async () => {
-					await playSound();
-				}}
-				onFocus={() => {}}
-			>
-				button
-			</button>
+			{/*// your code goes here */}
+			<div>Hello World</div>
 		</GlobalLayout>
 	);
 }

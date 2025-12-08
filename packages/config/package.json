@@ -1,5 +1,18 @@
 {
 	"name": "@ft_transcendence/config",
 	"version": "0.0.0",
-	"private": true
+	"type": "module",
+	"scripts": {
+		"build": "tsc",
+		"dev": "tsc -w"
+	},
+	"exports": {
+		"./exported": {
+			"types": "./exported.ts",
+			"default": "./dist/exported.js"
+		}
+	},
+	"devDependencies": {
+		"typescript": "^5.9.3"
+	}
 }

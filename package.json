@@ -1,38 +1,39 @@
 {
-  "name": "ft_transcendence",
-  "private": true,
-  "type": "module",
-  "workspaces": [
-    "apps/*",
-    "packages/*"
-  ],
-  "scripts": {
-    "check": "biome check --write .",
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "check-types": "turbo check-types",
-    "dev:native": "turbo -F native dev",
-    "dev:web": "turbo -F web dev",
-    "dev:server": "turbo -F server dev"
-  },
-  "dependencies": {
-    "@fastify/swagger": "^9.6.1",
-    "@fastify/swagger-ui": "^5.2.3",
-    "@tailwindcss/postcss": "^4.1.17",
-    "@tanstack/react-query-devtools": "^5.91.0",
-    "dotenv": "^17.2.2",
-    "framer-motion": "^12.23.25",
-    "openapi-fetch": "^0.15.0",
-    "openapi-react-query": "^0.5.1",
-    "postcss": "^8.5.6",
-    "tailwindcss": "^4.1.17",
-    "zod": "^4.1.11"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.2.0",
-    "@types/node": "^22.13.11",
-    "openapi-typescript-codegen": "^0.29.0",
-    "turbo": "^2.5.4"
-  },
-  "packageManager": "npm@10.9.2"
+	"name": "ft_transcendence",
+	"private": true,
+	"type": "module",
+	"workspaces": [
+		"apps/*",
+		"packages/*"
+	],
+	"scripts": {
+		"check": "biome check --write .",
+		"dev": "turbo dev",
+		"build": "turbo build",
+		"check-types": "turbo check-types",
+		"dev:native": "turbo -F native dev",
+		"dev:web": "turbo -F web dev",
+		"dev:server": "turbo -F server dev"
+	},
+	"dependencies": {
+		"@fastify/swagger": "^9.6.1",
+		"@fastify/swagger-ui": "^5.2.3",
+		"@tailwindcss/postcss": "^4.1.17",
+		"@tanstack/react-query-devtools": "^5.91.0",
+		"dotenv": "^17.2.2",
+		"framer-motion": "^12.23.25",
+		"openapi-fetch": "^0.15.0",
+		"openapi-react-query": "^0.5.1",
+		"postcss": "^8.5.6",
+		"tailwindcss": "^4.1.17",
+		"zod": "^4.1.11",
+		"@ft_transcendence/config": "workspace:packages/config"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.2.0",
+		"@types/node": "^22.13.11",
+		"openapi-typescript-codegen": "^0.29.0",
+		"turbo": "^2.5.4"
+	},
+	"packageManager": "npm@10.9.2"
 }
