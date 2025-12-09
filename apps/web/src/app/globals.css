@@ -118,3 +118,12 @@
 		@apply bg-background text-foreground;
 	}
 }
+
+.lucide {
+	height: 1.2em;
+	width: 1.2em;
+}
+
+input[aria-invalid="true"] {
+	border-color: var(--destructive);
+}

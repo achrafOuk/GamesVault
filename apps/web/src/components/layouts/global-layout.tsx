@@ -9,7 +9,7 @@ export default function GlobalLayout({ children }: { children: ReactNode }) {
 			<GameSideBar />
 			<div className={"flex grow flex-col"}>
 				<Header title={"ft_transcendence"} />
-				{children}
+				<div className={"p-6"}>{children}</div>
 			</div>
 		</main>
 	);

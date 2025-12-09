@@ -3,9 +3,8 @@
  * Do not make direct changes to the file.
  */
 
-
 export interface paths {
-    "/some-route/{id}": {
+    "/getToken": {
         parameters: {
             query?: never;
             header?: never;
@@ -13,59 +12,31 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** @description Update a resource */
-        put: operations["updateSomething"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/health-check": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Returns basic health info
-         * @description Check API health
-         */
-        get: {
+        put?: never;
+        post: {
             parameters: {
                 query?: never;
                 header?: never;
                 path?: never;
                 cookie?: never;
             };
-            requestBody?: never;
+            requestBody: {
+                content: {
+                    "application/json": {
+                        username: string;
+                    };
+                };
+            };
             responses: {
-                /** @description Successful health check */
+                /** @description Default Response */
                 200: {
                     headers: {
                         [name: string]: unknown;
                     };
-                    content: {
-                        "application/json": {
-                            /** @example test name */
-                            name?: string;
-                            /** @example test id */
-                            id?: string;
-                            obj?: {
-                                /** @example dd */
-                                ob?: string;
-                                /** @example aa */
-                                oo?: string;
-                            };
-                        };
-                    };
+                    content?: never;
                 };
             };
         };
-        put?: never;
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -83,35 +54,4 @@ export interface components {
     pathItems: never;
 }
 export type $defs = Record<string, never>;
-export interface operations {
-    updateSomething: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: {
-            content: {
-                "application/json": {
-                    hello?: string;
-                };
-            };
-        };
-        responses: {
-            /** @description Default Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        hello?: string;
-                    };
-                };
-            };
-        };
-    };
-}
+export type operations = Record<string, never>;

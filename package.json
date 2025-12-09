@@ -16,8 +16,10 @@
 		"dev:server": "turbo -F server dev"
 	},
 	"dependencies": {
+		"@fastify/cookie": "^11.0.2",
 		"@fastify/swagger": "^9.6.1",
 		"@fastify/swagger-ui": "^5.2.3",
+		"@ft_transcendence/config": "workspace:packages/config",
 		"@tailwindcss/postcss": "^4.1.17",
 		"@tanstack/react-query-devtools": "^5.91.0",
 		"dotenv": "^17.2.2",
@@ -25,9 +27,10 @@
 		"openapi-fetch": "^0.15.0",
 		"openapi-react-query": "^0.5.1",
 		"postcss": "^8.5.6",
+		"socket.io": "^4.8.1",
+		"socket.io-client": "^4.8.1",
 		"tailwindcss": "^4.1.17",
-		"zod": "^4.1.11",
-		"@ft_transcendence/config": "workspace:packages/config"
+		"zod": "^4.1.11"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.2.0",
