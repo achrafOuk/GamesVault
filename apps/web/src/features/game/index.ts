@@ -1,0 +1,2 @@
+// game feature entry
+export {};

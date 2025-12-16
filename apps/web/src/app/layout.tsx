@@ -1,0 +1,43 @@
+import type { Metadata } from "next";
+import { Archivo } from "next/font/google";
+import ReactQueryProvider from "@/providers/react-query";
+import "./globals.css";
+
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import type { ReactNode } from "react";
+
+const archivoSans = Archivo({
+	variable: "--font-archivo",
+	subsets: ["latin"],
+});
+
+export const metadata: Metadata = {
+	title: "ft_transcendence",
+	description: "ft_transcendence",
+};
+
+export default function RootLayout({
+	children,
+}: Readonly<{
+	children: ReactNode;
+}>) {
+	return (
+		<html lang="en" className={"h-full"} suppressHydrationWarning>
+			<head>
+				<script
+					src="https://cdn.jsdelivr.net/npm/react-scan"
+					crossOrigin={"anonymous"}
+				/>
+				<title>FT_TRANSCENDENCE</title>
+			</head>
+			<body
+				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}
+			>
+				<ReactQueryProvider>
+					<ReactQueryDevtools />
+					{children}
+				</ReactQueryProvider>
+			</body>
+		</html>
+	);
+}

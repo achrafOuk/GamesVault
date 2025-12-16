@@ -1,0 +1,12 @@
+packages:
+  - apps/*
+  - packages/*
+
+catalog:
+  '@types/node': ^22.13.11
+  dotenv: ^17.2.2
+  typescript: ^5
+  zod: ^4.1.13
+
+ignoredBuiltDependencies:
+  - esbuild
