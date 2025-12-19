@@ -28,6 +28,7 @@ export default function RootLayout({
 					src="https://cdn.jsdelivr.net/npm/react-scan"
 					crossOrigin={"anonymous"}
 				/>
+				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 				<title>FT_TRANSCENDENCE</title>
 			</head>
 			<body
