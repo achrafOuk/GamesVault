@@ -1,7 +1,7 @@
 "use client";
 
-import { MutationCache } from "@tanstack/query-core";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+// import { MutationCache } from "@tanstack/query-core";
+import {MutationCache, QueryClient, QueryClientProvider} from "@tanstack/react-query";
 import type { FetchOptions } from "openapi-fetch";
 import type React from "react";
 
