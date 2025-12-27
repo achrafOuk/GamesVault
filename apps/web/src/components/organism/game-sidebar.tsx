@@ -42,7 +42,7 @@ export const GameSideBar: React.FC = () => {
 	const pathname = usePathname();
 
 	return (
-		<SideBar className={`${poppins.className}`}>
+		<SideBar state={pathname !== "/game"} className={`${poppins.className}`}>
 			<SideBar.Header>Ping Pong</SideBar.Header>
 			<SideBar.Group>
 				{SIDE_BAR_ELEMENTS.map(({ title, icon, link }) => (

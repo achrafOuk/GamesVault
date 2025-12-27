@@ -12,7 +12,7 @@ export default function Game() {
 
 	return (
 		<GlobalLayout>
-			<canvas id="game" className={"h-full w-full border-4 border-primary"} />
+			<canvas id="game" className={"w-full border-4 border-primary"} />
 		</GlobalLayout>
 	);
 }

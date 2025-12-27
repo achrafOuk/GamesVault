@@ -6,7 +6,7 @@ import React, { type ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
 
-export const SideBar: React.FC<{ children: ReactNode; className?: string }> & {
+export const SideBar: React.FC<{ children: ReactNode; className?: string, state: boolean }> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
 	Element: React.FC<{
@@ -15,8 +15,8 @@ export const SideBar: React.FC<{ children: ReactNode; className?: string }> & {
 		isActive: boolean;
 		href: string;
 	}>;
-} = ({ children, className }) => {
-	const [open, setOpen] = useState(true);
+} = ({ children, className, state }) => {
+	const [open, setOpen] = useState(state);
 	const value = { open, setOpen };
 
 	return (
@@ -107,7 +107,6 @@ const SidebarElement: React.FC<{
 	};
 
 	return (
-		// @ts-expect-error
 		<Link href={href}>
 			<motion.div
 				className={cn(
