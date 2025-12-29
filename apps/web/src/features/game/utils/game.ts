@@ -16,12 +16,14 @@ interface Result {
 export abstract class Game {
     protected canvas: HTMLCanvasElement;
     protected context: CanvasRenderingContext2D;
+    readonly aspect_ratio: number;
 
     protected status: GameStatus;
     protected result: Result | null;
     protected constructor() {
         this.canvas = document.getElementById("game") as HTMLCanvasElement;
         this.context = this.canvas.getContext("2d") as CanvasRenderingContext2D;
+        this.aspect_ratio = 0.5;
 
         this.status = "waiting";
         this.result = null;
@@ -35,8 +37,8 @@ export abstract class Game {
     resume() {
         this.status = "playing";
     }
-    resize() {
-        this.canvas.width = window.innerWidth;
-        this.canvas.height = (this.canvas.width * 0.5);
+    resize(width: number) {
+        this.canvas.width = width;
+        this.canvas.height = (width * this.aspect_ratio);
     }
 }

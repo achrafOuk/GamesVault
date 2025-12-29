@@ -1,14 +1,23 @@
 import {Team} from "./team";
 import {Player} from "./player";
-import {applyPlayerBallInteractions, applyPlayerInput, moveBall, pickUpBall, PlayerInput} from "./player.input";
+import {
+    applyPlayerBallInteractions,
+    applyPlayerInput,
+    moveBall,
+    pickUpBall,
+    PlayerCollisionSystem,
+    PlayerInput
+} from "./player.input";
 
 export const TICK_RATE = 60;
 export const SPEED = 1 / TICK_RATE;
-export const PLAYER_RADIUS = 0.05;
-export const BALL_RADIUS = 0.02;
+export const PLAYER_RADIUS = 0.1;
+export const BALL_RADIUS = 0.03;
 export const TURN_SPEED = SPEED * 4;
 export const MOVE_SPEED = SPEED / 4;
-export const FRICTION_DECREMENT = SPEED * (5 / 1000);
+export const FRICTION_DECREMENT = SPEED * (2 / 1000);
+export const WORLD_WIDTH = 2;
+export const WORLD_HEIGHT = 1;
 
 export class Ball {
     constructor() {
@@ -72,8 +81,8 @@ export class Room {
             radius: PLAYER_RADIUS,
             roomId: room_id,
             position: {
-                x: 100,
-                y: 100 * this.players.size,
+                x: PLAYER_RADIUS * WORLD_WIDTH,
+                y: PLAYER_RADIUS * WORLD_HEIGHT * (this.players.size + 1) * 2
             }
         };
 
@@ -103,6 +112,9 @@ export class Room {
     applyInputs(player_id: string, player: Player, input: PlayerInput | undefined) {
             if (!input) return;
             applyPlayerInput(player, input);
+            for (const [id, player2] of this.players) {
+                PlayerCollisionSystem(player, player2);
+            }
             applyPlayerBallInteractions(player_id, input, this.ball)
     }
 
@@ -113,6 +125,7 @@ export class Room {
             this.applyInputs(id, player, input);
             pickUpBall(id, player, this.ball);
             moveBall(this.ball, this.players.get(this.ball.ownerId || "") || null)
+
         }
     }
 }

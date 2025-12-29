@@ -1,10 +1,11 @@
-import {Game} from "@/features/game/utils/game";
 import {FootBall} from "@/features/game/utils/foot";
 
 export function main() {
 	const player_name = window.prompt("chose a nickname to join") || "guest"
 	const game = new FootBall(player_name);
 	game.init();
+
+	// keys listeners
 	document.addEventListener("keydown", (e) => {
 		if (["ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft"].includes(e.key)) {
 			e.preventDefault();
@@ -14,9 +15,19 @@ export function main() {
 	document.addEventListener("keyup", (e) => {
 		game.setKeys(e.key, false)
 	})
-	document.addEventListener("resize", () => {
-		game.resize()
+
+	// resize observer
+	const gameContainer = document.getElementById("game") as HTMLElement;
+	const resizeObserver = new ResizeObserver((entries) => {
+		const entry = entries[0];
+		 const {width, height} = entry.contentRect;
+
+		 game.resize(width);
 	})
+
+	resizeObserver.observe(gameContainer);
+
+	// game loop
 	const play = () => {
 		game.update();
 		game.draw();

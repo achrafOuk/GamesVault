@@ -1,5 +1,15 @@
 import {Player} from "./player";
-import {Ball, FRICTION_DECREMENT, MOVE_SPEED, PLAYER_RADIUS, SPEED, TICK_RATE, TURN_SPEED} from "./room";
+import {
+    Ball,
+    BALL_RADIUS,
+    FRICTION_DECREMENT,
+    MOVE_SPEED,
+    PLAYER_RADIUS,
+    SPEED,
+    TICK_RATE,
+    TURN_SPEED,
+    WORLD_HEIGHT, WORLD_WIDTH
+} from "./room";
 
 export interface PlayerInput {
     up: boolean;
@@ -9,6 +19,8 @@ export interface PlayerInput {
     kick: boolean;
     pass: boolean;
 }
+
+const clamp = (num, min, max) => Math.min(Math.max(num, min), max);
 
 export function handleCollision() {
 
@@ -29,9 +41,39 @@ export function applyPlayerInput(player: Player, input: PlayerInput) {
         player.position.x -= Math.cos(player.angle) * MOVE_SPEED;
         player.position.y -= Math.sin(player.angle) * MOVE_SPEED;
     }
+    // min: player radius | max: 100% - player radius
+    player.position.x = clamp(player.position.x, player.radius, WORLD_WIDTH - player.radius);
+    player.position.y = clamp(player.position.y, player.radius, WORLD_HEIGHT - player.radius);
+}
 
-    player.position.x = Math.min(1 - player.radius, Math.max(player.radius, player.position.x));
-    player.position.y = Math.min(1 - player.radius * 2, Math.max(player.radius * 2, player.position.y));
+
+export function PlayerCollisionSystem(a: Player, b: Player) {
+    const dx = a.position.x - b.position.x;
+    const dy = b.position.y - b.position.y;
+
+    const dist = Math.sqrt(dx * dx + dy * dy);
+
+    const minDist = a.radius + b.radius;
+
+    if (dist === 0 || dist >= minDist) return;
+    console.log("HELLO LIMIT")
+
+    const cx = Math.cos(a.angle);
+    const cy = Math.sin(a.angle);
+
+    const overlap = minDist - dist;
+
+    a.position.x -= cx * overlap;
+    a.position.y -= cy * overlap;
+
+    b.position.x += cx * overlap;
+    b.position.y += cy * overlap;
+
+    // clamp(a.position.x, a.radius, WORLD_WIDTH - a.radius);
+    // clamp(b.position.x, b.radius, WORLD_WIDTH - b.radius);
+    //
+    // clamp(a.position.y, a.radius, WORLD_HEIGHT - a.radius);
+    // clamp(b.position.y, b.radius, WORLD_HEIGHT - b.radius);
 }
 
 export function pickUpBall(playerId: string, player: Player, ball: Ball) {
@@ -56,20 +98,18 @@ export function moveBall(ball: Ball, owner: Player | null) {
         ball.position.x = owner.position.x;
         ball.position.y = owner.position.y;
         ball.angle = owner.angle;
-        // ratio is 1/2
         ball.velocity.x = Math.cos(owner.angle) * (owner.radius);
-        ball.velocity.y = Math.sin(owner.angle) * ((owner.radius) * 2);
+        ball.velocity.y = Math.sin(owner.angle) * (owner.radius);
     }
     else {
-        // ratio is 1/2
         ball.velocity.x = Math.cos(ball.angle) * (ball.friction);
-        ball.velocity.y = Math.sin(ball.angle) * (ball.friction * 2);
+        ball.velocity.y = Math.sin(ball.angle) * (ball.friction);
         if (ball.friction > 0)
             ball.friction -= FRICTION_DECREMENT;
     }
-    if ((ball.position.x + ball.velocity.x) > 1 || (ball.position.x + ball.velocity.x) < 0)
+    if ((ball.position.x + ball.velocity.x + ball.radius) > WORLD_WIDTH || (ball.position.x + ball.velocity.x - ball.radius) < 0)
         ball.d.x *= -1;
-    if ((ball.position.y + ball.velocity.y) > 1 || (ball.position.y + ball.velocity.y) < 0)
+    if ((ball.position.y + ball.velocity.y + ball.radius) > WORLD_HEIGHT || (ball.position.y + ball.velocity.y - ball.radius ) < 0)
         ball.d.y *= -1;
 
     ball.position.x += ball.velocity.x * ball.d.x;
