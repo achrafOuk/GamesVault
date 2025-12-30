@@ -35,11 +35,13 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   @SubscribeMessage('join-room')
-  handleJoinRoom(@MessageBody() body: any, @ConnectedSocket() client: Socket): any {
+  handleJoinRoom(
+    @MessageBody() body: any,
+    @ConnectedSocket() client: Socket,
+  ): any {
     const player = this.gameService.joinRoom(body.player_id, body.room_id, "HUMAN");
 
     client.join(player.roomId);
-
     return player;
   }
 
@@ -50,7 +52,10 @@ export class GameGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   @SubscribeMessage('get-snapshot')
-  handleGetSnapshot(@MessageBody() body: any, @ConnectedSocket() client: Socket): any {
+  handleGetSnapshot(
+    @MessageBody() body: any,
+    @ConnectedSocket() client: Socket,
+  ): any {
     return this.gameService.getSnapshot(body.room_id);
   }
 

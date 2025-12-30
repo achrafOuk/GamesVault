@@ -1,0 +1,9 @@
+export const TICK_RATE = 60;
+export const SPEED = 1 / TICK_RATE;
+export const PLAYER_RADIUS = 0.1;
+export const BALL_RADIUS = 0.03;
+export const TURN_SPEED = SPEED * 2;
+export const MOVE_SPEED = SPEED / 2;
+export const FRICTION_DECREMENT = SPEED * (2 / 1000);
+export const WORLD_WIDTH = 2;
+export const WORLD_HEIGHT = 1;

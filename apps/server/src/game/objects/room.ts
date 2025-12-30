@@ -1,0 +1,109 @@
+import { Team } from './team';
+import { Player, PlayerInput } from '../interfaces/player';
+import {
+  applyPlayerInputSystem,
+  PlayerCollisionSystem,
+} from '../systems/player.systems';
+import { moveBallSystem, pickUpBallSystem } from '../systems/ball.systems';
+import {
+  PLAYER_RADIUS,
+  TICK_RATE,
+  WORLD_HEIGHT,
+  WORLD_WIDTH,
+} from '../constants/game';
+import { applyPlayerBallInteractions } from '../interactions/player.interactions';
+import { Ball } from './ball';
+
+export class Room {
+  teams: {
+    A: Team;
+    B: Team;
+  };
+  ball: Ball;
+  players: Map<string, Player>;
+  private tick: number;
+  interval: NodeJS.Timeout;
+
+  constructor() {
+    this.tick = 0;
+    this.teams = {
+      A: new Team('1', 'team a'),
+      B: new Team('2', 'team b'),
+    };
+    this.players = new Map();
+    this.ball = new Ball();
+    this.start();
+  }
+
+  start() {
+    this.interval = setInterval(() => {
+      this.update();
+    }, 1000 / TICK_RATE);
+  }
+
+  join(type: 'HUMAN' | 'AI', player_id: string, room_id: string): Player {
+    const alreadyJoined = this.players.get(player_id);
+    if (alreadyJoined) return alreadyJoined;
+    const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
+    const player = {
+      id: player_id,
+      controller: type,
+      angle: 0,
+      inputBuffer: [],
+      teamId: team.id,
+      radius: PLAYER_RADIUS,
+      roomId: room_id,
+      position: {
+        x: PLAYER_RADIUS * WORLD_WIDTH,
+        y: PLAYER_RADIUS * WORLD_HEIGHT * (this.players.size + 1) * 2,
+      },
+    };
+
+    this.players.set(player.id, player);
+    if (this.players.size % 2 === 0) {
+      this.teams.A.addPlayer(player_id);
+    } else {
+      this.teams.B.addPlayer(player_id);
+    }
+    return player;
+  }
+
+  receiveInput(player_id: string, input: PlayerInput) {
+    const player = this.players.get(player_id);
+
+    if (!player) return;
+
+    player.inputBuffer.push(input);
+
+    if (player.inputBuffer.length > 30) {
+      player.inputBuffer.shift();
+    }
+  }
+
+  applyInputs(
+    player_id: string,
+    player: Player,
+    input: PlayerInput | undefined,
+  ) {
+    if (!input) return;
+    applyPlayerInputSystem(player, input);
+    applyPlayerBallInteractions(player_id, input, this.ball);
+  }
+
+  private update() {
+    this.tick++;
+    for (const [id, player] of this.players) {
+      const input = player.inputBuffer.shift();
+      this.applyInputs(id, player, input);
+      for (const [, player2] of this.players) {
+        PlayerCollisionSystem(player, player2);
+      }
+      pickUpBallSystem(id, player, this.ball);
+      moveBallSystem(
+        this.ball,
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
+        this.players.get(this.ball.ownerId || '') || null,
+      );
+    }
+  }
+}

@@ -71,6 +71,10 @@ export class FootBall extends Game {
         const scaleY = this.canvas.height / FIELD.height;
         const scale = Math.min(scaleX, scaleY);
 
+        const GOAL_HEIGHT = 0.5;
+        this.context.fillStyle = "white";
+        this.context.fillRect(0, ((FIELD.height / 2) - (GOAL_HEIGHT / 2)) * scale, 20, GOAL_HEIGHT *  scale);
+        this.context.fillRect(FIELD.width * scale - 20, ((FIELD.height / 2) - (GOAL_HEIGHT / 2)) * scale, 20, GOAL_HEIGHT *  scale);
         this.snapshot.players.forEach((player: Player) => {
             const scaled_position = {
                 x: scale * player.position.x,
