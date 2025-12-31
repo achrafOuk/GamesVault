@@ -3,7 +3,7 @@ import {FootBall} from "@/features/game/utils/foot";
 export function main() {
 	const player_name = window.prompt("chose a nickname to join") || "guest"
 	const game = new FootBall(player_name);
-	game.init();
+	game.init().then();
 
 	// keys listeners
 	document.addEventListener("keydown", (e) => {
@@ -20,7 +20,7 @@ export function main() {
 	const gameContainer = document.getElementById("game") as HTMLElement;
 	const resizeObserver = new ResizeObserver((entries) => {
 		const entry = entries[0];
-		 const {width, height} = entry.contentRect;
+		 const {width} = entry.contentRect;
 
 		 game.resize(width);
 	})

@@ -9,6 +9,7 @@ export function applyPlayerBallInteractions(
 ) {
   if (input.kick && ball.ownerId === player_id) {
     ball.ownerId = null;
+    ball.lastOwnerId = player_id;
     ball.status = 'kicked';
     ball.friction = SPEED;
   }

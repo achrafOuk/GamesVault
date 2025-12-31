@@ -1,3 +1,5 @@
+import {Draw} from "@/features/game/utils/canvas-helpers";
+
 interface User {
     id: string;
     username: string;
@@ -14,15 +16,14 @@ interface Result {
 }
 
 export abstract class Game {
-    protected canvas: HTMLCanvasElement;
-    protected context: CanvasRenderingContext2D;
+    readonly drawer: Draw;
     readonly aspect_ratio: number;
 
     protected status: GameStatus;
     protected result: Result | null;
     protected constructor() {
-        this.canvas = document.getElementById("game") as HTMLCanvasElement;
-        this.context = this.canvas.getContext("2d") as CanvasRenderingContext2D;
+        const canvas = document.getElementById("game") as HTMLCanvasElement;
+        this.drawer = new Draw(canvas);
         this.aspect_ratio = 0.5;
 
         this.status = "waiting";
@@ -38,7 +39,6 @@ export abstract class Game {
         this.status = "playing";
     }
     resize(width: number) {
-        this.canvas.width = width;
-        this.canvas.height = (width * this.aspect_ratio);
+        this.drawer.resize(width);
     }
 }

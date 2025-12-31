@@ -1,11 +1,12 @@
 import {io, type Socket} from "socket.io-client";
 
 import type {Player, PlayerInput} from "@/features/game/interfaces/player";
-import {drawCircle} from "@/features/game/utils/canvas-helpers";
 import {Game} from "@/features/game/utils/game";
 import type {Snapshot} from "@/features/game/interfaces/snapshot";
 
-const FIELD = {width: 2, height: 1};
+export const FIELD = {width: 2, height: 1};
+export const ASPECT_RATIO = 0.5;
+export const GOAL_HEIGHT = 0.5;
 
 export class FootBall extends Game {
     protected keys: Record<string, boolean>;
@@ -29,10 +30,11 @@ export class FootBall extends Game {
     setKeys(key: string, state: boolean) {
         this.keys[key] = state;
     }
-    init() {
-        this.context.fillStyle = "black";
-        this.context.rect(0, 0, this.canvas.width, this.canvas.height);
-        this.context.fill();
+    async init() {
+        await this.drawer.load_assets([{
+            name: "blue_1",
+            path: "/game_1_imgs/blue/1.png",
+        }])
         this.socket.emit("join-room", {
             room_id: "1",
             player_id: this.player_id,
@@ -64,37 +66,17 @@ export class FootBall extends Game {
         })
     }
     draw() {
-        this.context.fillStyle = "black";
-        this.context.rect(0, 0, this.canvas.width, this.canvas.height);
-        this.context.fill();
-        const scaleX = this.canvas.width / FIELD.width;
-        const scaleY = this.canvas.height / FIELD.height;
-        const scale = Math.min(scaleX, scaleY);
-
-        const GOAL_HEIGHT = 0.5;
-        this.context.fillStyle = "white";
-        this.context.fillRect(0, ((FIELD.height / 2) - (GOAL_HEIGHT / 2)) * scale, 20, GOAL_HEIGHT *  scale);
-        this.context.fillRect(FIELD.width * scale - 20, ((FIELD.height / 2) - (GOAL_HEIGHT / 2)) * scale, 20, GOAL_HEIGHT *  scale);
+        this.drawer.drawBg("black");
+        this.drawer.drawBorder("red");
         this.snapshot.players.forEach((player: Player) => {
-            const scaled_position = {
-                x: scale * player.position.x,
-                y: scale * player.position.y,
-            }
-            const player_size = this.player_radius * scale;
-            drawCircle(this.context, scaled_position.x, scaled_position.y, player_size, player.teamId === "1" ? "blue" : "red");
+            this.drawer.drawAsset(player.position.x, player.position.y, player.radius);
             const indicator_pos = {
-                x: scaled_position.x + Math.cos(player.angle) * 20,
-                y: scaled_position.y + Math.sin(player.angle) * 20,
+                x: player.position.x + Math.cos(player.angle) * 0.03,
+                y: player.position.y + Math.sin(player.angle) * 0.03,
             }
-            drawCircle(this.context, indicator_pos.x, indicator_pos.y, player_size / 3, "green");
+            this.drawer.drawCircle(indicator_pos.x, indicator_pos.y, 0.04, "green");
         })
-        const scaled_ball_pos = {
-            x: scale * this.snapshot.ball.position.x,
-            y: scale * this.snapshot.ball.position.y,
-        }
-        drawCircle(this.context, scaled_ball_pos.x, scaled_ball_pos.y, this.snapshot.ball.radius * scale, "yellow");
-        this.context.strokeStyle = "red";
-        this.context.strokeRect(0, 0, FIELD.width * scale, FIELD.height * scale);
-        this.context.fill()
+        const ball = this.snapshot.ball;
+        this.drawer.drawCircle(ball.position.x, ball.position.y, ball.radius, "yellow");
     }
 }

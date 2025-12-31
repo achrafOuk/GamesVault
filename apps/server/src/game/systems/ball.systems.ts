@@ -1,12 +1,15 @@
-import { Player } from '../interfaces/player';
+import { Coordinates, Player } from '../interfaces/player';
 
 import {
   FRICTION_DECREMENT,
+  GOAL_HEIGHT,
   SPEED,
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../constants/game';
 import { Ball } from '../objects/ball';
+import { Room } from '../objects/room';
+import { checkGoalBoundaries, checkWorldBoundaries } from '../extra/boundaries';
 
 export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
   const dx = player.position.x - ball.position.x;
@@ -28,6 +31,7 @@ export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
 
 export function moveBallSystem(ball: Ball, owner: Player | null) {
   if (owner) {
+    // if the ball is owned
     ball.d.x = 1;
     ball.d.y = 1;
     ball.position.x = owner.position.x;
@@ -36,21 +40,32 @@ export function moveBallSystem(ball: Ball, owner: Player | null) {
     ball.velocity.x = Math.cos(owner.angle) * owner.radius;
     ball.velocity.y = Math.sin(owner.angle) * owner.radius;
   } else {
+    // ball kicked
     ball.velocity.x = Math.cos(ball.angle) * ball.friction;
     ball.velocity.y = Math.sin(ball.angle) * ball.friction;
     if (ball.friction > 0) ball.friction -= FRICTION_DECREMENT;
   }
-  if (
-    ball.position.x + ball.velocity.x + ball.radius > WORLD_WIDTH ||
-    ball.position.x + ball.velocity.x - ball.radius < 0
-  )
+  // ball wall collision
+  const {exceed_height, exceed_width} = checkWorldBoundaries(ball);
+  const {in_goal_y} = checkGoalBoundaries(ball);
+  if (exceed_width && !in_goal_y)
     ball.d.x *= -1;
-  if (
-    ball.position.y + ball.velocity.y + ball.radius > WORLD_HEIGHT ||
-    ball.position.y + ball.velocity.y - ball.radius < 0
-  )
+  if (exceed_height)
     ball.d.y *= -1;
 
+  // ball position change
   ball.position.x += ball.velocity.x * ball.d.x;
   ball.position.y += ball.velocity.y * ball.d.y;
+}
+
+export class goalDecisionSystem {
+  static check(room: Room) {
+    const ball = room.ball;
+    const {right, left} = checkGoalBoundaries(ball);
+
+    if (right)
+      room.goalOnRight();
+    if (left)
+      room.goalOnLeft();
+  }
 }

@@ -4,7 +4,11 @@ import {
   applyPlayerInputSystem,
   PlayerCollisionSystem,
 } from '../systems/player.systems';
-import { moveBallSystem, pickUpBallSystem } from '../systems/ball.systems';
+import {
+  goalDecisionSystem,
+  moveBallSystem,
+  pickUpBallSystem,
+} from '../systems/ball.systems';
 import {
   PLAYER_RADIUS,
   TICK_RATE,
@@ -41,30 +45,37 @@ export class Room {
     }, 1000 / TICK_RATE);
   }
 
+  resetFieldPositions() {
+    this.ball.reset();
+    this.players.forEach((player) => {
+      player.spawn(player.teamId === '1' ? 'left' : 'right');
+    })
+  }
+
+  goalOnRight() {
+    console.log('goalOnRight');
+    this.teams.A.IncrementGoal();
+    this.resetFieldPositions();
+  }
+
+  goalOnLeft() {
+    console.log('goalOnLeft');
+    this.teams.B.IncrementGoal();
+    this.resetFieldPositions();
+  }
+
   join(type: 'HUMAN' | 'AI', player_id: string, room_id: string): Player {
     const alreadyJoined = this.players.get(player_id);
     if (alreadyJoined) return alreadyJoined;
     const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
-    const player = {
-      id: player_id,
-      controller: type,
-      angle: 0,
-      inputBuffer: [],
-      teamId: team.id,
-      radius: PLAYER_RADIUS,
-      roomId: room_id,
-      position: {
-        x: PLAYER_RADIUS * WORLD_WIDTH,
-        y: PLAYER_RADIUS * WORLD_HEIGHT * (this.players.size + 1) * 2,
-      },
-    };
-
-    this.players.set(player.id, player);
+    const player = new Player(room_id, team.id, type, team.size());
+    this.players.set(player_id, player);
     if (this.players.size % 2 === 0) {
       this.teams.A.addPlayer(player_id);
     } else {
       this.teams.B.addPlayer(player_id);
     }
+    player.spawn(team.id === '1' ? 'left' : 'right');
     return player;
   }
 
@@ -104,6 +115,7 @@ export class Room {
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         this.players.get(this.ball.ownerId || '') || null,
       );
+      goalDecisionSystem.check(this);
     }
   }
 }
