@@ -6,16 +6,24 @@ export function applyPlayerInputSystem(player: Player, input: PlayerInput) {
   // TODO: moves
   // move will be a,w,s,d
   // turn will be ->, <-
-  if (input.left) player.angle -= TURN_SPEED;
-  if (input.right) player.angle += TURN_SPEED;
+  if (input.turn_left) player.angle -= TURN_SPEED;
+  if (input.turn_right) player.angle += TURN_SPEED;
 
   if (input.up) {
-    player.position.x += Math.cos(player.angle) * MOVE_SPEED;
-    player.position.y += Math.sin(player.angle) * MOVE_SPEED;
+    player.position.y -= MOVE_SPEED;
+    // player.position.x += Math.cos(player.angle) * MOVE_SPEED;
+    // player.position.y += Math.sin(player.angle) * MOVE_SPEED;
   }
   if (input.down) {
-    player.position.x -= Math.cos(player.angle) * MOVE_SPEED;
-    player.position.y -= Math.sin(player.angle) * MOVE_SPEED;
+    player.position.y += MOVE_SPEED;
+    // player.position.x -= Math.cos(player.angle) * MOVE_SPEED;
+    // player.position.y -= Math.sin(player.angle) * MOVE_SPEED;
+  }
+  if (input.right) {
+    player.position.x += MOVE_SPEED;
+  }
+  if (input.left) {
+    player.position.x -= MOVE_SPEED;
   }
   // min: player radius | max: 100% - player radius
   clampPlayerToField(player);

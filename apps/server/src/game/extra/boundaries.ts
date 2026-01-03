@@ -28,6 +28,7 @@ export const checkWorldBoundaries = ({
 }) => {
   const exceed_width =
     position.x + velocity.x + radius > WORLD_WIDTH ||
+    
     position.x + velocity.x - radius < 0;
   const exceed_height =
     position.y + velocity.y + radius > WORLD_HEIGHT ||

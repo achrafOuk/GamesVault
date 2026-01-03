@@ -1,9 +1,9 @@
 "use client";
-import {useEffect, useLayoutEffect} from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useLayoutEffect } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
-import { main } from "@/features/game/utils/main";
-import {useQuery} from "@tanstack/react-query";
-import {$api} from "@/utils/api";
+import { main } from "@/features/game/main";
+import { $api } from "@/utils/api";
 
 export default function Game() {
 	useLayoutEffect(() => {

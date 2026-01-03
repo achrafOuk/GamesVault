@@ -18,7 +18,7 @@ export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
 
   if (
     dist < player.radius + ball.radius &&
-    ball.friction < (SPEED * 95) / 100
+    ball.friction < (SPEED * 3 * 95) / 100
   ) {
     ball.ownerId = playerId;
     ball.angle = player.angle;
@@ -37,8 +37,8 @@ export function moveBallSystem(ball: Ball, owner: Player | null) {
     ball.position.x = owner.position.x;
     ball.position.y = owner.position.y;
     ball.angle = owner.angle;
-    ball.velocity.x = Math.cos(owner.angle) * owner.radius;
-    ball.velocity.y = Math.sin(owner.angle) * owner.radius;
+    ball.velocity.x = Math.cos(owner.angle) * (owner.radius + 0.04);
+    ball.velocity.y = Math.sin(owner.angle) * (owner.radius + 0.04);
   } else {
     // ball kicked
     ball.velocity.x = Math.cos(ball.angle) * ball.friction;

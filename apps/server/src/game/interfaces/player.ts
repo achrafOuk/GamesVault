@@ -49,6 +49,8 @@ export interface PlayerInput {
   down: boolean;
   right: boolean;
   left: boolean;
+  turn_right: boolean;
+  turn_left: boolean;
   kick: boolean;
   pass: boolean;
 }
