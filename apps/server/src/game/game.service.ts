@@ -11,15 +11,17 @@ export class GameService {
     this.rooms.set('2', new Room());
   }
 
-  create(room_id: string) {
-    this.rooms.set(room_id, new Room());
+  create(room_id: string): Room {
+    const room = new Room();
+    this.rooms.set(room_id, room);
+    return room;
   }
 
   joinRoom(player_id: string, room_id: string, type: 'HUMAN' | 'AI') {
-    const room = this.rooms.get(room_id);
+    let room = this.rooms.get(room_id);
     if (!room) {
-      this.create(room_id);
-      throw Error(`Room ${room_id} not found`);
+      room = this.create(room_id);
+      // throw Error(`Room ${room_id} not found`);
     }
     return room.join('HUMAN', player_id, room_id);
   }
@@ -40,6 +42,11 @@ export class GameService {
     return {
       players: [...room.players.values()].map((p) => p),
       ball: room.ball,
+      time: room.getTime(),
+      result: {
+        "red": room.teams.B.getGoals(),
+        "blue": room.teams.A.getGoals()
+      }
     };
   }
 }

@@ -3,28 +3,17 @@ import { clampPlayerToField } from '../extra/clamps';
 import { MOVE_SPEED, TURN_SPEED } from '../constants/game';
 
 export function applyPlayerInputSystem(player: Player, input: PlayerInput) {
-  // TODO: moves
-  // move will be a,w,s,d
-  // turn will be ->, <-
   if (input.turn_left) player.angle -= TURN_SPEED;
   if (input.turn_right) player.angle += TURN_SPEED;
 
-  if (input.up) {
+  if (input.up)
     player.position.y -= MOVE_SPEED;
-    // player.position.x += Math.cos(player.angle) * MOVE_SPEED;
-    // player.position.y += Math.sin(player.angle) * MOVE_SPEED;
-  }
-  if (input.down) {
+  if (input.down)
     player.position.y += MOVE_SPEED;
-    // player.position.x -= Math.cos(player.angle) * MOVE_SPEED;
-    // player.position.y -= Math.sin(player.angle) * MOVE_SPEED;
-  }
-  if (input.right) {
+  if (input.right)
     player.position.x += MOVE_SPEED;
-  }
-  if (input.left) {
+  if (input.left)
     player.position.x -= MOVE_SPEED;
-  }
   // min: player radius | max: 100% - player radius
   clampPlayerToField(player);
 }

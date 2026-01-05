@@ -1,3 +1,4 @@
+import type { TextStyle } from "@/features/game/interfaces/text-style";
 import type { AssetDescriptor } from "@/features/game/render/assets-manger";
 
 export const FIELD = { width: 3, height: 2 };
@@ -24,3 +25,10 @@ export const ASSETS: AssetDescriptor[] = [
 			path: `/game_1_imgs/red/${i + 1}.png`,
 		})),
 	);
+
+export const DEFAULT_TEXT_STYLE: Required<TextStyle> = {
+	color: "black",
+	align: "left",
+	baseline: "top",
+	font: "Tomorrow",
+};

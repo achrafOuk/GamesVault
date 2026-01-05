@@ -10,7 +10,7 @@ export class FootBall extends Game {
 	protected keys: Record<string, boolean>;
 	protected asset: AssetsManager;
 	protected renderer: FootballRenderer;
-	protected snapshot: Snapshot;
+	protected snapshot: Snapshot | null;
 	protected socket: Socket;
 	protected player_id: string;
 	protected player_radius: number;
@@ -24,16 +24,7 @@ export class FootBall extends Game {
 		this.asset = new AssetsManager();
 		this.renderer = new FootballRenderer(this.drawer, this.asset);
 		this.player_id = playerId;
-		this.snapshot = {
-			ball: {
-				position: { x: 0, y: 0 },
-				radius: 0.1,
-				ownerId: null,
-				velocity: { x: 0, y: 0 },
-				angle: 0,
-			},
-			players: [],
-		};
+		this.snapshot = null;
 		this.player_radius = 0;
 	}
 
@@ -82,13 +73,12 @@ export class FootBall extends Game {
 	draw() {
 		this.drawer.drawBg("black");
 		this.drawer.drawBorder("white");
-		console.log(this.asset.isReady());
-		if (!this.asset.isReady()) {
+		if (!this.asset.isReady() || !this.snapshot) {
 			return;
 		}
 		this.renderer.renderField();
 		this.renderer.renderPlayers(this.snapshot);
 		this.renderer.renderBall(this.snapshot);
-		this.drawer.drawRect(200, 10, 200, 20, "white");
+		this.renderer.renderResultBar(this.snapshot);
 	}
 }

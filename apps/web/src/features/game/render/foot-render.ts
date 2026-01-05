@@ -1,3 +1,4 @@
+import { FIELD } from "@/features/game/constants";
 import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import type { AssetsManager } from "@/features/game/render/assets-manger";
 import type { Draw } from "@/features/game/render/drawer";
@@ -49,5 +50,63 @@ export class FootballRenderer {
 	renderField() {
 		const img = this.asset.get("field");
 		if (img) this.drawer.drawBgImg(img);
+	}
+
+	renderResultBar(snapshot: Snapshot) {
+		const BAR_SIZE = { h: 0.05, w: 0.3 };
+		const DRAW_POSITION = {
+			y: 0.05,
+			x: 0.05,
+		};
+
+		// format time to 90:00
+
+		const time = snapshot.time;
+		DRAW_POSITION.x += this.drawer.drawTextInBox(
+			`  ${snapshot.time}  `,
+			"black",
+			DRAW_POSITION.x,
+			DRAW_POSITION.y,
+			BAR_SIZE.h,
+			0.3,
+			{ color: "white" },
+		);
+
+		DRAW_POSITION.x += this.drawer.drawTextInBox(
+			"RED",
+			"red",
+			DRAW_POSITION.x,
+			DRAW_POSITION.y,
+			BAR_SIZE.h,
+			0.3,
+			{ color: "white" },
+		);
+
+		DRAW_POSITION.x += this.drawer.drawTextInBox(
+			`   ${snapshot.result.red}   `,
+			"white",
+			DRAW_POSITION.x,
+			DRAW_POSITION.y,
+			BAR_SIZE.h,
+			0.3,
+		);
+		DRAW_POSITION.x += this.drawer.drawTextInBox(
+			`   ${snapshot.result.blue}  `,
+			"white",
+			DRAW_POSITION.x,
+			DRAW_POSITION.y,
+			BAR_SIZE.h,
+			0.3,
+		);
+
+		DRAW_POSITION.x += this.drawer.drawTextInBox(
+			"BLUE",
+			"blue",
+			DRAW_POSITION.x,
+			DRAW_POSITION.y,
+			BAR_SIZE.h,
+			0.3,
+			{ color: "white" },
+		);
 	}
 }

@@ -21,7 +21,11 @@ export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
     ball.friction < (SPEED * 3 * 95) / 100
   ) {
     ball.ownerId = playerId;
-    ball.angle = player.angle;
+    if (ball.status === 'kicked')
+      player.angle = Math.PI * 2 - ball.angle;
+    else if (ball.status === 'started')
+      ball.angle = player.angle;
+    ball.status = 'owned';
   }
   if (ball.friction < 0) {
     ball.friction = 0;
@@ -52,6 +56,7 @@ export function moveBallSystem(ball: Ball, owner: Player | null) {
     ball.d.x *= -1;
   if (exceed_height)
     ball.d.y *= -1;
+
 
   // ball position change
   ball.position.x += ball.velocity.x * ball.d.x;

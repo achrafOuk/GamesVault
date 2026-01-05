@@ -23,6 +23,10 @@ export class Team {
     this.goals += 1;
   }
 
+  getGoals() {
+    return this.goals;
+  }
+
   size() {
     return this.playerIds.size;
   }

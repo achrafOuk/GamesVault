@@ -39,6 +39,10 @@ export class Room {
     this.start();
   }
 
+  getTime(): number {
+    return Math.round(this.tick / TICK_RATE);
+  }
+
   start() {
     this.interval = setInterval(() => {
       this.update();
