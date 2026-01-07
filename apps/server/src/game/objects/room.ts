@@ -10,10 +10,7 @@ import {
   pickUpBallSystem,
 } from '../systems/ball.systems';
 import {
-  PLAYER_RADIUS,
   TICK_RATE,
-  WORLD_HEIGHT,
-  WORLD_WIDTH,
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
@@ -27,6 +24,7 @@ export class Room {
   players: Map<string, Player>;
   private tick: number;
   interval: NodeJS.Timeout;
+  goalCelebrity: number;
 
   constructor() {
     this.tick = 0;
@@ -40,6 +38,7 @@ export class Room {
   }
 
   getTime(): number {
+    this.goalCelebrity -= (this.tick % TICK_RATE ? 0 : 1) * Number(this.goalCelebrity > 0);
     return Math.round(this.tick / TICK_RATE);
   }
 
@@ -57,13 +56,13 @@ export class Room {
   }
 
   goalOnRight() {
-    console.log('goalOnRight');
+    this.goalCelebrity = 5;
     this.teams.A.IncrementGoal();
     this.resetFieldPositions();
   }
 
   goalOnLeft() {
-    console.log('goalOnLeft');
+    this.goalCelebrity = 3;
     this.teams.B.IncrementGoal();
     this.resetFieldPositions();
   }

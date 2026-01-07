@@ -40,7 +40,7 @@ export class Player {
       this.position.x = WORLD_WIDTH - this.position.x;
     }
     this.inputBuffer = [];
-    this.angle = 0;
+    this.angle = team === 'right' ? Math.PI : 0;
   }
 }
 

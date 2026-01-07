@@ -22,7 +22,7 @@ export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
   ) {
     ball.ownerId = playerId;
     if (ball.status === 'kicked')
-      player.angle = Math.PI * 2 - ball.angle;
+      player.angle = Math.PI + ball.angle + (ball.d.x < 0 ? Math.PI : 0) + (ball.d.y < 0 ? 3 * Math.PI / 2 : 0);
     else if (ball.status === 'started')
       ball.angle = player.angle;
     ball.status = 'owned';

@@ -1,18 +1,39 @@
-import { FIELD } from "@/features/game/constants";
+import { number } from "zod";
 import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import type { AssetsManager } from "@/features/game/render/assets-manger";
 import type { Draw } from "@/features/game/render/drawer";
+import { TextBuilder } from "@/features/game/render/text-builder";
+
+interface Box {
+	h: number;
+	w: number;
+	x: number;
+	y: number;
+}
+
+const drawTextWithRectangle = (
+	drawer: Draw,
+	text: TextBuilder,
+	box_color: string,
+	box: Box,
+) => {
+	drawer.drawRect(box.x, box.y, box.w, box.h, box_color);
+	drawer.drawTextInRect(text, box.x, box.y, box.w, box.h);
+	return box.w;
+};
 
 export class FootballRenderer {
 	protected drawer: Draw;
 	protected asset: AssetsManager;
+	protected animation: number;
 
 	constructor(_drawer: Draw, _asset: AssetsManager) {
 		this.drawer = _drawer;
 		this.asset = _asset;
+		this.animation = 0;
 	}
 
-	renderPlayers(snapshot: Snapshot) {
+	renderPlayers(snapshot: Snapshot, player_id: string) {
 		const players = snapshot.players;
 		let reds = 0;
 		let blues = 0;
@@ -22,6 +43,20 @@ export class FootballRenderer {
 			blues += Number(team_color === "blue");
 			const number = team_color === "red" ? reds : blues;
 			const asset_name = `${team_color}_${number}`;
+			this.drawer.context.shadowColor = "gold";
+			if (player.id === player_id) {
+				this.drawer.context.shadowBlur = 10;
+				const VIEW_ANGLE = Math.PI / 4;
+				const START_ANGLE = player.angle - VIEW_ANGLE / 2;
+				const END_ANGLE = player.angle + VIEW_ANGLE / 2;
+				const INC_ANGLE = Math.PI / 180;
+
+				const angle = START_ANGLE;
+				// while (angle < END_ANGLE) {
+				// 	this.drawer.drawLine(player.position.x, player.position.y, angle, 2);
+				// 	angle += INC_ANGLE;
+				// }
+			}
 			const img = this.asset.get(asset_name);
 			if (img)
 				this.drawer.drawAsset(
@@ -31,6 +66,7 @@ export class FootballRenderer {
 					player.radius,
 					player.angle,
 				);
+			this.drawer.context.shadowBlur = 0;
 		}
 	}
 
@@ -53,60 +89,41 @@ export class FootballRenderer {
 	}
 
 	renderResultBar(snapshot: Snapshot) {
-		const BAR_SIZE = { h: 0.05, w: 0.3 };
-		const DRAW_POSITION = {
+		const box: Box = {
+			h: 0.05,
+			w: 0.06,
 			y: 0.05,
 			x: 0.05,
 		};
 
-		// format time to 90:00
+		const timeText = new TextBuilder(`${snapshot.time}`);
+		timeText.setColor("white").setFamily("Tomorrow");
+		box.x += drawTextWithRectangle(this.drawer, timeText, "black", box);
 
-		const time = snapshot.time;
-		DRAW_POSITION.x += this.drawer.drawTextInBox(
-			`  ${snapshot.time}  `,
-			"black",
-			DRAW_POSITION.x,
-			DRAW_POSITION.y,
-			BAR_SIZE.h,
-			0.3,
-			{ color: "white" },
-		);
+		timeText.setText("RED");
+		box.x += drawTextWithRectangle(this.drawer, timeText, "red", box);
 
-		DRAW_POSITION.x += this.drawer.drawTextInBox(
-			"RED",
-			"red",
-			DRAW_POSITION.x,
-			DRAW_POSITION.y,
-			BAR_SIZE.h,
-			0.3,
-			{ color: "white" },
-		);
+		timeText.setText(`${snapshot.result.red}`).setColor("black");
+		box.x += drawTextWithRectangle(this.drawer, timeText, "white", {
+			...box,
+			w: 0.04,
+		});
 
-		DRAW_POSITION.x += this.drawer.drawTextInBox(
-			`   ${snapshot.result.red}   `,
-			"white",
-			DRAW_POSITION.x,
-			DRAW_POSITION.y,
-			BAR_SIZE.h,
-			0.3,
-		);
-		DRAW_POSITION.x += this.drawer.drawTextInBox(
-			`   ${snapshot.result.blue}  `,
-			"white",
-			DRAW_POSITION.x,
-			DRAW_POSITION.y,
-			BAR_SIZE.h,
-			0.3,
-		);
+		timeText.setText(`${snapshot.result.blue}`).setColor("black");
+		box.x += drawTextWithRectangle(this.drawer, timeText, "white", {
+			...box,
+			w: 0.04,
+		});
 
-		DRAW_POSITION.x += this.drawer.drawTextInBox(
-			"BLUE",
-			"blue",
-			DRAW_POSITION.x,
-			DRAW_POSITION.y,
-			BAR_SIZE.h,
-			0.3,
-			{ color: "white" },
-		);
+		timeText.setText("BLUE").setColor("white");
+		box.x += drawTextWithRectangle(this.drawer, timeText, "blue", box);
+	}
+	renderGoal(snapshot: Snapshot) {
+		if (snapshot.goal <= 0) return;
+
+		const text = new TextBuilder("GOAAAL !!");
+		text.setColor(snapshot.time % 2 ? "gold" : "transparent");
+
+		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
 	}
 }

@@ -5,6 +5,7 @@ export interface Snapshot {
 	ball: Ball;
 	players: Player[];
 	time: number;
+	goal: number;
 	result: {
 		red: number;
 		blue: number;

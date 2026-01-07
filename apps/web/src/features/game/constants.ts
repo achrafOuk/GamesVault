@@ -28,7 +28,7 @@ export const ASSETS: AssetDescriptor[] = [
 
 export const DEFAULT_TEXT_STYLE: Required<TextStyle> = {
 	color: "black",
-	align: "left",
-	baseline: "top",
-	font: "Tomorrow",
+	align: "center",
+	baseline: "middle",
+	font: "12px Tomorrow",
 };

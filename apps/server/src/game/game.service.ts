@@ -40,13 +40,17 @@ export class GameService {
       throw Error(`Room ${room_id} not found`);
     }
     return {
-      players: [...room.players.values()].map((p) => p),
+      players: [...room.players].map(([k, p]) => ({
+        id: k,
+        ...p,
+      })),
       ball: room.ball,
+      goal: room.goalCelebrity,
       time: room.getTime(),
       result: {
-        "red": room.teams.B.getGoals(),
-        "blue": room.teams.A.getGoals()
-      }
+        red: room.teams.B.getGoals(),
+        blue: room.teams.A.getGoals(),
+      },
     };
   }
 }

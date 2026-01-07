@@ -9,7 +9,6 @@ export function applyPlayerBallInteractions(
 ) {
   // TODO: ball kick and pass
   // assistant to pass
-  // change player angle when receive ball
   // kick is not like pass
   if (input.kick && ball.ownerId === player_id) {
     ball.ownerId = null;

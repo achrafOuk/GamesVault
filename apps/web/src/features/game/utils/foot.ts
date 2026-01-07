@@ -77,8 +77,9 @@ export class FootBall extends Game {
 			return;
 		}
 		this.renderer.renderField();
-		this.renderer.renderPlayers(this.snapshot);
+		this.renderer.renderPlayers(this.snapshot, this.player_id);
 		this.renderer.renderBall(this.snapshot);
 		this.renderer.renderResultBar(this.snapshot);
+		this.renderer.renderGoal(this.snapshot);
 	}
 }
