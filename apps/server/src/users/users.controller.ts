@@ -1,11 +1,26 @@
-import { Body, Controller, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
 import { UsersService } from './users.service';
-import type { Response } from 'express';
-import { ApiBody, ApiProperty } from '@nestjs/swagger';
+
+import type { Response , Request} from 'express';
+import { ApiProperty, ApiResponse } from '@nestjs/swagger';
+
 
 class UserDto {
   @ApiProperty()
   username: string;
+}
+
+class UserOutDto {
+  @ApiProperty()
+  username: string;
+
+  @ApiProperty()
+  id: number;
+}
+
+class Success
+{
+  success: true
 }
 
 @Controller('users')
@@ -14,10 +29,9 @@ export class UsersController {
 
   @Post('/login')
   @ApiBody({ type: UserDto })
-  async login(
-    @Body() body: UserDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  @ApiResponse({type: Success})
+  async login(@Body() body: UserDto, @Res({ passthrough: true }) res: Response) {
+
     console.log(body);
     let id = await this.usersService.login(body.username);
     res.cookie('access_token', id, {
@@ -26,7 +40,14 @@ export class UsersController {
       sameSite: 'lax', // 'strict' | 'lax' | 'none'
       maxAge: 60 * 60 * 1000, // 1 hour
     });
-
     return { success: true };
+  }
+
+  @Get('/friends')
+  @ApiResponse({type: [UserOutDto]})
+  async getFriends(@Req() req: Request)
+  {
+    let userId:string = req.cookies.access_token;
+    return this.usersService.findFriends(+userId);
   }
 }
