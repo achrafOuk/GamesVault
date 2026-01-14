@@ -1,5 +1,4 @@
 "use client";
-import {useMutation} from "@tanstack/react-query";
 import {Pixelify_Sans} from "next/font/google";
 import type React from "react";
 import {useCallback, useRef, useState} from "react";
@@ -8,28 +7,23 @@ import GlobalLayout from "@/components/layouts/global-layout";
 import {GameDescription} from "@/features/game/components/game-description";
 import {GameHeroSection} from "@/features/game/components/game-hero";
 import type {GameType} from "@/features/game/constants";
+import {$api} from "@/utils/api";
 
-const pixelify = Pixelify_Sans({
-	weight: ["400", "500"],
-	subsets: ["latin"],
-	variable: "--pixelify-sans",
-});
-
-const DialogTest: React.FC = () => {
+const DialogTest: React.FC<{ open: boolean; onClose: () => void }> = ({
+	open,
+	onClose,
+}) => {
 	const dialogRef = useRef<HTMLDialogElement>(null);
 	const [user, setUser] = useState<string>("bob");
-	// const {} = $a
-	const { mutate } = useMutation({
-		mutationFn: (user: string) =>
-			fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/users/login`, {
-				method: "POST",
-				body: JSON.stringify({ username: user }),
-			}),
-	});
+
+	const { mutate } = $api.useMutation("post", "/users/login");
+
 	return (
 		<dialog
 			ref={dialogRef}
 			aria-modal={true}
+			hidden={!open}
+			open={open}
 			className={
 				"absolute top-0 left-0 z-1000 flex h-full w-full items-center justify-center bg-black/40"
 			}
@@ -53,22 +47,42 @@ const DialogTest: React.FC = () => {
 					<option value={"alice"}>Alice</option>
 					<option value={"bob"}>Bob</option>
 				</select>
-				<Button
-					onClick={() => {
-						mutate(user);
-						dialogRef.current?.close();
-					}}
-					className={"flex w-full justify-center"}
-				>
-					Login
-				</Button>
+				<div className={"flex flex-col gap-1"}>
+					<Button
+						onClick={() => {
+							mutate({
+								body: {
+									username: user,
+								},
+							});
+							onClose();
+						}}
+						className={"flex w-full justify-center"}
+					>
+						Login
+					</Button>
+					<Button
+						variant={"ghost"}
+						onClick={onClose}
+						className={"flex justify-center"}
+					>
+						Close
+					</Button>
+				</div>
 			</div>
 		</dialog>
 	);
 };
 
+const pixelify = Pixelify_Sans({
+	weight: ["400", "500"],
+	subsets: ["latin"],
+	variable: "--pixelify-sans",
+});
+
 export default function Game() {
 	const [game, setGame] = useState<GameType>("foot");
+	const [open, setOpen] = useState<boolean>(false);
 	// useLayoutEffect(() => {
 	// 	main();
 	// }, []);
@@ -79,11 +93,18 @@ export default function Game() {
 
 	return (
 		<GlobalLayout>
-			<DialogTest />
+			<DialogTest open={open} onClose={() => setOpen(false)} />
 			<div
 				className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
 			>
 				<p className={"font-medium text-xl"}>Available Games</p>
+				<Button
+					onClick={() => {
+						setOpen(true);
+					}}
+				>
+					Login
+				</Button>
 				<GameHeroSection game={game} toggleGame={toggleGame} />
 				<GameDescription game={game} />
 			</div>
