@@ -18,6 +18,12 @@ export class UsersService {
     return this.users.find(user => user.username === username);
   }
 
+  async findFriends(id:number)
+  {
+    console.log('user:', id)
+    return this.users.filter(user => user.id !== id);
+  }
+
   async validateUser(username: string): Promise<any> {
     const user = await this.findOne(username);
     if (user ) {
@@ -34,6 +40,5 @@ export class UsersService {
     }
     const payload = { username: user.username, sub: user.id };
     return user.id
-    
   }
 }
