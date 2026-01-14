@@ -7,7 +7,7 @@ import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [UsersModule],
-  controllers: [AppController],
-  providers: [AppService, GameService, GameGateway],
+  controllers: [ AppController],
+  providers: [ AppService, GameService, GameGateway],
 })
 export class AppModule {}
