@@ -1,20 +1,23 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import {DocumentBuilder, SwaggerModule} from "@nestjs/swagger";
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
   const config = new DocumentBuilder()
-      .setTitle('FT_Transcendence Project')
-      .setDescription('Tods')
-      .setVersion('1.0')
-      .setOpenAPIVersion('3.0.0')
-      .addTag('ft_transcendence')
-      .build();
+    .setTitle('FT_Transcendence Project')
+    .setDescription('Tods')
+    .setVersion('1.0')
+    .setOpenAPIVersion('3.0.0')
+    .addTag('ft_transcendence')
+    .build();
 
   const document = () => SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, {jsonDocumentUrl: "/docs/json"});
+  SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: '/docs/json' });
   await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
