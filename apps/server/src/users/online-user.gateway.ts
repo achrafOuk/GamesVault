@@ -8,17 +8,16 @@ export class OnlineUserGateway   implements OnGatewayConnection, OnGatewayDiscon
   constructor(private userService: UsersService) { }
 
   afterInit(@ConnectedSocket() server: Socket) {
-
-    
   }
+
   handleDisconnect(client: any) 
   {
 
-    this.userService.setOffline(client.data.id, client.id);
+    this.userService.setOffline(+client.data.id, client.id);
   }
   handleConnection(@ConnectedSocket() client: Socket) {
     const cookie = client.handshake.headers.cookie;
-    console.log('cookies:', cookie);
+    console.log('cookies in ws:', cookie);
     const token = cookie
     ?.split('; ')
     .find(c => c.startsWith('access_token='))
@@ -29,8 +28,9 @@ export class OnlineUserGateway   implements OnGatewayConnection, OnGatewayDiscon
       client.disconnect(); 
       return ;
     }
-    client.data.id = token;
-    console.log('user id:', token);   
-    this.userService.setOnline(client.data.id , client.id);
+    client.data.id = +token;
+    console.log('user id:', +client.data.id);   
+    this.userService.setOnline(+client.data.id , client.id);
+    console.log('online user:',this.userService.onlineUsers);
   }
 }

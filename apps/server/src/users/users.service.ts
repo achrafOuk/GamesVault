@@ -5,47 +5,63 @@ export type User = { id: number; username: string};
 
 @Injectable()
 export class UsersService {
-  private onlineUsers:Map<User['id'], Set<string>>;
-  constructor( private jwtService: JwtService,) {
+  public onlineUsers:Map<number, Set<string>>;
+  constructor() {
     this.onlineUsers = new Map();
-   }
+  }
   private readonly users: User[] = [
     { id: 1, username: 'alice'},
     { id: 2, username: 'bob'},
   ];
-    public setOnline(userId: User['id'], socketId: string)
-  {
-    if (this.onlineUsers.has(userId))
-    {
-      this.onlineUsers[userId].add(socketId);
-      return ;
-    }
-    let mySocketsSet = new Set();
-    mySocketsSet.add(socketId);
-    this.onlineUsers[userId] = socketId;
+
+  // public setOnline(userId: User['id'], socketId: string)
+  // {
+  //   if (this.onlineUsers.get(userId))
+  //   {
+  //     this.onlineUsers[userId].add(socketId);
+  //     console.log('user 0:', typeof userId, this.onlineUsers?.has(userId));
+  //     return ;
+  //   }
+  //   let mySocketsSet:Set<string> = new Set();
+  //   mySocketsSet.add(socketId);
+  //   this.onlineUsers.set(userId, mySocketsSet);
+  //   console.log('user one:', typeof userId, this.onlineUsers?.has(+userId));
+  // }
+  public setOnline(userId: User['id'], socketId: string) {
+  let userSockets = this.onlineUsers.get(userId);
+  
+  if (userSockets) {
+    // Existing user: add to their Set
+    userSockets.add(socketId);
+  } else {
+    // New user: create Set first, then assign
+    userSockets = new Set([socketId]);  // ✅ Create Set properly
+    this.onlineUsers.set(userId, userSockets);  // Use .set(), not bracket assignment
+  }
+  console.log('User online:', userId, this.onlineUsers.has(userId))
   }
   
-  public setOffline(userId: User['id'], socketId:string)
-  {
-    if (this.onlineUsers.has(userId))
-    {
-      this.onlineUsers[userId].remove(socketId);
-      if (this.onlineUsers[userId].size === 0)
-      {
-        delete this.onlineUsers[userId];
+  public setOffline(userId: User['id'], socketId: string) {
+    const userSockets = this.onlineUsers.get(userId);
+    
+    if (userSockets) {
+      userSockets.delete(socketId);  // ✅ Use delete(), not remove()
+      
+      if (userSockets.size === 0) {
+        this.onlineUsers.delete(userId);  // ✅ Use Map.delete(), not JS delete
       }
     }
   }
-
+  
   public getIsUserOnline(userId: User['id'])
   {
-    return this.onlineUsers.has(userId);
+    return this.onlineUsers.get(userId);
   }
 
   public getOnlineUser()
   {
     let onlineUsers = this.users.filter((user:User)=>{
-      if (this.onlineUsers.has(user.id))
+      if (this.getIsUserOnline(user.id))
       {
         return user;
       }
