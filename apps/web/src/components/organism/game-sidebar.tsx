@@ -1,16 +1,8 @@
-import {
-	Gamepad,
-	LayoutDashboard,
-	MessageSquare,
-	Settings,
-	Store,
-	User,
-} from "lucide-react";
-import { Poppins } from "next/font/google";
-import { usePathname } from "next/navigation";
+import {Gamepad, LayoutDashboard, MessageSquare, Settings, Store, User,} from "lucide-react";
+import {Poppins} from "next/font/google";
+import {usePathname} from "next/navigation";
 import type React from "react";
-import { useEffect } from "react";
-import { SideBar } from "@/components/organism/sidebar";
+import {SideBar} from "@/components/organism/sidebar";
 
 const poppins = Poppins({
 	variable: "--font-poppins",
@@ -42,7 +34,7 @@ export const GameSideBar: React.FC = () => {
 	const pathname = usePathname();
 
 	return (
-		<SideBar state={pathname !== "/game"} className={`${poppins.className}`}>
+		<SideBar state={false} className={`${poppins.className}`}>
 			<SideBar.Header>Ping Pong</SideBar.Header>
 			<SideBar.Group>
 				{SIDE_BAR_ELEMENTS.map(({ title, icon, link }) => (

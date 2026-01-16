@@ -1,12 +1,15 @@
-import { motion } from "framer-motion";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {ChevronLeft, ChevronRight} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { type ReactNode, useState } from "react";
-import { cn } from "@/lib/utils";
-import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
+import React, {type ReactNode, startTransition, useState, ViewTransition,} from "react";
+import {cn} from "@/lib/utils";
+import {SidebarProvider, useSidebarContext} from "@/providers/sidebar";
 
-export const SideBar: React.FC<{ children: ReactNode; className?: string, state: boolean }> & {
+export const SideBar: React.FC<{
+	children: ReactNode;
+	className?: string;
+	state: boolean;
+}> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
 	Element: React.FC<{
@@ -21,16 +24,27 @@ export const SideBar: React.FC<{ children: ReactNode; className?: string, state:
 
 	return (
 		<SidebarProvider value={value}>
-			<motion.aside
-				className={cn("border-r", className)}
-				animate={{
-					width: open ? "280px" : "auto",
-				}}
-				transition={{ duration: 0.5 }}
-				initial={false}
-			>
-				{children}
-			</motion.aside>
+			{/** biome-ignore lint/a11y/noStaticElementInteractions: <gg> */}
+			{/** biome-ignore lint/a11y/useKeyWithClickEvents: <gg> */}
+			<div
+				onClick={() =>
+					startTransition(() => {
+						setOpen(false);
+					})
+				}
+				className={`fixed inset-0 z-40 bg-black/40 transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}
+        `}
+			/>
+			<ViewTransition>
+				<aside
+					className={cn(
+						`fixed top-0 left-0 z-50 min-h-full transform bg-gray-900 text-white transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
+						className,
+					)}
+				>
+					{children}
+				</aside>
+			</ViewTransition>
 		</SidebarProvider>
 	);
 };
@@ -42,10 +56,14 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 			<Image src="/logo.svg" alt="logo" width={32} height={32} />
 			{open && <div>{children}</div>}
 			<button
-				onClick={() => setOpen(!open)}
+				onClick={() =>
+					startTransition(() => {
+						setOpen(!open);
+					})
+				}
 				type={"button"}
 				className={
-					"translate-0 absolute right-0 mr-[-10px] transform cursor-pointer rounded-full border-r-2 bg-background"
+					"-mr-2.5 absolute right-0 cursor-pointer rounded-full border-r-2 bg-gray-900"
 				}
 			>
 				{!open ? (
@@ -59,32 +77,7 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
-	const { open } = useSidebarContext();
-
-	const containerVariants = {
-		open: {
-			transition: {
-				staggerChildren: 0.05,
-			},
-		},
-		closed: {
-			transition: {
-				staggerChildren: 0.03,
-				staggerDirection: -1,
-			},
-		},
-	};
-
-	return (
-		<motion.div
-			className={"flex w-full flex-col gap-2 p-4"}
-			variants={containerVariants}
-			initial={false}
-			animate={open ? "open" : "closed"}
-		>
-			{children}
-		</motion.div>
-	);
+	return <div className={"flex w-full flex-col gap-2 p-4"}>{children}</div>;
 };
 
 const SidebarElement: React.FC<{
@@ -95,32 +88,17 @@ const SidebarElement: React.FC<{
 }> = ({ children, title, isActive, href }) => {
 	const { open } = useSidebarContext();
 
-	const itemVariants = {
-		open: {
-			opacity: 1,
-			x: 0,
-		},
-		closed: {
-			opacity: 1,
-			x: 0,
-		},
-	};
-
 	return (
 		<Link href={href}>
-			<motion.div
+			<div
 				className={cn(
-					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-secondary text-sm transition-colors duration-200",
+					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-secondary text-sm transition duration-500 hover:scale-105",
 					isActive && "bg-primary text-foreground",
 				)}
-				variants={itemVariants}
-				whileHover={{ scale: 1.02 }}
-				whileTap={{ scale: 0.98 }}
-				transition={{ duration: 0.1 }}
 			>
 				{children}
 				{open && <p>{title}</p>}
-			</motion.div>
+			</div>
 		</Link>
 	);
 };
