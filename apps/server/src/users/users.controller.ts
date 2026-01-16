@@ -49,6 +49,7 @@ export class UsersController {
     let userId: string = req.cookies.access_token;
     return this.usersService.findFriends(+userId);
   }
+
   @Get('/friends/online')
   @ApiResponse({type: [UserOutDto]})
   async getOnlineFriends(@Req() req: Request)
