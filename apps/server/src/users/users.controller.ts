@@ -2,8 +2,7 @@ import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
 import { UsersService } from './users.service';
 
 import type { Response , Request} from 'express';
-import { ApiProperty, ApiResponse } from '@nestjs/swagger';
-
+import { ApiBody, ApiProperty, ApiResponse } from '@nestjs/swagger';
 
 class UserDto {
   @ApiProperty()
@@ -49,5 +48,11 @@ export class UsersController {
   {
     let userId:string = req.cookies.access_token;
     return this.usersService.findFriends(+userId);
+  }
+  @Get('/friends/online')
+  @ApiResponse({type: [UserOutDto]})
+  async getOnlineFriends(@Req() req: Request)
+  {
+    return this.usersService.getOnlineUser();
   }
 }
