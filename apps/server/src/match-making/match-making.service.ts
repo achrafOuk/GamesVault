@@ -20,9 +20,25 @@ interface Team {
               time: number;
           }
         | {
-              game_type: 'explosion_kittens';
-              size: number;
-          };
+            game_type: 'explosion_kittens';
+            size: number;
+    };
+}
+
+function areObjectsEqual(a:Object, b:Object) {
+  const normalize = (obj) => {
+    if (obj === null || typeof obj !== "object") return obj;
+    if (Array.isArray(obj)) return obj.map(normalize);
+
+    return Object.keys(obj)
+      .sort()
+      .reduce((acc, key) => {
+        acc[key] = normalize(obj[key]);
+        return acc;
+      }, {});
+  };
+
+  return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }
 
 @Injectable()
@@ -128,15 +144,100 @@ export class MatchMakingService {
         }
         // trigger event that user left (todo later)
     }
+    private countAcceptedPlayersByConfig(config: Team['config']): number {
+        return this.matchmaking_queue
+            .filter(t => areObjectsEqual(t.config, config))
+            .reduce(
+                (sum, t) =>
+                    sum + t.players.filter(p => p.status === 'accepted').length,
+                0,
+            );
+    }
+
+    private hasEnoughPlayers(config: Team['config']): boolean {
+        const accepted = this.countAcceptedPlayersByConfig(config);
+
+        if (config.game_type === 'explosion_kittens') {
+            return accepted >= config.size;
+        }
+
+        if (config.game_type === 'football') {
+            return accepted >= config.size * 2;
+        }
+
+        return false;
+    }
 
     public matchMaking() 
     {
-        // check if the team is full, create a team for it
-        // fill the remining team for it
-        if (this.matchmaking_queue.length < 2)
+        let team: Team = this.matchmaking_queue[Math.floor(Math.random() * this.matchmaking_queue.length)];
+        if (!this.hasEnoughPlayers(team.config))
         {
             return ;
         }
-        // select random team, check if it full and create room for it, otherwise,
+        this.removeFromWaitingQueue(team.id);
+        if (team.players.length === team.config.size && team.config.game_type === "explosion_kittens")
+        {
+            console.log('the team is full'); 
+            return; 
+        }
+        // get the players with the same game config
+        // TODO: add better check to know if the current players can be matched toghter
+        let teams_with_same_config = this.matchmaking_queue.filter((current_team:Team)=>{
+            if (areObjectsEqual(current_team.config, team.config) && team.id !== current_team.id)
+                return current_team;
+        });
+
+        if (teams_with_same_config.length === 0)
+        {
+            return ;
+        }
+        teams_with_same_config.sort((t1:Team, t2: Team) => t2.players.length - t1.players.length);
+        if (team.config.game_type === "explosion_kittens")
+        {
+            // sort the players
+            while (team.players.length !== team.config.size)
+            {
+                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
+                    return listed_team.players.length === (team.config.size - team.players.length);
+                });
+                let other:Team = needed_players[0];
+                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
+                team.players = {...team.players, ...other.players};
+                this.removeFromWaitingQueue(other.id);
+            }
+        }
+        else if (team.config.game_type === "football")
+        {
+            while (team.players.length !== team.config.size)
+            {
+                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
+                    return listed_team.players.length === (team.config.size - team.players.length);
+                });
+                let other:Team = needed_players[0];
+                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
+                team.players = {...team.players, ...other.players};
+                this.removeFromWaitingQueue(other.id);
+            }
+            // find remaning members for the other 
+            let team1 = teams_with_same_config[0];
+            this.removeFromWaitingQueue(team1.id);
+            while (team1.players.length !== team1.config.size)
+            {
+                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
+                    return listed_team.players.length === (team1.config.size - team1.players.length);
+                });
+                let other:Team = needed_players[0];
+                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
+                team1.players = {...team1.players, ...other.players};
+                this.removeFromWaitingQueue(other.id);
+            }
+        }
+        // filter the teams with the 
+    }
+
+    public removeFromWaitingQueue(team_id:Team['id'])
+    {
+        this.matchmaking_queue = this.matchmaking_queue.filter((team:Team) => team.id !== team_id);
     }
 }

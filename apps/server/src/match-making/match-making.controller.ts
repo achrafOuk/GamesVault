@@ -4,11 +4,13 @@ import { MatchMakingService } from './match-making.service';
 @Controller('match-making')
 export class MatchMakingController {
   constructor(private readonly matchMakingService: MatchMakingService) { }
+
   @Get('/team')
   public getTeam()
   {
-
+    // TODO: create a new team if none exists, and return it otherwise
   }
+
   @Get('/invite/:teamId')
   public inviteUser(@Param('teamId') teamId: number)
   {
@@ -28,5 +30,4 @@ export class MatchMakingController {
   public leaveTeam(@Param('teamId') teamId: number)
   {
   }
-
 }
