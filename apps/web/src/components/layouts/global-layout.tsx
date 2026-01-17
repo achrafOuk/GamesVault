@@ -5,7 +5,7 @@ import {GameSideBar} from "@/components/organism/game-sidebar";
 import {Header} from "@/components/organism/header";
 
 export default function GlobalLayout({ children }: { children: ReactNode }) {
-	io(`${process.env.NEXT_PUBLIC_WSS_SERVER}/presence`, {
+	io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/presence`, {
 		transports: ["websocket"],
 		withCredentials: true,
 	});

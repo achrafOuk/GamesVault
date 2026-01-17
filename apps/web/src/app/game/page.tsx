@@ -5,8 +5,8 @@ import {startTransition, useState, ViewTransition} from "react";
 import {Button} from "@/components/atoms/button";
 import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
 import GlobalLayout from "@/components/layouts/global-layout";
-import {GameDescription} from "@/features/game/components/game-description";
-import {GameHeroSection} from "@/features/game/components/game-hero";
+import {GameDescription} from "@/features/game/components/organisms/game-description";
+import {GameHeroSection} from "@/features/game/components/organisms/game-hero";
 import type {GameType} from "@/features/game/constants";
 import {$api} from "@/utils/api";
 
@@ -60,19 +60,6 @@ const DialogTest: React.FC = () => {
 	);
 };
 
-const InviteDialog: React.FC = () => {
-	return (
-		<Dialog>
-			<DialogTrigger>
-				<Button>aa</Button>
-			</DialogTrigger>
-			<DialogBody>
-				<p>Invite Players</p>
-			</DialogBody>
-		</Dialog>
-	);
-};
-
 export default function Game() {
 	const [game, setGame] = useState<GameType>("foot");
 	// useLayoutEffect(() => {
@@ -87,34 +74,13 @@ export default function Game() {
 	return (
 		<GlobalLayout>
 			<DialogTest />
-			<div className={"relative"}>
-				<Button
-					type={"button"}
-					popoverTarget={"popop"}
-					popoverTargetAction={"toggle"}
-					aria-haspopup="true"
-				>
-					Toogle
-				</Button>
-				<div
-					id={"popop"}
-					role={"dialog"}
-					aria-modal={true}
-					popover={"auto"}
-					className={
-						"mt-2 border border-amber-400 bg-background p-3 text-foreground"
-					}
-					style={{ positionArea: "block-end span-inline-end" }}
-				>
-					hello
-				</div>
-			</div>
-
 			<ViewTransition>
 				<div
 					className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
 				>
-					<p className={"font-medium text-xl"}>Available Games</p>
+					<div>
+						<p className={"font-medium text-xl"}>Available Games</p>
+					</div>
 					<GameHeroSection game={game} toggleGame={toggleGame} />
 					<GameDescription game={game} />
 				</div>

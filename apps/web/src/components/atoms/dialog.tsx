@@ -1,4 +1,5 @@
-import React, {type ReactNode, startTransition, useCallback, useState, ViewTransition} from "react";
+import React, {type ReactNode, startTransition, useCallback, useLayoutEffect, useState, ViewTransition,} from "react";
+import {createPortal} from "react-dom";
 import {useOutsideClick} from "@/hooks/use-click-outside";
 import {DialogProvider, useDialogContext} from "@/providers/dialog";
 
@@ -18,17 +19,24 @@ type DialogProps = React.FC<{
 	children: ReactNode;
 	className?: string;
 	open?: boolean;
+	canDismiss?: boolean;
 	onOpenChange?: (open: boolean) => void;
 }> & {
 	Trigger: React.FC<DialogTrigerProps>;
 	Body: React.FC<DialogBodyProps>;
 };
 
-export const Dialog: DialogProps = ({ open, onOpenChange, children }) => {
+export const Dialog: DialogProps = ({
+	open,
+	onOpenChange,
+	children,
+	canDismiss = true,
+}) => {
 	const [opend, setOpend] = useState<boolean>(false);
 	const value = {
 		open: open || opend,
 		setOpen: onOpenChange || setOpend,
+		canDismiss,
 	};
 	return <DialogProvider value={value}>{children}</DialogProvider>;
 };
@@ -47,24 +55,32 @@ Dialog.Trigger = ({ children }) => {
 };
 
 Dialog.Body = ({ children }) => {
-	const { open, setOpen } = useDialogContext();
+	const { open, setOpen, canDismiss } = useDialogContext();
+	const [loaded, setLoaded] = useState<boolean>(false);
+
+	useLayoutEffect(() => {
+		setLoaded(true);
+	}, []);
 
 	const closeDialog = useCallback(() => {
+		if (!canDismiss) return;
 		startTransition(() => {
 			setOpen(false);
 		});
-	}, [setOpen]);
+	}, [setOpen, canDismiss]);
 
 	const bodyRef = useOutsideClick(closeDialog);
 
-	return (
+	if (!loaded) return null;
+
+	return createPortal(
 		<ViewTransition>
 			<dialog
 				aria-modal={true}
 				hidden={!open}
 				open={open}
 				className={
-					"absolute top-0 left-0 z-1000 flex h-full w-full items-center justify-center bg-black/40"
+					"fixed inset-0 top-0 left-0 z-1000 flex h-full w-full transform items-center justify-center bg-black/60"
 				}
 			>
 				<div
@@ -76,7 +92,8 @@ Dialog.Body = ({ children }) => {
 					{children}
 				</div>
 			</dialog>
-		</ViewTransition>
+		</ViewTransition>,
+		document.body,
 	);
 };
 

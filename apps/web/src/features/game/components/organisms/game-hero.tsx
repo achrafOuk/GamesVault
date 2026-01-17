@@ -2,8 +2,10 @@ import {CirclePercent, Gamepad2, Goal, Timer, Trophy} from "lucide-react";
 import Image from "next/image";
 import type React from "react";
 import {Button} from "@/components/atoms/button";
+import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
 import {tomorrowSans} from "@/components/organism/header";
-import {ChevronPx} from "@/features/game/components/chevron-px";
+import {ChevronPx} from "@/features/game/components/atoms/chevron-px";
+import {GameOptionsSection} from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import {GAMES_METADATA, type GameType} from "@/features/game/constants";
 
 interface GameHeroSectionProps {
@@ -54,7 +56,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					<Timer />
 					<div>
 						<p>Play Time</p>
-						<p className={"font-light text-secondary text-xs md:text-sm"}>
+						<p className={"font-light text-gray-400 text-xs md:text-sm"}>
 							55H PLAYED
 						</p>
 					</div>
@@ -81,12 +83,21 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					<Goal size={18} />
 					<p>50 Goals</p>
 				</div>
-				<Button
-					variant={"primary"}
-					className={"ml-auto flex items-center justify-center max-sm:w-full"}
-				>
-					<Gamepad2 /> Play Now
-				</Button>
+				<Dialog canDismiss={false}>
+					<DialogTrigger>
+						<Button
+							variant={"primary"}
+							className={
+								"ml-auto flex items-center justify-center max-sm:w-full"
+							}
+						>
+							<Gamepad2 /> Play Now
+						</Button>
+					</DialogTrigger>
+					<DialogBody>
+						<GameOptionsSection />
+					</DialogBody>
+				</Dialog>
 			</div>
 		</div>
 	);

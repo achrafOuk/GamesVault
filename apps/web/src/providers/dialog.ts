@@ -3,6 +3,7 @@ import {createContext, useContext} from "react";
 interface DialogContextData {
 	open: boolean;
 	setOpen: (open: boolean) => void;
+	canDismiss: boolean;
 }
 
 const DialogContext = createContext<DialogContextData | undefined>(undefined);

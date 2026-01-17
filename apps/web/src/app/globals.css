@@ -53,7 +53,7 @@
 	--popover-foreground: oklch(0.985 0 0);
 	--primary: rgb(176, 43, 69);
 	--primary-foreground: oklch(0.205 0 0);
-	--secondary: rgba(100, 116, 139, 1);
+	--secondary: rgba(255, 255, 255, 0.1);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: oklch(0.269 0 0);
 	--muted-foreground: oklch(0.708 0 0);
@@ -86,7 +86,7 @@
 	--popover-foreground: hsl(0, 0%, 98.5%);
 	--primary: #13a538;
 	--primary-foreground: oklch(0.205 0 0);
-	--secondary: #191f28;
+	--secondary: rgba(255, 255, 255, 0.1);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: hsl(0, 0%, 26.9%);
 	--muted-foreground: hsl(0, 0%, 70.8%);
@@ -126,4 +126,23 @@
 
 input[aria-invalid="true"] {
 	border-color: var(--destructive);
+}
+
+@layer utilities {
+	.scrollbar::-webkit-scrollbar {
+		width: 6px;
+	}
+
+	.scrollbar::-webkit-scrollbar-track {
+		border-radius: 100vh;
+	}
+
+	.scrollbar::-webkit-scrollbar-thumb {
+		background: var(--input);
+		border-radius: 100vh;
+	}
+
+	.scrollbar::-webkit-scrollbar-thumb:hover {
+		background: #c0a0b9;
+	}
 }

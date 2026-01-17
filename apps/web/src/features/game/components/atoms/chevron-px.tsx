@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type React from "react";
+import {cn} from "@/lib/utils";
 
 interface ChevronPxProps {
 	side: "right" | "left";
@@ -13,7 +14,11 @@ export const ChevronPx: React.FC<ChevronPxProps> = ({
 	onClick,
 }) => {
 	return (
-		<button type={"button"} onClick={onClick} className={className}>
+		<button
+			type={"button"}
+			onClick={onClick}
+			className={cn("cursor-pointer", className)}
+		>
 			<Image
 				className={side === "left" ? "rotate-180" : ""}
 				src={"/chevron-px.svg"}
