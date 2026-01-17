@@ -9,6 +9,7 @@ export interface User {
 export interface Player extends User {
     isLeader: boolean;
     status: 'pending' | 'accepted';
+    // teamId: null | number
 }
 
 export interface Team {
@@ -49,7 +50,6 @@ export class MatchMakingService {
 
     constructor(
     private readonly userService: UsersService,
-    private readonly matchMakingService: MatchMakingService,
     ) {
         this.matchmaking_queue = [];
         this.teamId = 0;
@@ -66,6 +66,19 @@ export class MatchMakingService {
         return  this.matchmaking_queue.find((team: Team) => {
             return team.id === teamId
         })
+    }
+    public isPlayerInTeam(userId:User['id'], teamId: Team['id'])
+    {
+        let team =   this.matchmaking_queue.find((team: Team) => {
+            return team.id === teamId
+        })
+        if (team)
+        {
+            return team.players.find((user:User) => {
+                user.id === userId
+            });
+        }
+        return false;
     }
 
     public async getTeamOrCreateNewOne(userId: User['id'], game: string)
@@ -91,7 +104,7 @@ export class MatchMakingService {
           time: 60,
         };
       }
-      team = this.matchMakingService.createTeam(user, default_config);
+      team = this.createTeam(user, default_config);
       return team;
     }
 
@@ -104,6 +117,7 @@ export class MatchMakingService {
                     username: user.username,
                     isLeader: true,
                     status: 'accepted',
+                    // teamId: this.teamId
                 },
             ],
             config,
@@ -128,6 +142,7 @@ export class MatchMakingService {
             username: player.username,
             status: 'pending',
             isLeader: false,
+            // teamId
         };
 
         team.players.push(new_player);
