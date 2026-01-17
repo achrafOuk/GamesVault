@@ -1,16 +1,17 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { UsersService } from 'src/users/users.service';
 
-interface User {
+export interface User {
     id: number;
-    name: string;
+    username: string;
 }
 
-interface Player extends User {
+export interface Player extends User {
     isLeader: boolean;
     status: 'pending' | 'accepted';
 }
 
-interface Team {
+export interface Team {
     id: number;
     players: Player[];
     config:
@@ -46,29 +47,61 @@ export class MatchMakingService {
     private matchmaking_queue: Team[];
     private teamId: number;
 
-    constructor() {
+    constructor(
+    private readonly userService: UsersService,
+    private readonly matchMakingService: MatchMakingService,
+    ) {
         this.matchmaking_queue = [];
         this.teamId = 0;
     }
-    public getTeam(userId: User['id'])
+    public async getTeam(userId: User['id'])
     {
-        const team = this.matchmaking_queue.find((team:Team) =>{
-            team.id === userId
+        return this.matchmaking_queue. find((team: Team)=> {
+                return team.players.find((player:Player) => player.id === userId)
         });
-        if (!team)
-        {
-            throw new NotFoundException('user does not have a team');
-        }
-        return team;
+
+    }
+    public getTeamById(teamId: Team['id'])
+    {
+        return  this.matchmaking_queue.find((team: Team) => {
+            return team.id === teamId
+        })
     }
 
-    public createTeam(user: Player, config: Team['config']) {
+    public async getTeamOrCreateNewOne(userId: User['id'], game: string)
+    {
+    
+       let team = await this.getTeam(userId);
+       if (team)
+        return team;
+       const user = await this.userService.findOneById(+userId);
+       if (!user) {
+            throw new NotFoundException('user does not exist');
+       }
+      let default_config: Team['config'];
+      if (game === 'explosion_kittens') {
+        default_config = {
+          game_type: 'explosion_kittens',
+          size: 2,
+        };
+      } else {
+        default_config = {
+          game_type: 'football',
+          size: 2,
+          time: 60,
+        };
+      }
+      team = this.matchMakingService.createTeam(user, default_config);
+      return team;
+    }
+
+    public createTeam(user: User, config: Team['config']) {
         const new_team: Team = {
             id: this.teamId++,
             players: [
                 {
                     id: user.id,
-                    name: user.name,
+                    username: user.username,
                     isLeader: true,
                     status: 'accepted',
                 },
@@ -79,7 +112,7 @@ export class MatchMakingService {
         return new_team;
     }
 
-    public inviteUser(player: Player, teamId: Team['id']) {
+    public inviteUser(player: User, teamId: Team['id']) {
         const team = this.matchmaking_queue.find((t) => t.id === teamId);
         if (!team) {
             throw new NotFoundException('team does not exist');
@@ -92,7 +125,7 @@ export class MatchMakingService {
 
         const new_player: Player = {
             id: player.id,
-            name: player.name,
+            username: player.username,
             status: 'pending',
             isLeader: false,
         };
@@ -101,7 +134,7 @@ export class MatchMakingService {
         // trigger event that user joined (todo later)
     }
 
-    public acceptInvite(player: Player, teamId: Team['id']) {
+    public acceptInvite(player: User, teamId: Team['id']) {
         const team = this.matchmaking_queue.find((t) => t.id === teamId);
         if (!team) {
             throw new NotFoundException('team does not exist');
@@ -116,7 +149,7 @@ export class MatchMakingService {
         // trigger event that invite was accepted (todo later)
     }
 
-    public leaveTeam(userId: Player['id'], teamId: Team['id']) {
+    public leaveTeam(userId: User['id'], teamId: Team['id']) {
         const teamIndex = this.matchmaking_queue.findIndex(
             (t) => t.id === teamId,
         );

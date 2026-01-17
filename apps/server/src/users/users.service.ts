@@ -1,7 +1,6 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
 
-export type User = { id: number; username: string};
+export type User = { id: number; username: string, lastTeamId: number | undefined };
 
 @Injectable()
 export class UsersService {
@@ -10,36 +9,28 @@ export class UsersService {
     this.onlineUsers = new Map();
   }
   private readonly users: User[] = [
-    { id: 1, username: 'alice'},
-    { id: 2, username: 'bob'},
+    { id: 1, username: 'alice', lastTeamId: undefined},
+    { id: 2, username: 'bob' , lastTeamId: undefined},
   ];
 
-  // public setOnline(userId: User['id'], socketId: string)
-  // {
-  //   if (this.onlineUsers.get(userId))
-  //   {
-  //     this.onlineUsers[userId].add(socketId);
-  //     console.log('user 0:', typeof userId, this.onlineUsers?.has(userId));
-  //     return ;
-  //   }
-  //   let mySocketsSet:Set<string> = new Set();
-  //   mySocketsSet.add(socketId);
-  //   this.onlineUsers.set(userId, mySocketsSet);
-  //   console.log('user one:', typeof userId, this.onlineUsers?.has(+userId));
-  // }
   public setOnline(userId: User['id'], socketId: string) {
-  let userSockets = this.onlineUsers.get(userId);
-  
-  if (userSockets) {
-    // Existing user: add to their Set
-    userSockets.add(socketId);
-  } else {
-    // New user: create Set first, then assign
-    userSockets = new Set([socketId]);  // ✅ Create Set properly
-    this.onlineUsers.set(userId, userSockets);  // Use .set(), not bracket assignment
+    let userSockets = this.onlineUsers.get(userId);
+    
+    if (userSockets) {
+      // Existing user: add to their Set
+      userSockets.add(socketId);
+    } else {
+      // New user: create Set first, then assign
+      userSockets = new Set([socketId]);  // ✅ Create Set properly
+      this.onlineUsers.set(userId, userSockets);  // Use .set(), not bracket assignment
+    }
+    console.log('User online:', userId, this.onlineUsers.has(userId))
   }
-  console.log('User online:', userId, this.onlineUsers.has(userId))
-  }
+
+  // public setLastUserId()
+  // {
+
+  // }
   
   public setOffline(userId: User['id'], socketId: string) {
     const userSockets = this.onlineUsers.get(userId);
@@ -71,6 +62,10 @@ export class UsersService {
 
   async findOne(username: string): Promise<User | undefined> {
     return this.users.find(user => user.username === username);
+  }
+
+  async findOneById(userId: User['id']): Promise<User | undefined> {
+    return this.users.find(user => user.id === userId);
   }
 
   async findFriends(id:number)
