@@ -19,6 +19,9 @@ import {
   ApiOkResponse,
   ApiUnauthorizedResponse,
   ApiNotFoundResponse,
+  ApiOperation,
+  ApiBody,
+  ApiBadRequestResponse,
 } from '@nestjs/swagger';
 
 
@@ -78,7 +81,16 @@ export class TeamDto {
   config: FootballConfigDto | ExplosionKittensConfigDto;
 }
 
-
+@ApiExtraModels(FootballConfigDto, ExplosionKittensConfigDto)
+export class TeamConfigBodyDto {
+  @ApiProperty({
+    oneOf: [
+      { $ref: getSchemaPath(FootballConfigDto) },
+      { $ref: getSchemaPath(ExplosionKittensConfigDto) },
+    ],
+  })
+  config: FootballConfigDto | ExplosionKittensConfigDto;
+}
 
 
 export class SuccessResponseDto {
@@ -97,14 +109,20 @@ export class MatchMakingController {
     private readonly userService: UsersService,
   ) {}
 
+  
   @Get(':game')
+  @ApiOperation({ summary: 'Get or create a team for a game' })
   @ApiParam({
     name: 'game',
-    example: 'pong',
-    description: 'Game type used for matchmaking',
+    example: 'football',
+    description: 'Game type',
   })
-  @ApiOkResponse({ type: TeamDto })
+  @ApiOkResponse({
+    description: 'Team retrieved or created',
+    type: TeamDto,
+  })
   @ApiUnauthorizedResponse({ description: 'User not authenticated' })
+  @ApiNotFoundResponse({ description: 'User not found' })
   public async getTeam(
     @Req() req: express.Request,
     @Param('game') game: Team['config']['game_type'],
@@ -119,14 +137,25 @@ export class MatchMakingController {
   }
 
   @Post('/invite/:invitedId')
+  @ApiOperation({ summary: 'Invite a user to your team' })
   @ApiParam({
     name: 'invitedId',
     example: 42,
     description: 'User ID to invite',
   })
-  @ApiOkResponse({ type: SuccessResponseDto })
-  @ApiUnauthorizedResponse()
-  @ApiNotFoundResponse()
+  @ApiOkResponse({
+    description: 'Invite sent successfully',
+    type: SuccessResponseDto,
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not authenticated or invalid invite',
+  })
+  @ApiUnauthorizedResponse({
+    description: 'Not authenticated or invalid invite',
+  })
+  @ApiNotFoundResponse({
+    description: 'Inviter or invited user not found',
+  })
   public async inviteUser(
     @Req() req: express.Request,
     @Param('invitedId') invitedId: number,
@@ -142,17 +171,22 @@ export class MatchMakingController {
       throw new NotFoundException('user does not exist');
     }
     // check if the invited user exists
-    const invited = await this.userService.findOneById(invitedId);
+    console.log('Invited ID:', typeof invitedId);
+    const invited = await this.userService.findOneById(+invitedId);
     if (!invited) {
       throw new NotFoundException('invited user does not exist');
     }
+    if (invited.id === inviter.id) {
+      throw new UnauthorizedException('you cannot invite yourself');
+    }
     // check if team exists
-    const team = await this.matchMakingService.getTeam(inviter.id);
+    const team = await this.matchMakingService.getTeam(+inviter.id);
+    console.log('Team:', team);
     if (!team) {
       throw new UnauthorizedException('you are not in a team');
     }
     // check if user has a team
-    const invitedTeam = await this.matchMakingService.getTeam(invitedId);
+    const invitedTeam = await this.matchMakingService.getTeam(+invitedId);
     if (invitedTeam) {
       throw new UnauthorizedException('user already in a team');
     }
@@ -161,10 +195,17 @@ export class MatchMakingController {
     return { success: true };
   }
 
-  @Post('/invite/:teamId/accept')
-  @ApiParam({ name: 'teamId', example: 10 })
-  @ApiOkResponse({ type: SuccessResponseDto })
-  @ApiUnauthorizedResponse()
+  
+@Post('/invite/:teamId/accept')
+@ApiOperation({ summary: 'Accept a team invitation' })
+@ApiParam({ name: 'teamId', example: 10 })
+@ApiOkResponse({
+  description: 'Invitation accepted',
+  type: SuccessResponseDto,
+})
+@ApiUnauthorizedResponse({ description: 'Not authenticated or invalid team' })
+@ApiNotFoundResponse({ description: 'Team or invitation not found' })
+
   public async acceptInviteUser(
     @Req() req: express.Request,
     @Param('teamId') teamId: number,
@@ -174,14 +215,20 @@ export class MatchMakingController {
     if (!id) {
       throw new UnauthorizedException('you need to login');
     }
-    this.matchMakingService.acceptInvite(+id, teamId);
+    await this.matchMakingService.acceptInvite(+id, +teamId);
+    return { success: true };
   }
 
   @Post('/invite/:teamId/decline')
+  @ApiOperation({ summary: 'Decline a team invitation' })
   @ApiParam({ name: 'teamId', example: 10 })
-  @ApiOkResponse({ type: SuccessResponseDto })
-  @ApiUnauthorizedResponse()
-  public declineInviteUser(
+  @ApiOkResponse({
+    description: 'Invitation declined',
+    type: SuccessResponseDto,
+  })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated or invalid team' })
+  @ApiNotFoundResponse({ description: 'Team or invitation not found' })
+  public async declineInviteUser(
     @Req() req: express.Request,
     @Param('teamId') teamId: number,
   ) {
@@ -189,34 +236,65 @@ export class MatchMakingController {
     if (!id) {
       throw new UnauthorizedException('you need to login');
     }
-    this.matchMakingService.declineInvite(+id, teamId);
+    await this.matchMakingService.declineInvite(+id, +teamId);
     // TODO: need to send data using ws
+    return { success: true };
   }
 
   @Post('/leave/:teamId')
+  @ApiOperation({ summary: 'Leave a team' })
   @ApiParam({ name: 'teamId', example: 10 })
-  @ApiOkResponse({ type: SuccessResponseDto })
-  @ApiUnauthorizedResponse()
-  public leaveTeam(@Param('teamId') teamId: number, @Req() req: express.Request) 
+  @ApiOkResponse({
+    description: 'Left the team successfully',
+    type: SuccessResponseDto,
+  })
+  @ApiUnauthorizedResponse({ description: 'Not authenticated or not in team' })
+  @ApiNotFoundResponse({ description: 'Team not found' })
+
+  public async leaveTeam(@Param('teamId') teamId: number, @Req() req: express.Request) 
   {
     const id: string | undefined = req.cookies.access_token;
     if (!id) {
       throw new UnauthorizedException('you need to login');
     }
-    this.matchMakingService.leaveTeam(+id, teamId);
+    await this.matchMakingService.leaveTeam(+id, +teamId);
+    return { success: true };
     // TODO: need to send data using ws
   }
 
   @Post('/config/:teamId')
-  public updateTeamConfig(@Param('teamId') teamId: number, @Body() config: any, @Req() req: express.Request)
+  @ApiOperation({ summary: 'Update team configuration (leader only)' })
+  @ApiParam({
+    name: 'teamId',
+    example: 10,
+    description: 'Team ID',
+  })
+  @ApiBody({ type: TeamConfigBodyDto })
+  @ApiOkResponse({
+  description: 'Team configuration updated',
+  schema: {
+    oneOf: [
+      { $ref: getSchemaPath(FootballConfigDto) },
+      { $ref: getSchemaPath(ExplosionKittensConfigDto) },
+    ],
+  },
+})
+@ApiUnauthorizedResponse({
+  description: 'Not authenticated or not team leader',
+})
+@ApiNotFoundResponse({
+  description: 'Team not found',
+})
+@ApiBadRequestResponse({
+  description: 'Invalid configuration',
+})
+  public updateTeamConfig(@Param('teamId') teamId: number, @Body() body: TeamConfigBodyDto, @Req() req: express.Request)
   {
     const id: string | undefined = req.cookies.access_token;
     if (!id) {
       throw new UnauthorizedException('you need to login');
     }
     const inviterId = Number(id);
-    this.matchMakingService.updateTeamConfig(+id, teamId, config);
+    this.matchMakingService.updateTeamConfig(+id, teamId, body.config);
   }
-
-
 }

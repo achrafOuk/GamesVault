@@ -9,7 +9,7 @@ import { MatchMakingModule } from 'src/match-making/match-making.module';
 @Module({
   imports: [forwardRef(() => MatchMakingModule)],
   controllers: [UsersController],
-  providers: [UsersService, JwtService, OnlineUserGateway, MatchMakingService],
+  providers: [UsersService, JwtService, OnlineUserGateway],
   exports: [UsersService]
 })
 export class UsersModule {}

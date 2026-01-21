@@ -1,9 +1,11 @@
 import {
+	forwardRef,
+	Inject,
 	Injectable,
 	NotFoundException,
 	UnauthorizedException,
 } from "@nestjs/common";
-import type { UsersService } from "src/users/users.service";
+import { UsersService } from "src/users/users.service";
 
 export interface User {
 	id: number;
@@ -46,12 +48,16 @@ function areObjectsEqual(a: object, b: object) {
 	return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }
 
+
 @Injectable()
 export class MatchMakingService {
 	private matchmaking_queue: Map<number, Team>;
 	private teamId = 0;
 
-	constructor(private readonly userService: UsersService) {
+	constructor(
+		@Inject(forwardRef(() => UsersService))
+		private readonly userService: UsersService
+	) {
 		this.matchmaking_queue = new Map();
 	}
 
@@ -64,9 +70,9 @@ export class MatchMakingService {
 	/* ---------- queries ---------- */
 
 	public async getTeam(userId: User["id"]): Promise<Team | undefined> {
-		return this.teams.find((team) =>
-			team.players.some((player) => player.id === userId),
-		);
+		console.log("Getting team for user ID:", this.teams[0]?.players);
+		console.log("Checking team:", typeof userId);
+		return this.teams.find((team) => team.players.some((player) => player.id === userId));
 	}
 
 	public getTeamById(teamId: Team["id"]): Team | undefined {
@@ -153,6 +159,7 @@ export class MatchMakingService {
 			throw new NotFoundException("team does not exist");
 		}
 
+		// check if player is already in team
 		if (team.players.some((p) => p.id === player.id)) return;
 
 		team.players.push({
@@ -197,7 +204,7 @@ export class MatchMakingService {
 		team.players = team.players.filter((p) => p.id !== playerId);
 	}
 
-	public leaveTeam(userId: User["id"], teamId: Team["id"]) {
+	public async leaveTeam(userId: User["id"], teamId: Team["id"]) {
 		const team = this.matchmaking_queue.get(teamId);
 		if (!team) {
 			throw new NotFoundException("team does not exist");
@@ -211,6 +218,7 @@ export class MatchMakingService {
 
 		if (team.players.length === 0) {
 			this.matchmaking_queue.delete(teamId);
+			console.log("Team deleted as last player left", this.matchmaking_queue);
 			return;
 		}
 

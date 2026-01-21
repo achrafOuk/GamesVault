@@ -7,7 +7,7 @@ import { UsersModule } from 'src/users/users.module';
 @Module({
   imports: [forwardRef(() => UsersModule)],
   controllers: [MatchMakingController],
-  providers: [MatchMakingService, UsersService],
+  providers: [MatchMakingService],
   exports: [MatchMakingService]
 })
 
