@@ -1,4 +1,5 @@
 import {
+    Body,
   Controller,
   Get,
   NotFoundException,
@@ -20,34 +21,65 @@ import {
   ApiNotFoundResponse,
 } from '@nestjs/swagger';
 
-import { ApiProperty } from '@nestjs/swagger';
 
 /* ===================== DTOs ===================== */
+import { ApiProperty, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
 
+/* ---- Player DTO (minimal, adjust if needed) ---- */
 export class PlayerDto {
-  @ApiProperty({ example: 1 })
+  @ApiProperty()
   id: number;
 
-  @ApiProperty({ example: 'john_doe' })
+  @ApiProperty()
   username: string;
 
-  @ApiProperty({ example: false })
+  @ApiProperty()
   isLeader: boolean;
 
-  @ApiProperty({ example: 'pending', enum: ['pending', 'accepted'] })
-  status: string;
+  @ApiProperty({ enum: ['pending', 'accepted'] })
+  status: 'pending' | 'accepted';
 }
 
+/* ---- Config DTOs (discriminated union) ---- */
+export class FootballConfigDto {
+  @ApiProperty({ enum: ['football'] })
+  game_type: 'football';
+
+  @ApiProperty()
+  size: number;
+
+  @ApiProperty()
+  time: number;
+}
+
+export class ExplosionKittensConfigDto {
+  @ApiProperty({ enum: ['explosion_kittens'] })
+  game_type: 'explosion_kittens';
+
+  @ApiProperty()
+  size: number;
+}
+
+/* ---- Team DTO ---- */
+@ApiExtraModels(FootballConfigDto, ExplosionKittensConfigDto)
 export class TeamDto {
-  @ApiProperty({ example: 10 })
+  @ApiProperty()
   id: number;
 
-  @ApiProperty({ example: 'pong' })
-  game_type: string;
-
-  @ApiProperty({ type: [PlayerDto] })
+  @ApiProperty({ type: () => PlayerDto, isArray: true })
   players: PlayerDto[];
+
+  @ApiProperty({
+    oneOf: [
+      { $ref: getSchemaPath(FootballConfigDto) },
+      { $ref: getSchemaPath(ExplosionKittensConfigDto) },
+    ],
+  })
+  config: FootballConfigDto | ExplosionKittensConfigDto;
 }
+
+
+
 
 export class SuccessResponseDto {
   @ApiProperty({ example: true })
@@ -103,29 +135,29 @@ export class MatchMakingController {
     if (!id) {
       throw new UnauthorizedException('you need to login');
     }
-
     const inviterId = Number(id);
+    // check if the inviter user exists
     const inviter = await this.userService.findOneById(inviterId);
     if (!inviter) {
       throw new NotFoundException('user does not exist');
     }
-
+    // check if the invited user exists
     const invited = await this.userService.findOneById(invitedId);
     if (!invited) {
       throw new NotFoundException('invited user does not exist');
     }
-
+    // check if team exists
     const team = await this.matchMakingService.getTeam(inviter.id);
     if (!team) {
       throw new UnauthorizedException('you are not in a team');
     }
-
+    // check if user has a team
     const invitedTeam = await this.matchMakingService.getTeam(invitedId);
     if (invitedTeam) {
       throw new UnauthorizedException('user already in a team');
     }
-
     team.players.push({ ...invited, isLeader: false, status: 'pending' });
+    // TODO: need to send data using ws
     return { success: true };
   }
 
@@ -136,7 +168,14 @@ export class MatchMakingController {
   public async acceptInviteUser(
     @Req() req: express.Request,
     @Param('teamId') teamId: number,
-  ) {}
+  ) 
+  {
+    const id: string | undefined = req.cookies.access_token;
+    if (!id) {
+      throw new UnauthorizedException('you need to login');
+    }
+    this.matchMakingService.acceptInvite(+id, teamId);
+  }
 
   @Post('/invite/:teamId/decline')
   @ApiParam({ name: 'teamId', example: 10 })
@@ -145,11 +184,39 @@ export class MatchMakingController {
   public declineInviteUser(
     @Req() req: express.Request,
     @Param('teamId') teamId: number,
-  ) {}
+  ) {
+    const id: string | undefined = req.cookies.access_token;
+    if (!id) {
+      throw new UnauthorizedException('you need to login');
+    }
+    this.matchMakingService.declineInvite(+id, teamId);
+    // TODO: need to send data using ws
+  }
 
   @Post('/leave/:teamId')
   @ApiParam({ name: 'teamId', example: 10 })
   @ApiOkResponse({ type: SuccessResponseDto })
   @ApiUnauthorizedResponse()
-  public leaveTeam(@Param('teamId') teamId: number) {}
+  public leaveTeam(@Param('teamId') teamId: number, @Req() req: express.Request) 
+  {
+    const id: string | undefined = req.cookies.access_token;
+    if (!id) {
+      throw new UnauthorizedException('you need to login');
+    }
+    this.matchMakingService.leaveTeam(+id, teamId);
+    // TODO: need to send data using ws
+  }
+
+  @Post('/config/:teamId')
+  public updateTeamConfig(@Param('teamId') teamId: number, @Body() config: any, @Req() req: express.Request)
+  {
+    const id: string | undefined = req.cookies.access_token;
+    if (!id) {
+      throw new UnauthorizedException('you need to login');
+    }
+    const inviterId = Number(id);
+    this.matchMakingService.updateTeamConfig(+id, teamId, config);
+  }
+
+
 }
