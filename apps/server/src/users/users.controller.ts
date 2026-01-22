@@ -1,59 +1,51 @@
-import { Body, Controller, Get, Post, Req, Res } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, Query } from '@nestjs/common';
 import { UsersService } from './users.service';
-
-import type { Request, Response } from 'express';
-import { ApiBody, ApiProperty, ApiResponse } from '@nestjs/swagger';
-
-class UserDto {
-  @ApiProperty()
-  username: string;
-}
-
-class UserOutDto {
-  @ApiProperty()
-  username: string;
-
-  @ApiProperty()
-  id: number;
-}
-
-class Success {
-  success: true;
-}
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import {ApiBearerAuth, ApiBody, ApiOkResponse, ApiQuery} from '@nestjs/swagger';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+import {UserDto} from "./dto/user.dto";
 
 @Controller('users')
+@ApiBearerAuth()
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
 
-  @Post('/login')
-  @ApiBody({ type: UserDto })
-  @ApiResponse({ type: Success })
-  async login(
-    @Body() body: UserDto,
-    @Res({ passthrough: true }) res: Response,
+  @Post()
+  @ApiBody({ type: CreateUserDto })
+  create(@Body() createUserDto: CreateUserDto) {
+    return this.usersService.create(createUserDto);
+  }
+
+  @Get()
+  @ApiOkResponse({ type: [UserDto]})
+  findAll() {
+    return this.usersService.findAll();
+  }
+
+  @Get('search')
+  @ApiOkResponse({ type: UserDto})
+  @ApiQuery({ name: 'q', type: String, description: 'Search query' })
+  searchUsers(
+    @Query('q') query: string,
+    @CurrentUser() user: { userId: number },
   ) {
-    console.log(body);
-    let id = await this.usersService.login(body.username);
-    res.cookie('access_token', id, {
-      httpOnly: true,
-      secure: true, // set false for local http
-      sameSite: 'lax', // 'strict' | 'lax' | 'none'
-      maxAge: 60 * 60 * 1000, // 1 hour
-    });
-    return { success: true };
+    return this.usersService.searchUsers(query, user.userId);
   }
 
-  @Get('/friends')
-  @ApiResponse({ type: [UserOutDto] })
-  async getFriends(@Req() req: Request) {
-    let userId: string = req.cookies.access_token;
-    return this.usersService.findFriends(+userId);
+  @Get(':id')
+  @ApiOkResponse({ type: UserDto })
+  async findOne(@Param('id') id: string) {
+      return await this.usersService.findOne(+id);
   }
 
-  @Get('/friends/online')
-  @ApiResponse({type: [UserOutDto]})
-  async getOnlineFriends(@Req() req: Request)
-  {
-    return this.usersService.getOnlineUser();
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
+    return this.usersService.update(+id, updateUserDto);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    return this.usersService.remove(+id);
   }
 }

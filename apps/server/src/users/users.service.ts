@@ -1,94 +1,55 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-
-export type User = { id: number; username: string, lastTeamId: number | undefined };
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { CreateUserDto } from './dto/create-user.dto';
+import { UpdateUserDto } from './dto/update-user.dto';
+import { User } from './entities/user.entity';
 
 @Injectable()
 export class UsersService {
-  public onlineUsers:Map<number, Set<string>>;
-  constructor() {
-    this.onlineUsers = new Map();
-  }
-  private readonly users: User[] = [
-    { id: 1, username: 'alice', lastTeamId: undefined},
-    { id: 2, username: 'bob' , lastTeamId: undefined},
-  ];
+  constructor(
+    @InjectRepository(User)
+    private usersRepository: Repository<User>,
+  ) { }
 
-  public setOnline(userId: User['id'], socketId: string) {
-    let userSockets = this.onlineUsers.get(userId);
-    
-    if (userSockets) {
-      // Existing user: add to their Set
-      userSockets.add(socketId);
-    } else {
-      // New user: create Set first, then assign
-      userSockets = new Set([socketId]);  // ✅ Create Set properly
-      this.onlineUsers.set(userId, userSockets);  // Use .set(), not bracket assignment
-    }
-    console.log('User online:', userId, this.onlineUsers.has(userId))
+  async create(createUserDto: CreateUserDto): Promise<User> {
+    const user = this.usersRepository.create(createUserDto);
+    return this.usersRepository.save(user);
   }
 
-  // public setLastUserId()
-  // {
-
-  // }
-  
-  public setOffline(userId: User['id'], socketId: string) {
-    const userSockets = this.onlineUsers.get(userId);
-    
-    if (userSockets) {
-      userSockets.delete(socketId);  // ✅ Use delete(), not remove()
-      
-      if (userSockets.size === 0) {
-        this.onlineUsers.delete(userId);  // ✅ Use Map.delete(), not JS delete
-      }
-    }
-  }
-  
-  public getIsUserOnline(userId: User['id'])
-  {
-    return this.onlineUsers.get(userId);
-  }
-
-  public getOnlineUser()
-  {
-    let onlineUsers = this.users.filter((user:User)=>{
-      if (this.getIsUserOnline(user.id))
-      {
-        return user;
-      }
+  async findByEmail(email: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { email },
+      select: ['id', 'firstName', 'lastName', 'email', 'phoneNumber', 'password', 'profilePic'],
     });
-    return onlineUsers;
   }
 
-  async findOne(username: string): Promise<User | undefined> {
-    return this.users.find(user => user.username === username);
+  findAll() {
+    return this.usersRepository.find();
   }
 
-  async findOneById(userId: User['id']): Promise<User | undefined> {
-    return this.users.find(user => user.id === userId);
+  findOne(id: number) {
+    return this.usersRepository.findOne({ where: { id } });
   }
 
-  async findFriends(id:number)
-  {
-    console.log('user:', id)
-    return this.users.filter(user => user.id !== id);
+  update(id: number, updateUserDto: UpdateUserDto) {
+    return this.usersRepository.update(id, updateUserDto);
   }
 
-  async validateUser(username: string): Promise<any> {
-    const user = await this.findOne(username);
-    if (user ) {
-      const { ...result } = user;
-      return result;
-    }
-    return null;
+  remove(id: number) {
+    return this.usersRepository.delete(id);
   }
 
-  async login(username: string) {
-    const user = await this.validateUser(username);
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
-    const payload = { username: user.username, sub: user.id };
-    return user.id
+  async searchUsers(query: string, currentUserId: number) {
+    const searchTerm = `%${query}%`;
+    return this.usersRepository
+      .createQueryBuilder('user')
+      .where('user.id != :currentUserId', { currentUserId })
+      .andWhere(
+        '(user.firstName ILIKE :searchTerm OR user.lastName ILIKE :searchTerm OR user.email ILIKE :searchTerm)',
+        { searchTerm },
+      )
+      .select(['user.id', 'user.firstName', 'user.lastName', 'user.email', 'user.phoneNumber', 'user.profilePic'])
+      .getMany();
   }
 }

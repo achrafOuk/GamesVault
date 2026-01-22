@@ -6,15 +6,15 @@ import {
 	UnauthorizedException,
 } from "@nestjs/common";
 import { UsersService } from "src/users/users.service";
+import {User} from "../users/entities/user.entity";
 
-export interface User {
+
+
+export interface Player {
 	id: number;
-	username: string;
-}
-
-export interface Player extends User {
 	isLeader: boolean;
 	status: "pending" | "accepted";
+	username: string;
 }
 
 export interface Team {
@@ -120,7 +120,7 @@ export class MatchMakingService {
 		const team = await this.getTeam(userId);
 		if (team) return team;
 
-		const user = await this.userService.findOneById(+userId);
+		const user = await this.userService.findOne(+userId);
 		if (!user) {
 			throw new NotFoundException("user does not exist");
 		}
@@ -139,7 +139,7 @@ export class MatchMakingService {
 			players: [
 				{
 					id: user.id,
-					username: user.username,
+					username: user.firstName,
 					isLeader: true,
 					status: "accepted",
 				},
@@ -164,7 +164,7 @@ export class MatchMakingService {
 
 		team.players.push({
 			id: player.id,
-			username: player.username,
+			username: player.firstName,
 			status: "pending",
 			isLeader: false,
 		});

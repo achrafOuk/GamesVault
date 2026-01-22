@@ -166,13 +166,13 @@ export class MatchMakingController {
     }
     const inviterId = Number(id);
     // check if the inviter user exists
-    const inviter = await this.userService.findOneById(inviterId);
+    const inviter = await this.userService.findOne(inviterId);
     if (!inviter) {
       throw new NotFoundException('user does not exist');
     }
     // check if the invited user exists
     console.log('Invited ID:', typeof invitedId);
-    const invited = await this.userService.findOneById(+invitedId);
+    const invited = await this.userService.findOne(+invitedId);
     if (!invited) {
       throw new NotFoundException('invited user does not exist');
     }
@@ -190,7 +190,7 @@ export class MatchMakingController {
     if (invitedTeam) {
       throw new UnauthorizedException('user already in a team');
     }
-    team.players.push({ ...invited, isLeader: false, status: 'pending' });
+    team.players.push({ ...invited, isLeader: false, status: 'pending', username: "" });
     // TODO: need to send data using ws
     return { success: true };
   }
