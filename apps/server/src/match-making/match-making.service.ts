@@ -1,291 +1,295 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
-import { UsersService } from 'src/users/users.service';
+import {
+	forwardRef,
+	Inject,
+	Injectable,
+	NotFoundException,
+	UnauthorizedException,
+} from "@nestjs/common";
+import { UsersService } from "src/users/users.service";
 
 export interface User {
-    id: number;
-    username: string;
+	id: number;
+	username: string;
 }
 
 export interface Player extends User {
-    isLeader: boolean;
-    status: 'pending' | 'accepted';
-    // teamId: null | number
+	isLeader: boolean;
+	status: "pending" | "accepted";
 }
 
 export interface Team {
-    id: number;
-    players: Player[];
-    config:
-        | {
-              game_type: 'football';
-              size: number;
-              time: number;
-          }
-        | {
-            game_type: 'explosion_kittens';
-            size: number;
-    };
+	id: number;
+	players: Player[];
+	config:
+		| {
+				game_type: "football";
+				size: number;
+				time: number;
+		  }
+		| {
+				game_type: "explosion_kittens";
+				size: number;
+		  };
 }
 
-function areObjectsEqual(a:Object, b:Object) {
-  const normalize = (obj) => {
-    if (obj === null || typeof obj !== "object") return obj;
-    if (Array.isArray(obj)) return obj.map(normalize);
+function areObjectsEqual(a: object, b: object) {
+	const normalize = (obj: any): any => {
+		if (obj === null || typeof obj !== "object") return obj;
+		if (Array.isArray(obj)) return obj.map(normalize);
 
-    return Object.keys(obj)
-      .sort()
-      .reduce((acc, key) => {
-        acc[key] = normalize(obj[key]);
-        return acc;
-      }, {});
-  };
+		return Object.keys(obj)
+			.sort()
+			.reduce((acc: any, key) => {
+				acc[key] = normalize(obj[key]);
+				return acc;
+			}, {});
+	};
 
-  return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
+	return JSON.stringify(normalize(a)) === JSON.stringify(normalize(b));
 }
+
 
 @Injectable()
 export class MatchMakingService {
-    private matchmaking_queue: Team[];
-    private teamId: number;
+	private matchmaking_queue: Map<number, Team>;
+	private teamId = 0;
 
-    constructor(
-    private readonly userService: UsersService,
-    ) {
-        this.matchmaking_queue = [];
-        this.teamId = 0;
-    }
-    public async getTeam(userId: User['id'])
-    {
-        return this.matchmaking_queue. find((team: Team)=> {
-                return team.players.find((player:Player) => player.id === userId)
-        });
+	constructor(
+		@Inject(forwardRef(() => UsersService))
+		private readonly userService: UsersService
+	) {
+		this.matchmaking_queue = new Map();
+	}
 
-    }
-    public getTeamById(teamId: Team['id'])
-    {
-        return  this.matchmaking_queue.find((team: Team) => {
-            return team.id === teamId
-        })
-    }
-    public isPlayerInTeam(userId:User['id'], teamId: Team['id'])
-    {
-        let team =   this.matchmaking_queue.find((team: Team) => {
-            return team.id === teamId
-        })
-        if (team)
-        {
-            return team.players.find((user:User) => {
-                user.id === userId
-            });
-        }
-        return false;
-    }
+	/* ---------- helpers ---------- */
 
-    public async getTeamOrCreateNewOne(userId: User['id'], game: string)
-    {
-    
-       let team = await this.getTeam(userId);
-       if (team)
-        return team;
-       const user = await this.userService.findOneById(+userId);
-       if (!user) {
-            throw new NotFoundException('user does not exist');
-       }
-      let default_config: Team['config'];
-      if (game === 'explosion_kittens') {
-        default_config = {
-          game_type: 'explosion_kittens',
-          size: 2,
-        };
-      } else {
-        default_config = {
-          game_type: 'football',
-          size: 2,
-          time: 60,
-        };
-      }
-      team = this.createTeam(user, default_config);
-      return team;
-    }
+	private get teams(): Team[] {
+		return Array.from(this.matchmaking_queue.values());
+	}
 
-    public createTeam(user: User, config: Team['config']) {
-        const new_team: Team = {
-            id: this.teamId++,
-            players: [
-                {
-                    id: user.id,
-                    username: user.username,
-                    isLeader: true,
-                    status: 'accepted',
-                    // teamId: this.teamId
-                },
-            ],
-            config,
-        };
-        this.matchmaking_queue.push(new_team);
-        return new_team;
-    }
+	/* ---------- queries ---------- */
 
-    public inviteUser(player: User, teamId: Team['id']) {
-        const team = this.matchmaking_queue.find((t) => t.id === teamId);
-        if (!team) {
-            throw new NotFoundException('team does not exist');
-        }
+	public async getTeam(userId: User["id"]): Promise<Team | undefined> {
+		console.log("Getting team for user ID:", this.teams[0]?.players);
+		console.log("Checking team:", typeof userId);
+		return this.teams.find((team) => team.players.some((player) => player.id === userId));
+	}
 
-        const alreadyInTeam = team.players.some((p) => p.id === player.id);
-        if (alreadyInTeam) {
-            return;
-        }
+	public getTeamById(teamId: Team["id"]): Team | undefined {
+		return this.matchmaking_queue.get(teamId);
+	}
 
-        const new_player: Player = {
-            id: player.id,
-            username: player.username,
-            status: 'pending',
-            isLeader: false,
-            // teamId
-        };
+	public isPlayerInTeam(userId: User["id"], teamId: Team["id"]): boolean {
+		const team = this.matchmaking_queue.get(teamId);
+		if (!team) return false;
 
-        team.players.push(new_player);
-        // trigger event that user joined (todo later)
-    }
+		return team.players.some((p) => p.id === userId);
+	}
 
-    public acceptInvite(player: User, teamId: Team['id']) {
-        const team = this.matchmaking_queue.find((t) => t.id === teamId);
-        if (!team) {
-            throw new NotFoundException('team does not exist');
-        }
+	public updateTeamConfig(
+		userId: User["id"],
+		teamId: Team["id"],
+		config: Team["config"],
+	) {
+		const team = this.getTeamById(teamId);
+		if (!team) {
+			throw new NotFoundException("team does not exist");
+		}
+		if (!this.isPlayerInTeam(userId, teamId)) {
+			throw new UnauthorizedException("team does not exist");
+		}
+		if (
+			!team.players.filter(
+				(player: Player) => player.id === userId && player.isLeader === true,
+			)
+		) {
+			throw new UnauthorizedException(
+				"you cannot change the config of the team",
+			);
+		}
+		team.config = config;
+		return team.config;
+	}
 
-        const teamPlayer = team.players.find((p) => p.id === player.id);
-        if (!teamPlayer) {
-            throw new NotFoundException('player not invited to this team');
-        }
+	/* ---------- creation ---------- */
 
-        teamPlayer.status = 'accepted';
-        // trigger event that invite was accepted (todo later)
-    }
+	public async getTeamOrCreateNewOne(
+		userId: User["id"],
+		game: string,
+	): Promise<Team> {
+		const team = await this.getTeam(userId);
+		if (team) return team;
 
-    public leaveTeam(userId: User['id'], teamId: Team['id']) {
-        const teamIndex = this.matchmaking_queue.findIndex(
-            (t) => t.id === teamId,
-        );
-        if (teamIndex === -1) {
-            throw new NotFoundException('team does not exist');
-        }
+		const user = await this.userService.findOneById(+userId);
+		if (!user) {
+			throw new NotFoundException("user does not exist");
+		}
 
-        const team = this.matchmaking_queue[teamIndex];
-        const playerIndex = team.players.findIndex(
-            (p) => p.id === userId,
-        );
-        if (playerIndex === -1) {
-            return;
-        }
+		const config: Team["config"] =
+			game === "explosion_kittens"
+				? { game_type: "explosion_kittens", size: 2 }
+				: { game_type: "football", size: 2, time: 60 };
 
-        const wasLeader = team.players[playerIndex].isLeader;
-        team.players.splice(playerIndex, 1);
+		return this.createTeam(user, config);
+	}
 
-        if (team.players.length === 0) {
-            this.matchmaking_queue.splice(teamIndex, 1);
-            return;
-        }
-        if (wasLeader) {
-            team.players[0].isLeader = true;
-        }
-        // trigger event that user left (todo later)
-    }
-    private countAcceptedPlayersByConfig(config: Team['config']): number {
-        return this.matchmaking_queue
-            .filter(t => areObjectsEqual(t.config, config))
-            .reduce(
-                (sum, t) =>
-                    sum + t.players.filter(p => p.status === 'accepted').length,
-                0,
-            );
-    }
+	public createTeam(user: User, config: Team["config"]): Team {
+		const newTeam: Team = {
+			id: this.teamId++,
+			players: [
+				{
+					id: user.id,
+					username: user.username,
+					isLeader: true,
+					status: "accepted",
+				},
+			],
+			config,
+		};
 
-    private hasEnoughPlayers(config: Team['config']): boolean {
-        const accepted = this.countAcceptedPlayersByConfig(config);
+		this.matchmaking_queue.set(newTeam.id, newTeam);
+		return newTeam;
+	}
 
-        if (config.game_type === 'explosion_kittens') {
-            return accepted >= config.size;
-        }
+	/* ---------- team actions ---------- */
 
-        if (config.game_type === 'football') {
-            return accepted >= config.size * 2;
-        }
+	public inviteUser(player: User, teamId: Team["id"]) {
+		const team = this.matchmaking_queue.get(teamId);
+		if (!team) {
+			throw new NotFoundException("team does not exist");
+		}
 
-        return false;
-    }
+		// check if player is already in team
+		if (team.players.some((p) => p.id === player.id)) return;
 
-    public matchMaking() 
-    {
-        let team: Team = this.matchmaking_queue[Math.floor(Math.random() * this.matchmaking_queue.length)];
-        if (!this.hasEnoughPlayers(team.config))
-        {
-            return ;
-        }
-        this.removeFromWaitingQueue(team.id);
-        if (team.players.length === team.config.size && team.config.game_type === "explosion_kittens")
-        {
-            console.log('the team is full'); 
-            return; 
-        }
-        // get the players with the same game config
-        // TODO: add better check to know if the current players can be matched toghter
-        let teams_with_same_config = this.matchmaking_queue.filter((current_team:Team)=>{
-            if (areObjectsEqual(current_team.config, team.config) && team.id !== current_team.id)
-                return current_team;
-        });
+		team.players.push({
+			id: player.id,
+			username: player.username,
+			status: "pending",
+			isLeader: false,
+		});
+	}
 
-        if (teams_with_same_config.length === 0)
-        {
-            return ;
-        }
-        teams_with_same_config.sort((t1:Team, t2: Team) => t2.players.length - t1.players.length);
-        if (team.config.game_type === "explosion_kittens")
-        {
-            // sort the players
-            while (team.players.length !== team.config.size)
-            {
-                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
-                    return listed_team.players.length === (team.config.size - team.players.length);
-                });
-                let other:Team = needed_players[0];
-                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
-                team.players = {...team.players, ...other.players};
-                this.removeFromWaitingQueue(other.id);
-            }
-        }
-        else if (team.config.game_type === "football")
-        {
-            while (team.players.length !== team.config.size)
-            {
-                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
-                    return listed_team.players.length === (team.config.size - team.players.length);
-                });
-                let other:Team = needed_players[0];
-                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
-                team.players = {...team.players, ...other.players};
-                this.removeFromWaitingQueue(other.id);
-            }
-            // find remaning members for the other 
-            let team1 = teams_with_same_config[0];
-            this.removeFromWaitingQueue(team1.id);
-            while (team1.players.length !== team1.config.size)
-            {
-                let needed_players = teams_with_same_config.filter((listed_team:Team)=>{
-                    return listed_team.players.length === (team1.config.size - team1.players.length);
-                });
-                let other:Team = needed_players[0];
-                teams_with_same_config = teams_with_same_config.filter((listed_team:Team) => listed_team.id !== other.id);
-                team1.players = {...team1.players, ...other.players};
-                this.removeFromWaitingQueue(other.id);
-            }
-        }
-        // filter the teams with the 
-    }
+	public async acceptInvite(playerId: User["id"], teamId: Team["id"]) {
+		const user_team = await this.getTeam(playerId);
+		if (user_team?.id !== teamId) {
+			throw new UnauthorizedException("You are already in another team");
+		}
+		const team = this.matchmaking_queue.get(teamId);
+		if (!team) {
+			throw new NotFoundException("team does not exist");
+		}
 
-    public removeFromWaitingQueue(team_id:Team['id'])
-    {
-        this.matchmaking_queue = this.matchmaking_queue.filter((team:Team) => team.id !== team_id);
-    }
+		const teamPlayer = team.players.find((p) => p.id === playerId);
+		if (!teamPlayer) {
+			throw new NotFoundException("player was not invited to this team");
+		}
+		teamPlayer.status = "accepted";
+	}
+
+	public async declineInvite(playerId: User["id"], teamId: Team["id"]) {
+		const user_team = await this.getTeam(playerId);
+		if (user_team?.id !== teamId) {
+			throw new UnauthorizedException("You are already in another team");
+		}
+		// TODO: need to check if user is on a team
+		const team = this.matchmaking_queue.get(teamId);
+		if (!team) {
+			throw new NotFoundException("team does not exist");
+		}
+		const teamPlayer = team.players.find((p) => p.id === playerId);
+		if (!teamPlayer) {
+			throw new NotFoundException("player was not invited to this team");
+		}
+		team.players = team.players.filter((p) => p.id !== playerId);
+	}
+
+	public async leaveTeam(userId: User["id"], teamId: Team["id"]) {
+		const team = this.matchmaking_queue.get(teamId);
+		if (!team) {
+			throw new NotFoundException("team does not exist");
+		}
+
+		const index = team.players.findIndex((p) => p.id === userId);
+		if (index === -1) return;
+
+		const wasLeader = team.players[index].isLeader;
+		team.players.splice(index, 1);
+
+		if (team.players.length === 0) {
+			this.matchmaking_queue.delete(teamId);
+			console.log("Team deleted as last player left", this.matchmaking_queue);
+			return;
+		}
+
+		if (wasLeader) {
+			team.players[0].isLeader = true;
+		}
+	}
+
+	/* ---------- matchmaking ---------- */
+
+	private countAcceptedPlayersByConfig(config: Team["config"]): number {
+		return this.teams
+			.filter((t) => areObjectsEqual(t.config, config))
+			.reduce(
+				(sum, t) =>
+					sum + t.players.filter((p) => p.status === "accepted").length,
+				0,
+			);
+	}
+
+	private hasEnoughPlayers(config: Team["config"]): boolean {
+		const accepted = this.countAcceptedPlayersByConfig(config);
+
+		if (config.game_type === "explosion_kittens") {
+			return accepted >= config.size;
+		}
+
+		if (config.game_type === "football") {
+			return accepted >= config.size * 2;
+		}
+
+		return false;
+	}
+
+	// TODO: call those in gateway
+	public matchMaking() {
+		const teams = this.teams;
+		if (teams.length === 0) return;
+
+		const team = teams[Math.floor(Math.random() * teams.length)];
+
+		if (!this.hasEnoughPlayers(team.config)) return;
+
+		this.removeFromWaitingQueue(team.id);
+
+		const sameConfigTeams = this.teams
+			.filter((t) => t.id !== team.id && areObjectsEqual(t.config, team.config))
+			.sort((a, b) => b.players.length - a.players.length);
+
+		if (sameConfigTeams.length === 0) return;
+
+		const fillTeam = (target: Team) => {
+			while (target.players.length < target.config.size) {
+				const other = sameConfigTeams.shift();
+				if (!other) return;
+
+				target.players.push(...other.players);
+				this.removeFromWaitingQueue(other.id);
+			}
+		};
+
+		fillTeam(team);
+
+		if (team.config.game_type === "football" && sameConfigTeams.length) {
+			const team2 = sameConfigTeams.shift()!;
+			this.removeFromWaitingQueue(team2.id);
+			fillTeam(team2);
+		}
+	}
+
+	public removeFromWaitingQueue(teamId: Team["id"]) {
+		this.matchmaking_queue.delete(teamId);
+	}
 }
