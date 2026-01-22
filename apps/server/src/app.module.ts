@@ -1,14 +1,27 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { GameService } from './game/game.service';
-import { GameGateway } from './game/game.gateway';
-import { UsersModule } from './users/users.module';
-import { MatchMakingModule } from './match-making/match-making.module';
+import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseConfig } from './db/db';
+import { UsersModule } from './user/users.module';
+import { AuthModule } from './auth/auth.module';
+import { FriendsModule } from './friends/friends.module';
+import { BlocklistModule } from './blocklist/blocklist.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 @Module({
-  imports: [UsersModule, MatchMakingModule],
-  controllers: [ AppController],
-  providers: [ AppService, GameService, GameGateway],
+  imports: [
+    UsersModule,
+    AuthModule,
+    FriendsModule,
+    BlocklistModule,
+    TypeOrmModule.forRoot(databaseConfig),
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
 })
-export class AppModule {}
+export class AppModule { }
+
