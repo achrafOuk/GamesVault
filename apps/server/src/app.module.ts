@@ -1,12 +1,27 @@
 import { Module } from '@nestjs/common';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
-import { TodosService } from './todos/todos.service';
-import { TodosController } from './todos/todos.controller';
+import { APP_GUARD } from '@nestjs/core';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { databaseConfig } from './db/db';
+import { UsersModule } from './user/users.module';
+import { AuthModule } from './auth/auth.module';
+import { FriendsModule } from './friends/friends.module';
+import { BlocklistModule } from './blocklist/blocklist.module';
+import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 
 @Module({
-  imports: [],
-  controllers: [TodosController, AppController],
-  providers: [TodosService, AppService],
+  imports: [
+    UsersModule,
+    AuthModule,
+    FriendsModule,
+    BlocklistModule,
+    TypeOrmModule.forRoot(databaseConfig),
+  ],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+  ],
 })
-export class AppModule {}
+export class AppModule { }
+
