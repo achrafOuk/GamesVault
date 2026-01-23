@@ -1,6 +1,6 @@
 "use client";
 import {Pixelify_Sans} from "next/font/google";
-import type React from "react";
+import React, {useLayoutEffect} from "react";
 import {startTransition, useState, ViewTransition} from "react";
 import {Button} from "@/components/atoms/button";
 import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
@@ -9,6 +9,9 @@ import {GameDescription} from "@/features/game/components/organisms/game-descrip
 import {GameHeroSection} from "@/features/game/components/organisms/game-hero";
 import type {GameType} from "@/features/game/constants";
 import {$api} from "@/utils/api";
+import {main} from "@/features/game/main";
+import {AddFriendDialog} from "@/features/game/components/molecules/add-friend-dialog";
+import {FriendRequestsDialog} from "@/features/game/components/molecules/friend-requests-dialog";
 
 const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -16,49 +19,6 @@ const pixelify = Pixelify_Sans({
 	variable: "--pixelify-sans",
 	preload: false,
 });
-const DialogTest: React.FC = () => {
-	const [user, setUser] = useState<string>("bob");
-
-	const { mutate } = $api.useMutation("post", "/users/login");
-
-	return (
-		<Dialog>
-			<DialogTrigger>
-				<Button>Open</Button>
-			</DialogTrigger>
-			<DialogBody>
-				<div>
-					<p className={"font-semibold text-xl"}>Test Login</p>
-					<p className={"text-sm"}>select a user to log in</p>
-				</div>
-				<select
-					value={user}
-					onChange={(e) => {
-						setUser(e.target.value);
-					}}
-					className={"bg-secondary p-2"}
-				>
-					<option value={"alice"}>Alice</option>
-					<option value={"bob"}>Bob</option>
-				</select>
-				<div className={"flex flex-col gap-1"}>
-					<Button
-						onClick={() => {
-							mutate({
-								body: {
-									username: user,
-								},
-							});
-						}}
-						className={"flex w-full justify-center"}
-					>
-						Login
-					</Button>
-				</div>
-			</DialogBody>
-		</Dialog>
-	);
-};
 
 export default function Game() {
 	const [game, setGame] = useState<GameType>("foot");
@@ -73,7 +33,10 @@ export default function Game() {
 
 	return (
 		<GlobalLayout>
-			<DialogTest />
+			<div className={"flex gap-2"}>
+				<AddFriendDialog/>
+				<FriendRequestsDialog/>
+			</div>
 			<ViewTransition>
 				<div
 					className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
@@ -85,6 +48,7 @@ export default function Game() {
 					<GameDescription game={game} />
 				</div>
 			</ViewTransition>
+			<canvas id={"game"} className={"w-full"}/>
 		</GlobalLayout>
 	);
 }

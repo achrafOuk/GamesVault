@@ -4,9 +4,9 @@ import {Timer, Users2} from "lucide-react";
 import type React from "react";
 import {Button} from "@/components/atoms/button";
 import {tomorrowSans} from "@/components/organism/header";
-import {InviteFriendPopover} from "@/features/game/components/molecules/invite-popover";
 import {Stepper} from "@/features/game/components/molecules/number-selector";
 import {useGameOptions} from "@/features/game/hooks/use-game-options";
+import {GameInvitePopover} from "@/features/game/components/molecules/invite-popover";
 
 export const GameOptionsSection: React.FC = () => {
 	const { size, time, setTime, setSize } = useGameOptions();
@@ -36,7 +36,7 @@ export const GameOptionsSection: React.FC = () => {
 							.fill("default")
 							.map((value, index) => (
 								// biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
-								<InviteFriendPopover key={index} />
+								<GameInvitePopover key={index} />
 							))}
 					</div>
 				</div>

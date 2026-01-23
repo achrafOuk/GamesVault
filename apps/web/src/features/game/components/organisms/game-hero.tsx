@@ -83,7 +83,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					<Goal size={18} />
 					<p>50 Goals</p>
 				</div>
-				<Dialog canDismiss={false}>
+				<Dialog canDismiss={true}>
 					<DialogTrigger>
 						<Button
 							variant={"primary"}

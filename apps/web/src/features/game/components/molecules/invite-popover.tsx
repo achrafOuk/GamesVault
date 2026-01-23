@@ -7,23 +7,15 @@ import {tomorrowSans} from "@/components/organism/header";
 import {FriendInviteItem, type User} from "@/features/game/components/atoms/friend-invite";
 import {$api} from "@/utils/api";
 
-interface InvitePopoverProps {
+interface GameInvitePopoverProps {
 	a?: number;
 }
 
-export const InviteFriendPopover: React.FC<InvitePopoverProps> = ({
+export const GameInvitePopover: React.FC<GameInvitePopoverProps> = ({
 	...props
 }) => {
 	const { data, isLoading } = useQuery({
-		...$api.queryOptions("get", "/users/friends/online"),
-		select: (data): User[] => {
-			return data.map((u) => ({
-				id: u.id,
-				name: u.username,
-				img: "",
-				status: "online",
-			}));
-		},
+		...$api.queryOptions("get", "/friends"),
 	});
 
 	return (

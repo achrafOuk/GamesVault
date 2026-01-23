@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { FriendsModule } from './friends/friends.module';
 import { BlocklistModule } from './blocklist/blocklist.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
+import { GameGateway } from './game/game.gateway';
+import { GameService } from './game/game.service';
 
 @Module({
   imports: [
@@ -21,7 +23,8 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    GameGateway,
+    GameService,
   ],
 })
-export class AppModule { }
-
+export class AppModule {}
