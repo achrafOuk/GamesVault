@@ -209,6 +209,7 @@ export class MatchMakingController {
   @ApiUnauthorizedResponse({
     description: 'Not authenticated or not team leader',
   })
+
   @ApiNotFoundResponse({
     description: 'Team not found',
   })

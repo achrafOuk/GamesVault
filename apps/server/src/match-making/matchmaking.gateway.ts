@@ -33,10 +33,9 @@ export class MatchmakingGateway  implements OnGatewayConnection, OnGatewayDiscon
       }
       try
       {
-        // this will throw if token if the token is invalid or the user does not exist
         const user = await this.authService.verifyToken(token);
-        // set this data so it will be accessible in other handlers
         server.data.user = user;
+        this.handleJoinTeam(server);
       }
       catch (e: unknown)
       {
@@ -63,20 +62,18 @@ export class MatchmakingGateway  implements OnGatewayConnection, OnGatewayDiscon
     }
   }
 
-  async afterInit(server: Socket) {
-  }
+  async afterInit(server: Socket) { }
 
-  @SubscribeMessage('matchmaking:join-team')
-  async handleJoinTeam(client: Socket, payload: {teamId:number})
+  async handleJoinTeam(client: Socket)
   {
     // get the current team of the user
-    const current_team = this.matchMakingService.getTeam(client.data.user.id);
-    if (!current_team)
+    const current_team = await this.matchMakingService.getTeam(client.data.user.id);
+    if (!current_team || current_team?.id)
     {
       client.emit('matchmaking:error', { message: 'you are not in any team' });
       client.disconnect();
     }
-    client.join(`team-${payload.teamId}`);
+    client.join(`team-${current_team?.id}`);
   }
 
   async handleTeamChange(team: TeamDto) 
@@ -92,9 +89,24 @@ export class MatchmakingGateway  implements OnGatewayConnection, OnGatewayDiscon
     });
   }
 
+  @SubscribeMessage('matchmaking:chanege-config')
+  async handleChangeTeamConfig(client: Socket, payload: {teamId:number, config: TeamDto['config']})
+  {
+    const team = this.matchMakingService.updateTeamConfig(client.data.user.id, payload.teamId, payload.config);
+    this.handleTeamChange(team);
+  }
+
   @SubscribeMessage('matchmaking:handle-matchmaking')
   async handleMatchMaking(client: any)
   {
     this.matchMakingService.matchMaking();
   }
+
+  @SubscribeMessage('matchmaking:cancel-matchmaking')
+  async handleCancelMatchMaking(client: Socket, teamId:number)
+  {
+    this.server.to(`team-${teamId}`).emit('matchmaking:cancel-matchmaking');
+  }
+
+  
 }

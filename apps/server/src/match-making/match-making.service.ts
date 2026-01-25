@@ -66,11 +66,7 @@ export class MatchMakingService {
 		return team.players.some((p) => p.id === userId);
 	}
 
-	public updateTeamConfig(
-		userId: User["id"],
-		teamId: TeamDto["id"],
-		config: TeamDto["config"],
-	) {
+	public updateTeamConfig(userId: User["id"], teamId: TeamDto["id"], config: TeamDto["config"]) {
 		const team = this.getTeamById(teamId);
 		if (!team) {
 			throw new NotFoundException("team does not exist");
@@ -88,7 +84,7 @@ export class MatchMakingService {
 			);
 		}
 		team.config = config;
-		return team.config;
+		return team;
 	}
 
 	/* ---------- creation ---------- */
@@ -181,6 +177,8 @@ export class MatchMakingService {
 			throw new NotFoundException("player was not invited to this team");
 		}
 		teamPlayer.status = "accepted";
+		console.log("Player accepted invite:", teamPlayer);
+		console.log("Player accepted invite:", team);
 		// emit event to all team members that player accepted the invite
 		this.matchMakingGateway.handleTeamChange(team);
 	}
