@@ -9,6 +9,7 @@ import { BlocklistModule } from './blocklist/blocklist.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { GameGateway } from './game/game.gateway';
 import { GameService } from './game/game.service';
+import { MatchMakingModule } from './match-making/match-making.module';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { GameService } from './game/game.service';
     AuthModule,
     FriendsModule,
     BlocklistModule,
+    MatchMakingModule,
     TypeOrmModule.forRoot(databaseConfig),
   ],
   providers: [

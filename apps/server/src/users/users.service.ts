@@ -4,17 +4,7 @@ import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
-import { Socket } from 'socket.io';
-import { AuthService } from '../auth/auth.service';
 
-export const getUserFromSocket = (client: Socket) => {
-  const cookie = client.handshake.headers.cookie;
-
-  return cookie
-    ?.split('; ')
-    .find((c) => c.startsWith('access_token='))
-    ?.split('=')[1];
-};
 
 @Injectable()
 export class UsersService {
@@ -28,6 +18,15 @@ export class UsersService {
     return this.usersRepository.save(user);
   }
 
+  async getUserNameById(userId:number)
+  {
+    return this.usersRepository.findOne({
+      where: { id: userId },
+      select: [ 'id', 'firstName', 'profilePic', ],
+    });
+
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOne({
       where: { email },
@@ -36,8 +35,8 @@ export class UsersService {
         'firstName',
         'lastName',
         'email',
-        'phoneNumber',
         'password',
+        'phoneNumber',
         'profilePic',
       ],
     });
@@ -61,6 +60,7 @@ export class UsersService {
 
   async searchUsers(query: string, currentUserId: number) {
     const searchTerm = `%${query}%`;
+    // TODO: need to add pagination
     return this.usersRepository
       .createQueryBuilder('user')
       .where('user.id != :currentUserId', { currentUserId })

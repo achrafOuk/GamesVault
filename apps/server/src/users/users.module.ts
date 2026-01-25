@@ -5,12 +5,12 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { User } from './entities/user.entity';
 import { OnlineUserGateway } from './online-user.gateway';
 import { AuthModule } from '../auth/auth.module';
-import { JwtService } from '@nestjs/jwt';
+import { UsersStatusService } from './users-status.service';
 
 @Module({
   imports: [TypeOrmModule.forFeature([User]), forwardRef(() => AuthModule)],
   controllers: [UsersController],
-  providers: [UsersService, OnlineUserGateway, JwtService],
-  exports: [UsersService],
+  providers: [UsersService, OnlineUserGateway, UsersStatusService],
+  exports: [UsersService, UsersStatusService],
 })
 export class UsersModule {}

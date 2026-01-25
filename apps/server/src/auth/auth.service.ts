@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { UsersService } from '../users/users.service';
@@ -21,7 +21,12 @@ export class AuthService {
     return null;
   }
 
+  // Error: data and has arguments required
   async login(loginDto: LoginDto) {
+    console.log('Login DTO:', loginDto);
+    // return {
+    //   access_token: '',
+    // };
     const user = await this.validateUser(loginDto.email, loginDto.password);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
@@ -34,6 +39,10 @@ export class AuthService {
 
   async register(registerDto: RegisterDto) {
     const hashedPassword = await bcrypt.hash(registerDto.password, 10);
+    if (await this.usersService.findByEmail(registerDto.email))
+    {
+      throw new UnauthorizedException('Email already in use');
+    }
     const user = await this.usersService.create({
       ...registerDto,
       password: hashedPassword,
@@ -48,5 +57,20 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
     return user;
+  }
+
+  // verify token  and return user data without password
+  async verifyToken(token: string) {
+    try {
+      const payload = this.jwtService.verify(token);
+      const user = await this.usersService.findOne(payload.id);
+      if (!user) {
+        throw new NotFoundException("User not found");
+      }
+      const { password, ...userWithoutPassword } = user;
+      return userWithoutPassword;
+    } catch (error) {
+      throw new UnauthorizedException("Invalid token");
+    }
   }
 }
