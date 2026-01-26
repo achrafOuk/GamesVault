@@ -3,13 +3,13 @@ import { UsersService } from './users.service';
 import { UsersController } from './users.controller';
 import { JwtService } from '@nestjs/jwt';
 import { OnlineUserGateway } from '../users/online-user.gateway';
-import { MatchMakingService } from 'src/match-making/match-making.service';
+// import { MatchMakingService } from 'src/match-making/match-making.service';
 import { MatchMakingModule } from 'src/match-making/match-making.module';
 
 @Module({
   imports: [forwardRef(() => MatchMakingModule)],
   controllers: [UsersController],
-  providers: [UsersService, JwtService, OnlineUserGateway],
+  providers: [UsersService, OnlineUserGateway],
   exports: [UsersService]
 })
 export class UsersModule {}

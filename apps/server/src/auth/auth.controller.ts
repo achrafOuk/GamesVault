@@ -13,9 +13,7 @@ import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { Public } from './decorators/public.decorator';
-import { CurrentUser } from './decorators/current-user.decorator';
 import type { Request, Response } from 'express';
-import { AuthGuard } from '@nestjs/passport';
 import { User } from '../users/entities/user.entity';
 
 declare module 'express' {
