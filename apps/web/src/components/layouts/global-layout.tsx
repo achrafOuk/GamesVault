@@ -1,13 +1,32 @@
 "use client";
+import {useQueryClient} from "@tanstack/react-query";
 import type {ReactNode} from "react";
-import {io} from "socket.io-client";
 import {GameSideBar} from "@/components/organism/game-sidebar";
 import {Header} from "@/components/organism/header";
+import type {User} from "@/features/game/components/atoms/friend-accept";
+import {useSocket} from "@/features/game/hooks/use-socket";
+import {$api} from "@/utils/api";
 
 export default function GlobalLayout({ children }: { children: ReactNode }) {
-	io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/presence`, {
-		transports: ["websocket"],
-		withCredentials: true,
+	const queryClient = useQueryClient();
+	const friendsQuery = $api.queryOptions("get", "/friends");
+
+	const updateUserOnlineStatus = (userId: number, isOnline: boolean) => {
+		queryClient.setQueryData<User[]>(friendsQuery.queryKey, (old) => {
+			if (!old) return old;
+
+			return old.map((user) =>
+				user.id === userId ? { ...user, isOnline } : user,
+			);
+		});
+	};
+
+	useSocket("presence", "connected", (userId: number) => {
+		updateUserOnlineStatus(userId, true);
+	});
+
+	useSocket("presence", "disconnected", (userId: number) => {
+		updateUserOnlineStatus(userId, false);
 	});
 
 	return (

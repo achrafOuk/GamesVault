@@ -1,22 +1,27 @@
 import {CirclePercent, Gamepad2, Goal, Timer, Trophy} from "lucide-react";
 import Image from "next/image";
-import type React from "react";
+import React, {startTransition} from "react";
 import {Button} from "@/components/atoms/button";
 import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
 import {tomorrowSans} from "@/components/organism/header";
 import {ChevronPx} from "@/features/game/components/atoms/chevron-px";
 import {GameOptionsSection} from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import {GAMES_METADATA, type GameType} from "@/features/game/constants";
+import {useMatchmakeStore} from "@/features/game/stores/use-matchmake";
 
 interface GameHeroSectionProps {
-	game: GameType;
-	toggleGame: () => void;
+	game?: GameType;
 }
 
-export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
-	game,
-	toggleGame,
-}) => {
+export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
+	const { game, setGame, isTeamDialogOpen, setIsTeamDialogOpen } =
+		useMatchmakeStore();
+
+	const toggleGame = () =>
+		startTransition(() => {
+			setGame(game === "foot" ? "kittens" : "foot");
+		});
+
 	return (
 		<div
 			className={
@@ -83,7 +88,11 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					<Goal size={18} />
 					<p>50 Goals</p>
 				</div>
-				<Dialog canDismiss={true}>
+				<Dialog
+					open={isTeamDialogOpen}
+					onOpenChange={setIsTeamDialogOpen}
+					canDismiss={true}
+				>
 					<DialogTrigger>
 						<Button
 							variant={"primary"}

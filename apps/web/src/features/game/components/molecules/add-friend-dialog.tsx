@@ -1,13 +1,12 @@
 import {useQuery} from "@tanstack/react-query";
-import {Plus, UserPlus} from "lucide-react";
+import {UserPlus} from "lucide-react";
 import type React from "react";
-import {Input} from "@/components/atoms/input";
-import {Popover, PopoverContent, PopoverTrigger,} from "@/components/atoms/popover";
-import {tomorrowSans} from "@/components/organism/header";
-import {FriendInviteItem, type User} from "@/features/game/components/atoms/friend-invite";
-import {$api} from "@/utils/api";
-import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
 import {Button} from "@/components/atoms/button";
+import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
+import {Input} from "@/components/atoms/input";
+import {tomorrowSans} from "@/components/organism/header";
+import {FriendRequestItem,} from "@/features/game/components/atoms/friend-request";
+import {$api} from "@/utils/api";
 
 interface AddFriendDialogProps {
 	a?: number;
@@ -16,14 +15,14 @@ interface AddFriendDialogProps {
 export const AddFriendDialog: React.FC<AddFriendDialogProps> = ({
 	...props
 }) => {
-	const { data, isLoading } = useQuery(
-		$api.queryOptions("get", "/users"),
-	);
+	const { data, isLoading } = useQuery($api.queryOptions("get", "/users"));
 
 	return (
 		<Dialog {...props}>
 			<DialogTrigger>
-				<Button><UserPlus/> add friend</Button>
+				<Button>
+					<UserPlus /> add friend
+				</Button>
 			</DialogTrigger>
 			<DialogBody>
 				<div className={"flex min-w-xs flex-col gap-3"}>
@@ -44,7 +43,7 @@ export const AddFriendDialog: React.FC<AddFriendDialogProps> = ({
 						}
 					>
 						{data?.map((value) => (
-							<FriendInviteItem key={value.id} user={value} />
+							<FriendRequestItem key={value.id} user={value} />
 						))}
 					</div>
 				</div>

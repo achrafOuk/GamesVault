@@ -1,11 +1,13 @@
 import type React from "react";
 import {GAMES_METADATA, type GameType} from "@/features/game/constants";
+import {useMatchmakeStore} from "@/features/game/stores/use-matchmake";
 
 interface GameDescriptionProps {
-	game: GameType;
+	game?: GameType;
 }
 
-export const GameDescription: React.FC<GameDescriptionProps> = ({ game }) => {
+export const GameDescription: React.FC<GameDescriptionProps> = () => {
+	const { game } = useMatchmakeStore();
 	return (
 		<div
 			className={

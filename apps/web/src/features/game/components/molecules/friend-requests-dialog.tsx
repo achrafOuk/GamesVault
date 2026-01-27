@@ -1,14 +1,11 @@
 import {useQuery} from "@tanstack/react-query";
-import {Plus, UserPlus} from "lucide-react";
+import {UserPlus} from "lucide-react";
 import type React from "react";
-import {Input} from "@/components/atoms/input";
-import {Popover, PopoverContent, PopoverTrigger,} from "@/components/atoms/popover";
-import {tomorrowSans} from "@/components/organism/header";
-import {FriendInviteItem, type User} from "@/features/game/components/atoms/friend-invite";
-import {$api} from "@/utils/api";
-import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
 import {Button} from "@/components/atoms/button";
+import {Dialog, DialogBody, DialogTrigger} from "@/components/atoms/dialog";
+import {tomorrowSans} from "@/components/organism/header";
 import {FriendAcceptItem} from "@/features/game/components/atoms/friend-accept";
+import {$api} from "@/utils/api";
 
 interface FriendRequestsDialogProps {
 	a?: number;
@@ -36,7 +33,7 @@ export const FriendRequestsDialog: React.FC<FriendRequestsDialogProps> = ({
 					</div>
 					<div className={"flex justify-between"}>
 						<p className={"text-sm"}>Requests</p>
-						<p className={"text-sm"}>8</p>
+						<p className={"text-sm"}>{data ? data.length : 0}</p>
 					</div>
 					<div
 						className={

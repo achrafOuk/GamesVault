@@ -1,24 +1,13 @@
-import {
-  ApiTags,
-  ApiCookieAuth,
-  ApiParam,
-  ApiOkResponse,
-  ApiUnauthorizedResponse,
-  ApiNotFoundResponse,
-  ApiOperation,
-  ApiBody,
-  ApiBadRequestResponse,
-  ApiExtraModels,
-  ApiProperty,
-  getSchemaPath,
-} from '@nestjs/swagger';
+import { ApiExtraModels, ApiProperty, getSchemaPath } from '@nestjs/swagger';
 import { PlayerDto } from './Player.dto';
 import { FootballConfigDto } from './FootballConfig.dto';
 import { ExplosionKittensConfigDto } from './ExplosionKittensConfig.dt';
+import { Type } from 'class-transformer';
 
 @ApiExtraModels(FootballConfigDto, ExplosionKittensConfigDto)
 export class TeamDto {
   @ApiProperty()
+  @Type(() => Number)
   id: number;
 
   @ApiProperty({ type: () => PlayerDto, isArray: true })

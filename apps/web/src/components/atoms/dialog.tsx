@@ -89,7 +89,7 @@ Dialog.Body = ({ children }) => {
 						"z-1000 flex min-w-sm flex-col gap-4 border border-yellow-400 bg-background p-4 text-white"
 					}
 				>
-					{children}
+					{open && children}
 				</div>
 			</dialog>
 		</ViewTransition>,

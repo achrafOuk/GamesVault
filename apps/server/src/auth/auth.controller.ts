@@ -1,13 +1,12 @@
 import {
   Body,
   Controller,
-  Post,
   Get,
   HttpCode,
   HttpStatus,
-  Res,
-  UseGuards,
+  Post,
   Req,
+  Res,
 } from '@nestjs/common';
 import { AuthService } from './auth.service';
 import { RegisterDto } from './dto/register.dto';
@@ -15,6 +14,8 @@ import { LoginDto } from './dto/login.dto';
 import { Public } from './decorators/public.decorator';
 import type { Request, Response } from 'express';
 import { User } from '../users/entities/user.entity';
+import { ApiOkResponse } from '@nestjs/swagger';
+import { UserDto } from '../users/dto/user.dto';
 
 declare module 'express' {
   export interface Request {
@@ -47,7 +48,7 @@ export class AuthController {
       httpOnly: true,
       secure: false, // set false for local http
       sameSite: 'lax', // 'strict' | 'lax' | 'none'
-      maxAge: 60 * 60 * 1000, // 1 hour
+      maxAge: 24 * 60 * 60 * 1000, // 1 hour
     });
   }
 
@@ -60,6 +61,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @ApiOkResponse({ type: UserDto })
   async getMe(@Req() req: Request) {
     return this.authService.getMe(req.user.id);
   }

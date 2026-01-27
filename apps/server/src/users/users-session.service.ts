@@ -1,0 +1,105 @@
+import { Injectable } from '@nestjs/common';
+import { UserDto } from './dto/user.dto';
+
+import { UsersService } from './users.service';
+import { AuthService } from 'src/auth/auth.service';
+
+import { Socket } from 'socket.io';
+
+export const getUserFromSocket = (client: Socket) => {
+  const cookie = client.handshake.headers.cookie;
+  return cookie
+    ?.split('; ')
+    .find((c) => c.startsWith('access_token='))
+    ?.split('=')[1];
+};
+
+interface UserSession {
+  userId: UserDto['id'];
+  sockets: Set<Socket['id']>;
+  status: 'online' | 'offline' | 'in_game';
+  lastActive: Date | null;
+  teamId: number | null;
+  roomId: number | null;
+}
+
+@Injectable()
+export class UsersSessionService {
+  private usersSockets: Map<UserDto['id'], UserSession> = new Map();
+  private readonly instanceId = Math.random().toString(36).substring(7);
+  constructor(
+    private userService: UsersService,
+    private authService: AuthService,
+  ) {}
+
+  async handleUserConnect(client: Socket) {
+    try {
+      // parse the token manually from the cookie
+      const token = getUserFromSocket(client);
+      if (!token) throw new Error('no access token found in cookies');
+      // verify if the token and the user exists
+      client.user = await this.authService.verifyToken(token);
+      //client!.user!.id cannot be null
+      const userid = client!.user!.id;
+      const user_session = this.usersSockets.get(userid);
+      if (user_session) {
+        user_session.userId = userid;
+        user_session.sockets.add(client.id);
+        user_session.lastActive = new Date();
+        user_session.sockets.add(client.id);
+        user_session.status = 'online';
+        this.usersSockets.set(userid, user_session);
+      } else {
+        this.usersSockets.set(userid, {
+          userId: userid,
+          sockets: new Set([client.id]),
+          status: 'online',
+          lastActive: null,
+          teamId: null,
+          roomId: null,
+        });
+      }
+      await this.userService.setUserOnline(userid);
+    } catch (err) {
+      console.error('websocket connection error:', err.message);
+      client.disconnect();
+    }
+  }
+
+  getInstanceId() {
+    return this.instanceId;
+  }
+
+  async handleUserDisconnect(client: Socket) {
+    if (client.user) {
+      const userId = client.user.id;
+      const user_session = this.usersSockets.get(userId);
+      if (user_session) {
+        console.log('user disconnect before:', user_session.sockets.size);
+        user_session.sockets.delete(client.id);
+        console.log('user disconnect after:', user_session.sockets.size);
+        if (user_session.sockets.size === 0) {
+          this.usersSockets.set(userId, {
+            ...user_session,
+            status: 'offline',
+            lastActive: new Date(),
+          });
+          await this.userService.setUserOffline(userId);
+        }
+        this.usersSockets.set(userId, user_session);
+      }
+    }
+  }
+
+  setUserTeam(userId: UserDto['id'], teamId: number) {
+    const user_session = this.usersSockets.get(+userId);
+    if (!user_session) return;
+    user_session.teamId = teamId;
+    user_session.status = 'in_game';
+    this.usersSockets.set(+userId, user_session);
+  }
+
+  getUserSession(userId: UserDto['id']) {
+    return this.usersSockets.get(userId) || null;
+  }
+}

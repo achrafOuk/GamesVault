@@ -1,11 +1,10 @@
-import {useQuery} from "@tanstack/react-query";
 import {Plus, UserPlus} from "lucide-react";
 import type React from "react";
 import {Input} from "@/components/atoms/input";
 import {Popover, PopoverContent, PopoverTrigger,} from "@/components/atoms/popover";
 import {tomorrowSans} from "@/components/organism/header";
-import {FriendInviteItem, type User} from "@/features/game/components/atoms/friend-invite";
-import {$api} from "@/utils/api";
+import {FriendInviteGameItem} from "@/features/game/components/atoms/friend-invite-game";
+import {useInviteFriends} from "@/features/game/hooks/use-invite";
 
 interface GameInvitePopoverProps {
 	a?: number;
@@ -14,9 +13,7 @@ interface GameInvitePopoverProps {
 export const GameInvitePopover: React.FC<GameInvitePopoverProps> = ({
 	...props
 }) => {
-	const { data, isLoading } = useQuery({
-		...$api.queryOptions("get", "/friends"),
-	});
+	const { friends } = useInviteFriends();
 
 	return (
 		<Popover {...props}>
@@ -48,8 +45,8 @@ export const GameInvitePopover: React.FC<GameInvitePopoverProps> = ({
 							"scrollbar flex max-h-37 flex-col gap-1 overflow-y-scroll"
 						}
 					>
-						{data?.map((value) => (
-							<FriendInviteItem key={value.id} user={value} />
+						{friends?.map((value) => (
+							<FriendInviteGameItem key={value.id} user={value} />
 						))}
 					</div>
 				</div>
