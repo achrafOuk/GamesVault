@@ -9,7 +9,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   database: 'neondb',
   entities: [__dirname + '/../**/*.entity{.ts,.js}'], // Path to your TypeORM entities
   synchronize: true,
-  logging: true,
+  // logging: true,
   ssl: {
     rejectUnauthorized: false,
   },

@@ -1,7 +1,7 @@
 "use client";
-import {useQuery} from "@tanstack/react-query";
+import {Timer, UsersRound, X} from "lucide-react";
 import {Pixelify_Sans} from "next/font/google";
-import React, {useEffect, ViewTransition} from "react";
+import React, {ViewTransition} from "react";
 import {Button} from "@/components/atoms/button";
 import {Dialog, DialogBody} from "@/components/atoms/dialog";
 import GlobalLayout from "@/components/layouts/global-layout";
@@ -10,9 +10,74 @@ import {AddFriendDialog} from "@/features/game/components/molecules/add-friend-d
 import {FriendRequestsDialog} from "@/features/game/components/molecules/friend-requests-dialog";
 import {GameDescription} from "@/features/game/components/organisms/game-description";
 import {GameHeroSection} from "@/features/game/components/organisms/game-hero";
-import {useSocket} from "@/features/game/hooks/use-socket";
-import {useMatchmakeStore} from "@/features/game/stores/use-matchmake";
-import {$api} from "@/utils/api";
+import {useMatchmaking} from "@/features/game/hooks/use-matchmaking";
+import {usePresenceSync} from "@/features/game/hooks/use-presence-sync";
+
+interface InviteDialogProps {
+	a?: string;
+}
+
+const InviteDialog: React.FC<InviteDialogProps> = () => {
+	const {
+		inviteData,
+		acceptInvite,
+		declineInvite,
+		isInviteDialogOpen,
+		setIsInviteDialogOpen,
+	} = useMatchmaking();
+	if (!inviteData) return;
+	return (
+		<Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+			<DialogBody>
+				<div className={"flex flex-col gap-4 p-2"}>
+					<div className={"flex justify-between"}>
+						<h3 className={"font-semibold"}>Invited to game</h3>
+						<Button
+							className={"rounded-none bg-red-500 p-1 text-white"}
+							variant={"ghost"}
+							onClick={declineInvite}
+						>
+							<X />
+						</Button>
+					</div>
+					{/*<p>{`${"You are invited "}`}</p>*/}
+					<div className={"flex gap-2 border bg-amber-300/30 p-2"}>
+						<div className={"h-10 w-10 bg-white/20"} />
+						<div className={"flex flex-col"}>
+							<p
+								className={"text-sm"}
+							>{`${inviteData.inviter.firstName} ${inviteData.inviter.lastName}`}</p>
+							<p className={"text-amber-400 text-xs"}>lvl 54</p>
+						</div>
+					</div>
+					<div className={"flex justify-between border-t border-b p-2"}>
+						<p>Foot Ball</p>
+						<div className={"flex flex-col gap-2"}>
+							<div className={"flex gap-1"}>
+								<UsersRound />
+								<p className={"text-sm"}>{`Size: ${inviteData.config.size}`}</p>
+							</div>
+							{inviteData.config.game_type === "football" && (
+								<div className={"flex gap-1"}>
+									<Timer />
+									<p
+										className={"text-sm"}
+									>{`Time: ${inviteData.config.time} minutes`}</p>
+								</div>
+							)}
+						</div>
+					</div>
+					<Button
+						onClick={acceptInvite}
+						className={"justify-center rounded-none font-semibold uppercase"}
+					>
+						Accept
+					</Button>
+				</div>
+			</DialogBody>
+		</Dialog>
+	);
+};
 
 const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -20,42 +85,13 @@ const pixelify = Pixelify_Sans({
 	variable: "--pixelify-sans",
 	preload: false,
 });
-
 export default function Game() {
-	const team = useQuery($api.queryOptions("get", "/match-making/team"));
-	const { setTeamId, resumeGame, setResumeGame } = useMatchmakeStore();
-	const leaveTeamMutation = $api.useMutation(
-		"post",
-		"/match-making/leave/{teamId}",
-	);
-
-	useSocket(
-		"matchmaking",
-		"matchmaking:invite",
-		({ message }: { message: string }) => {
-			alert(message);
-		},
-	);
-
-	const leaveTeam = () => {
-		if (!team.data) return;
-		leaveTeamMutation.mutate({
-			params: {
-				path: {
-					teamId: team.data.id,
-				},
-			},
-		});
-	};
-
-	useEffect(() => {
-		if (team.data) {
-			setResumeGame(true);
-			setTeamId(team.data.id);
-		}
-	}, [team.data, setResumeGame, setTeamId]);
-
-	if (team.isLoading) {
+	// Sync friend presence status via socket
+	usePresenceSync();
+	// Manage matchmaking state and team data
+	const { isLoading, resumeGame, setResumeGame, leaveTeam, continueWithTeam } =
+		useMatchmaking();
+	if (isLoading) {
 		return <Loader />;
 	}
 	return (
@@ -64,6 +100,7 @@ export default function Game() {
 				<AddFriendDialog />
 				<FriendRequestsDialog />
 			</div>
+			<InviteDialog />
 			<Dialog open={resumeGame} onOpenChange={setResumeGame}>
 				<DialogBody>
 					<div className={"flex flex-col p-4"}>
@@ -79,13 +116,7 @@ export default function Game() {
 							>
 								Leave
 							</Button>
-							<Button
-								onClick={() => {
-									setResumeGame(false);
-								}}
-							>
-								Continue
-							</Button>
+							<Button onClick={continueWithTeam}>Continue</Button>
 						</div>
 					</div>
 				</DialogBody>

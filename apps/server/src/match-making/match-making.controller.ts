@@ -2,7 +2,6 @@ import {
   Body,
   Controller,
   Get,
-  NotFoundException,
   Param,
   Post,
   Req,
@@ -29,6 +28,7 @@ import { FootballConfigDto } from './dto/FootballConfig.dto';
 import { ExplosionKittensConfigDto } from './dto/ExplosionKittensConfig.dt';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { Request } from 'express';
+import { UsersSessionService } from '../users/users-session.service';
 
 export class SuccessResponseDto {
   @ApiProperty({ example: true })
@@ -39,7 +39,10 @@ export class SuccessResponseDto {
 @ApiTags('match-making')
 @ApiBearerAuth()
 export class MatchMakingController {
-  constructor(private readonly matchMakingService: MatchMakingService) {}
+  constructor(
+    private readonly matchMakingService: MatchMakingService,
+    private readonly userSessionService: UsersSessionService,
+  ) {}
 
   @Post('/create-team')
   @ApiBody({
@@ -72,11 +75,15 @@ export class MatchMakingController {
     type: TeamDto,
   })
   public async fetchTeam(@CurrentUser() user: { id: number }) {
-    const team = await this.matchMakingService.getTeam(user.id);
-    if (!team) {
-      throw new NotFoundException('team not found');
+    const team = await this.matchMakingService.getUserTeam(user.id);
+    const user_session = this.userSessionService.getUserSession(user.id);
+    if (team) {
+      return team;
     }
-    return team;
+    if (user_session?.teamId != null) {
+      await this.matchMakingService.addToTeam(user.id, user_session.teamId);
+    }
+    return null;
   }
 
   @Post('/invite/:invitedId')
@@ -101,7 +108,7 @@ export class MatchMakingController {
     @Param('invitedId') invitedId: number,
   ) {
     const inviterId = req.user.id;
-    const team = await this.matchMakingService.getTeam(inviterId);
+    const team = await this.matchMakingService.getUserTeam(inviterId);
     if (!team) {
       throw new UnauthorizedException('you are not in a team');
     }
@@ -128,6 +135,7 @@ export class MatchMakingController {
     }
     await this.matchMakingService.acceptInvite(userId, +teamId);
     // TODO: emit new team data using ws
+
     return { success: true };
   }
 

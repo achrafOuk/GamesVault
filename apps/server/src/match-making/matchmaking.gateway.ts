@@ -6,13 +6,13 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import { Server, Socket } from 'socket.io';
-import { AuthService } from 'src/auth/auth.service';
-import { MatchMakingService } from './match-making.service';
-import { TeamDto } from './dto/team.dto';
-import { forwardRef, Inject, UnauthorizedException } from '@nestjs/common';
-import { UserDto } from 'src/users/dto/user.dto';
-import { UsersSessionService } from 'src/users/users-session.service';
+import {Server, Socket} from 'socket.io';
+import {AuthService} from 'src/auth/auth.service';
+import {MatchMakingService} from './match-making.service';
+import {TeamDto} from './dto/team.dto';
+import {forwardRef, Inject, UnauthorizedException} from '@nestjs/common';
+import {UserDto} from 'src/users/dto/user.dto';
+import {UsersSessionService} from 'src/users/users-session.service';
 
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
 export class MatchmakingGateway
@@ -29,23 +29,24 @@ export class MatchmakingGateway
     private readonly matchMakingService: MatchMakingService,
   ) {}
 
-  async handleConnection(server: Socket) {
-    const cookie = server.handshake.headers.cookie;
+  async handleConnection(client: Socket) {
+    const cookie = client.handshake.headers.cookie;
     const token = cookie
       ?.split('; ')
       .find((c) => c.startsWith('access_token='))
       ?.split('=')[1];
     if (!token) {
-      server.emit('matchmaking:error', { message: 'Unauthorized' });
+      client.emit('matchmaking:error', { message: 'Unauthorized' });
       return;
     }
     try {
       const user = await this.authService.verifyToken(token);
-      server.data.user = user;
-      await this.handleJoinTeam(server);
-    } catch (e: unknown) {
-      server.emit('matchmaking:error', { message: 'Unauthorized' });
-      server.disconnect();
+      client.data.user = user;
+      await this.usersStatusService.handleUserConnect(client);
+    } catch (e: any) {
+      console.log('e', e);
+      client.emit('matchmaking:error', { message: 'Unauthorized' });
+      client.disconnect();
     }
   }
 
@@ -54,8 +55,9 @@ export class MatchmakingGateway
     if (client.data.user == null) {
       return;
     }
+    await this.usersStatusService.handleUserDisconnect(client);
     const userId = client.data.user.id;
-    const team = await this.matchMakingService.getTeam(userId);
+    const team = await this.matchMakingService.getUserTeam(userId);
     if (!team) {
       client.emit('matchmaking:error', { message: 'Unauthorized' });
       return;
@@ -71,14 +73,15 @@ export class MatchmakingGateway
 
   async handleJoinTeam(client: Socket) {
     // get the current team of the user
-    const current_team = await this.matchMakingService.getTeam(
+    const current_team = await this.matchMakingService.getUserTeam(
       client.data.user.id,
     );
-    if (!current_team || current_team?.id) {
+    if (!current_team || current_team.id == null) {
       client.emit('matchmaking:error', { message: 'you are not in any team' });
       client.disconnect();
+      return;
     }
-    client.join(`team-${current_team?.id}`);
+    client.join(`team-${current_team.id}`);
   }
 
   async handleTeamChange(team: TeamDto) {
@@ -92,9 +95,12 @@ export class MatchmakingGateway
     if (!user_session) {
       throw new UnauthorizedException('User is not online');
     }
-    console.log('user_session', user_session);
-    user_session.sockets.forEach((socketId: Socket['id']) => {
-      this.server.to(socketId).emit('matchmaking:invite', { message: message });
+    user_session.sockets.forEach((socketId) => {
+      this.server.to(socketId).emit('matchmaking:invite', {
+        teamId: team.id,
+        inviter: inviter,
+        config: team.config,
+      });
     });
   }
 

@@ -46,13 +46,13 @@ export class MatchMakingService {
     return Array.from(this.matchmaking_queue.values());
   }
 
-  public async getTeam(userId: User['id']) {
-    console.log(
-      'Instance Id from matchmaking service:',
-      this.userSessionService.getInstanceId(),
-    );
+  public async getUserTeam(userId: User['id']) {
     const user_session = this.userSessionService.getUserSession(userId);
     if (!user_session || user_session.teamId === null) return null;
+    const team = this.getTeamById(user_session.teamId);
+    if (!team) {
+      return null;
+    }
     return this.getTeamById(user_session.teamId);
   }
 
@@ -115,6 +115,37 @@ export class MatchMakingService {
     return newTeam;
   }
 
+  public async addToTeam(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+    {
+      status,
+      isLeader,
+    }: { status: 'accepted' | 'pending'; isLeader: boolean } = {
+      status: 'accepted',
+      isLeader: false,
+    },
+  ) {
+    const team = this.matchmaking_queue.get(teamId);
+    if (!team) {
+      throw new NotFoundException('team does not exist');
+    }
+    const user = await this.userService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException('user does not exist');
+    }
+    if (this.isPlayerInTeam(userId, teamId)) {
+      return;
+    }
+    team.players.push({
+      id: userId,
+      username: user.firstName,
+      isLeader: isLeader,
+      status: status,
+    });
+    this.userSessionService.setUserTeam(userId, teamId);
+  }
+
   /* ---------- team actions ---------- */
   public async inviteUser(
     inviterId: User['id'],
@@ -139,21 +170,19 @@ export class MatchMakingService {
       throw new UnauthorizedException('you cannot invite yourself');
     }
     // check if team exists
-    const current_team = await this.getTeam(+inviter.id);
-    console.log('Team:', team);
+    const current_team = await this.getUserTeam(+inviter.id);
     if (!current_team) {
       throw new UnauthorizedException('you are not in a team');
     }
     // check if user has a team
-    const invitedTeam = await this.getTeam(+invitedId);
+    const invitedTeam = await this.getUserTeam(+invitedId);
     if (invitedTeam) {
       throw new UnauthorizedException('user already in a team');
     }
-    team.players.push({
-      ...invited,
+
+    await this.addToTeam(invited.id, team.id, {
       isLeader: false,
       status: 'pending',
-      username: invited.firstName,
     });
     // send notification to the invited user
     await this.matchMakingGateway.handleInviteUser(
@@ -164,7 +193,7 @@ export class MatchMakingService {
   }
 
   public async acceptInvite(playerId: User['id'], teamId: TeamDto['id']) {
-    const user_team = await this.getTeam(playerId);
+    const user_team = await this.getUserTeam(playerId);
     if (user_team?.id !== teamId) {
       throw new UnauthorizedException('You are already in another team');
     }
@@ -184,7 +213,7 @@ export class MatchMakingService {
   }
 
   public async declineInvite(playerId: User['id'], teamId: TeamDto['id']) {
-    const user_team = await this.getTeam(playerId);
+    const user_team = await this.getUserTeam(playerId);
     if (user_team?.id !== teamId) {
       throw new UnauthorizedException('You are already in another team');
     }
@@ -213,8 +242,11 @@ export class MatchMakingService {
     const wasLeader = team.players[index].isLeader;
     team.players.splice(index, 1);
 
-    if (team.players.length === 0) {
+    if (
+      team.players.filter((player) => player.status === 'accepted').length === 0
+    ) {
       this.matchmaking_queue.delete(teamId);
+      team.players.map((p) => this.userSessionService.setUserTeam(p.id, null));
       console.log('Team deleted as last player left', this.matchmaking_queue);
       return;
     }

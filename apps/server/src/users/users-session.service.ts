@@ -75,9 +75,7 @@ export class UsersSessionService {
       const userId = client.user.id;
       const user_session = this.usersSockets.get(userId);
       if (user_session) {
-        console.log('user disconnect before:', user_session.sockets.size);
         user_session.sockets.delete(client.id);
-        console.log('user disconnect after:', user_session.sockets.size);
         if (user_session.sockets.size === 0) {
           this.usersSockets.set(userId, {
             ...user_session,
@@ -91,7 +89,7 @@ export class UsersSessionService {
     }
   }
 
-  setUserTeam(userId: UserDto['id'], teamId: number) {
+  setUserTeam(userId: UserDto['id'], teamId: number | null) {
     const user_session = this.usersSockets.get(+userId);
     if (!user_session) return;
     user_session.teamId = teamId;

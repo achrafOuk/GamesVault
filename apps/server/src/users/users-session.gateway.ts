@@ -20,8 +20,7 @@ declare module 'socket.io' {
 export class UsersSessionGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit
 {
-  @WebSocketServer()
-  server: Server;
+  @WebSocketServer() server: Server;
   constructor(private readonly userSessionService: UsersSessionService) {}
 
   // TODO: implement gateway to protect the websocket using jwt
@@ -29,13 +28,12 @@ export class UsersSessionGateway
 
   async handleDisconnect(client: Socket) {
     try {
-      console.log('user in socket: ', client.user);
       await this.userSessionService.handleUserDisconnect(client);
       this.server.emit('disconnected', client.user?.id);
     } catch (e) {}
   }
 
-  async handleConnection(@ConnectedSocket() client: Socket) {
+  async handleConnection(client: Socket) {
     try {
       await this.userSessionService.handleUserConnect(client);
       this.server.emit('connected', client.user?.id);

@@ -16,7 +16,6 @@ class SocketService {
 			withCredentials: true,
 		});
 		this.socket.on("connect", () => {
-			console.log("Connected to socket server");
 			this.isConnected = true;
 		});
 	}
@@ -27,6 +26,7 @@ class SocketService {
 		this.socket.on(event, callback);
 	}
 
+	// biome-ignore lint/suspicious/noExplicitAny: <callback>
 	public removeCallback(event: string, callback: (data: any) => void) {
 		if (!this.socket) throw new Error("Socket is not connected");
 		this.socket.off(event, callback);

@@ -1,3 +1,4 @@
+import {useQueryClient} from "@tanstack/react-query";
 import {useEffect, useState} from "react";
 import type {GameType} from "@/features/game/constants";
 import {$api} from "@/utils/api";
@@ -17,6 +18,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const [time, setTime] = useState<number>(1);
 	const [size, setSize] = useState<number>(2);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
+	const queryClient = useQueryClient();
 
 	const { mutate: create } = $api.useMutation(
 		"post",
@@ -51,6 +53,11 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 			{
 				onSuccess: (data) => {
 					setTeamId(data.id);
+					queryClient
+						.invalidateQueries({
+							queryKey: $api.queryOptions("get", "/match-making/team").queryKey,
+						})
+						.then();
 				},
 			},
 		);
