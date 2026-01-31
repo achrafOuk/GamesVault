@@ -1,4 +1,4 @@
-import {io, type Socket} from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
 
 /**
  * Enhanced Socket Manager that supports multiple namespaces simultaneously
@@ -125,6 +125,28 @@ class SocketManager {
 			return;
 		}
 		socket.emit(event, data);
+	}
+
+	public joinRoom(namespace: string, room: string) {
+		const socket = this.getSocket(namespace);
+		if (!socket) {
+			console.warn(
+				`[Socket] Cannot join room: namespace ${namespace} not connected`,
+			);
+			return;
+		}
+		socket.emit("joinRoom", room);
+	}
+
+	public leaveRoom(namespace: string, room: string) {
+		const socket = this.getSocket(namespace);
+		if (!socket) {
+			console.warn(
+				`[Socket] Cannot leave room: namespace ${namespace} not connected`,
+			);
+			return;
+		}
+		socket.emit("leaveRoom", room);
 	}
 }
 

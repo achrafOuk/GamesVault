@@ -1,8 +1,6 @@
 "use client";
 
-// import { MutationCache } from "@tanstack/query-core";
-import {MutationCache, QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import type { FetchOptions } from "openapi-fetch";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type React from "react";
 
 declare module "@tanstack/react-query" {
@@ -38,7 +36,7 @@ const queryClient = new QueryClient({
 	defaultOptions: {
 		queries: {
 			staleTime: 5 * 60 * 1000, // Example stale time
-			retry: false,
+			retry: 2,
 		},
 	},
 });

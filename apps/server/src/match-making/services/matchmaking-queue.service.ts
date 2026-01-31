@@ -1,0 +1,150 @@
+import { Injectable } from '@nestjs/common';
+import { TeamDto } from '../dto/team.dto';
+import { TeamService } from './team.service';
+import { GameTypeStrategyFactory } from '../strategies/game-type-strategy.factory';
+import {
+    areObjectsEqual,
+    countAcceptedPlayers,
+    isAllPlayersAccepted,
+} from '../match-making.utils';
+
+@Injectable()
+export class MatchmakingQueueService {
+  constructor(
+    private readonly teamService: TeamService,
+    private readonly strategyFactory: GameTypeStrategyFactory,
+  ) {}
+
+  /**
+   * Count total accepted players across all teams with the same config
+   */
+  private countAcceptedPlayersByConfig(config: TeamDto['config']): number {
+    return this.teamService
+      .getAllTeams()
+      .filter((t) => areObjectsEqual(t.config, config))
+      .reduce((sum, t) => sum + countAcceptedPlayers(t), 0);
+  }
+
+  /**
+   * Check if there are enough players in the queue to start a match
+   */
+  private hasEnoughPlayers(config: TeamDto['config']): boolean {
+    const strategy = this.strategyFactory.getStrategyFromConfig(config);
+    const acceptedCount = this.countAcceptedPlayersByConfig(config);
+    const totalNeeded = strategy.getTotalPlayersNeeded(
+      (config as any).size || 0,
+    );
+    return acceptedCount >= totalNeeded;
+  }
+
+  /**
+   * Perform matchmaking - find teams with matching configs and sufficient players
+   */
+  public matchMaking(): { team1: TeamDto; team2?: TeamDto } | null {
+    const teams = this.teamService.getAllTeams();
+    if (teams.length === 0) return null;
+
+    // Pick a random team to start matching from
+    const team = teams[Math.floor(Math.random() * teams.length)];
+
+    // Check if enough players are available for this config
+    if (!this.hasEnoughPlayers(team.config)) return null;
+
+    // Find all other teams with the same config
+    const sameConfigTeams = teams
+      .filter((t) => t.id !== team.id && areObjectsEqual(t.config, team.config))
+      .sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
+
+    if (sameConfigTeams.length === 0) return null;
+
+    const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
+    const result: { team1: TeamDto; team2?: TeamDto } = { team1: team };
+
+    // Collect players for the first team
+    this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
+    this.removeFromWaitingQueue(team.id);
+
+    // For football, create a second team
+    if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
+      const team2 = sameConfigTeams.shift()!;
+      this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
+      this.removeFromWaitingQueue(team2.id);
+      result.team2 = team2;
+    }
+
+    return result;
+  }
+
+  /**
+   * Fill a team with players from other teams in the queue
+   */
+  private fillTeamWithPlayers(
+    targetTeam: TeamDto,
+    availableTeams: TeamDto[],
+    strategy: any,
+  ): void {
+    const maxSize = (targetTeam.config as any).size;
+
+    while (
+      countAcceptedPlayers(targetTeam) < maxSize &&
+      availableTeams.length > 0
+    ) {
+      const sourceTeam = availableTeams.shift();
+      if (!sourceTeam) break;
+
+      const acceptedPlayers = sourceTeam.players.filter(
+        (p) => p.status === 'accepted',
+      );
+      const spacesAvailable =
+        maxSize - countAcceptedPlayers(targetTeam);
+
+      // Take only as many players as there is space
+      const playersToAdd = acceptedPlayers.slice(0, spacesAvailable);
+      targetTeam.players.push(...playersToAdd);
+    }
+  }
+
+  /**
+   * Notify players that a match has been found
+   */
+  public notifyMatchFound(teams: TeamDto[]): void {
+    // TODO: Implement notification logic
+    // This should emit events to players that their match was found
+    // and send game room information
+    teams.forEach((team) => {
+      team.players.forEach((player) => {
+        // Notify each player
+      });
+    });
+  }
+
+  /**
+   * Remove a team from the matchmaking queue
+   */
+  public removeFromWaitingQueue(teamId: TeamDto['id']): void {
+    // Teams are removed by TeamService, this is just a wrapper
+    // for semantic clarity in matchmaking context
+  }
+
+  /**
+   * Check if a team is ready to start a match (all players accepted)
+   */
+  public isTeamReadyForMatch(team: TeamDto): boolean {
+    return isAllPlayersAccepted(team);
+  }
+
+  /**
+   * Get total accepted players in a team
+   */
+  public getTeamAcceptedPlayerCount(team: TeamDto): number {
+    return countAcceptedPlayers(team);
+  }
+
+  /**
+   * Get the required player count for a team config
+   */
+  public getRequiredPlayerCount(config: TeamDto['config']): number {
+    const strategy = this.strategyFactory.getStrategyFromConfig(config);
+    return strategy.getTotalPlayersNeeded((config as any).size || 0);
+  }
+}

@@ -6,13 +6,16 @@ import {
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
-import {Server, Socket} from 'socket.io';
-import {AuthService} from 'src/auth/auth.service';
-import {MatchMakingService} from './match-making.service';
-import {TeamDto} from './dto/team.dto';
-import {forwardRef, Inject, UnauthorizedException} from '@nestjs/common';
-import {UserDto} from 'src/users/dto/user.dto';
-import {UsersSessionService} from 'src/users/users-session.service';
+import { Server, Socket } from 'socket.io';
+import { AuthService } from 'src/auth/auth.service';
+import { TeamService } from './services/team.service';
+import { InviteService } from './services/invite.service';
+import { MatchmakingQueueService } from './services/matchmaking-queue.service';
+import { TeamDto } from './dto/team.dto';
+import { UnauthorizedException, Inject, forwardRef } from '@nestjs/common';
+import { UserDto } from 'src/users/dto/user.dto';
+import { UsersSessionService } from 'src/users/users-session.service';
+import { log } from 'console';
 
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
 export class MatchmakingGateway
@@ -25,8 +28,10 @@ export class MatchmakingGateway
   constructor(
     private readonly authService: AuthService,
     private readonly usersStatusService: UsersSessionService,
-    @Inject(forwardRef(() => MatchMakingService))
-    private readonly matchMakingService: MatchMakingService,
+    private readonly teamService: TeamService,
+    @Inject(forwardRef(() => InviteService))
+    private readonly inviteService: InviteService,
+    private readonly matchmakingQueueService: MatchmakingQueueService,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -51,18 +56,16 @@ export class MatchmakingGateway
   }
 
   async handleDisconnect(client: Socket) {
-    // TODO: remove the user from currents team
     if (client.data.user == null) {
       return;
     }
     await this.usersStatusService.handleUserDisconnect(client);
     const userId = client.data.user.id;
-    const team = await this.matchMakingService.getUserTeam(userId);
+    const team = await this.teamService.getUserTeam(userId);
     if (!team) {
-      client.emit('matchmaking:error', { message: 'Unauthorized' });
       return;
     }
-    await this.matchMakingService.leaveTeam(userId, team.id);
+    await this.inviteService.leaveTeam(userId, team.id);
     const room = [...client.rooms].filter((r) => r.startsWith('team-'));
     if (room && room.length > 0) {
       client.leave(room[0]);
@@ -73,7 +76,7 @@ export class MatchmakingGateway
 
   async handleJoinTeam(client: Socket) {
     // get the current team of the user
-    const current_team = await this.matchMakingService.getUserTeam(
+    const current_team = await this.teamService.getUserTeam(
       client.data.user.id,
     );
     if (!current_team || current_team.id == null) {
@@ -85,6 +88,7 @@ export class MatchmakingGateway
   }
 
   async handleTeamChange(team: TeamDto) {
+    log('handleTeamChange', team);
     this.server.to(`team-${team.id}`).emit('matchmaking:get-team', team);
   }
 
@@ -109,7 +113,7 @@ export class MatchmakingGateway
     client: Socket,
     payload: { teamId: number; config: TeamDto['config'] },
   ) {
-    const team = this.matchMakingService.updateTeamConfig(
+    const team = this.teamService.updateTeamConfig(
       client.data.user.id,
       payload.teamId,
       payload.config,
@@ -117,9 +121,14 @@ export class MatchmakingGateway
     this.handleTeamChange(team);
   }
 
+  @SubscribeMessage('joinRoom')
+  async handleJoinRoom(client: Socket, room: string) {
+    client.join(room);
+  }
+
   @SubscribeMessage('matchmaking:handle-matchmaking')
   async handleMatchMaking(client: any) {
-    this.matchMakingService.matchMaking();
+    this.matchmakingQueueService.matchMaking();
   }
 
   @SubscribeMessage('matchmaking:cancel-matchmaking')

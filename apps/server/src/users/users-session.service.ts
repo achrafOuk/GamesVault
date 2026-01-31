@@ -46,7 +46,6 @@ export class UsersSessionService {
         user_session.userId = userid;
         user_session.sockets.add(client.id);
         user_session.lastActive = new Date();
-        user_session.sockets.add(client.id);
         user_session.status = 'online';
         this.usersSockets.set(userid, user_session);
       } else {

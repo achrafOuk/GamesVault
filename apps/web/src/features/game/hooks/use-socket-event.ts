@@ -1,5 +1,5 @@
-import {useEffect, useRef} from "react";
-import {socketManager} from "@/features/game/utils/socket-manager";
+import { useEffect, useRef } from "react";
+import { socketManager } from "@/features/game/utils/socket-manager";
 
 /**
  * Enhanced socket hook that properly handles cleanup and multiple namespaces
@@ -63,4 +63,12 @@ export function useSocketConnection(
 		isConnected: socketManager.isConnected(namespace),
 		disconnect: () => socketManager.disconnect(namespace),
 	};
+}
+
+export function joinRoomNamespace(namespace: string, room: string) {
+	socketManager.joinRoom(namespace, room);
+}
+
+export function leaveRoomNamespace(namespace: string, room: string) {
+	socketManager.leaveRoom(namespace, room);
 }

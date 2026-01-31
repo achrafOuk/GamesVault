@@ -4,6 +4,12 @@ import { MatchMakingController } from './match-making.controller';
 import { UsersModule } from 'src/users/users.module';
 import { MatchmakingGateway } from './matchmaking.gateway';
 import { AuthModule } from 'src/auth/auth.module';
+import { TeamService } from './services/team.service';
+import { InviteService } from './services/invite.service';
+import { MatchmakingQueueService } from './services/matchmaking-queue.service';
+import { FootballStrategy } from './strategies/football.strategy';
+import { ExplosionKittensStrategy } from './strategies/explosion-kittens.strategy';
+import { GameTypeStrategyFactory } from './strategies/game-type-strategy.factory';
 
 @Module({
   imports: [
@@ -11,7 +17,25 @@ import { AuthModule } from 'src/auth/auth.module';
     forwardRef(() => UsersModule),
   ],
   controllers: [MatchMakingController],
-  providers: [MatchMakingService, MatchmakingGateway],
-  exports: [MatchMakingService, MatchmakingGateway],
+  providers: [
+    // Legacy service (kept for backward compatibility during transition)
+    MatchMakingService,
+    MatchmakingGateway,
+    // New service layer
+    TeamService,
+    InviteService,
+    MatchmakingQueueService,
+    // Strategies
+    FootballStrategy,
+    ExplosionKittensStrategy,
+    GameTypeStrategyFactory,
+  ],
+  exports: [
+    MatchMakingService,
+    MatchmakingGateway,
+    TeamService,
+    InviteService,
+    MatchmakingQueueService,
+  ],
 })
 export class MatchMakingModule {}

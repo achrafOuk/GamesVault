@@ -7,7 +7,8 @@ import {
   Req,
   UnauthorizedException,
 } from '@nestjs/common';
-import { MatchMakingService } from './match-making.service';
+import { TeamService } from './services/team.service';
+import { InviteService } from './services/invite.service';
 
 /* ===================== DTOs ===================== */
 import {
@@ -40,7 +41,8 @@ export class SuccessResponseDto {
 @ApiBearerAuth()
 export class MatchMakingController {
   constructor(
-    private readonly matchMakingService: MatchMakingService,
+    private readonly teamService: TeamService,
+    private readonly inviteService: InviteService,
     private readonly userSessionService: UsersSessionService,
   ) {}
 
@@ -65,7 +67,7 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
-    return await this.matchMakingService.createTeam(userId, body);
+    return await this.teamService.createTeam(userId, body);
   }
 
   @Get('/team')
@@ -75,13 +77,17 @@ export class MatchMakingController {
     type: TeamDto,
   })
   public async fetchTeam(@CurrentUser() user: { id: number }) {
-    const team = await this.matchMakingService.getUserTeam(user.id);
-    const user_session = this.userSessionService.getUserSession(user.id);
-    if (team) {
-      return team;
-    }
-    if (user_session?.teamId != null) {
-      await this.matchMakingService.addToTeam(user.id, user_session.teamId);
+    try {
+      const team = await this.teamService.getUserTeam(user.id);
+      const user_session = this.userSessionService.getUserSession(user.id);
+      if (team) {
+        return team;
+      }
+      if (user_session?.teamId != null) {
+        await this.teamService.addToTeam(user.id, user_session.teamId);
+      }
+    } catch {
+      return null;
     }
     return null;
   }
@@ -108,11 +114,11 @@ export class MatchMakingController {
     @Param('invitedId') invitedId: number,
   ) {
     const inviterId = req.user.id;
-    const team = await this.matchMakingService.getUserTeam(inviterId);
+    const team = await this.teamService.getUserTeam(inviterId);
     if (!team) {
       throw new UnauthorizedException('you are not in a team');
     }
-    await this.matchMakingService.inviteUser(req.user.id, invitedId, team.id);
+    await this.inviteService.inviteUser(req.user.id, invitedId, team.id);
     return { success: true };
   }
 
@@ -133,8 +139,7 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
-    await this.matchMakingService.acceptInvite(userId, +teamId);
-    // TODO: emit new team data using ws
+    await this.inviteService.acceptInvite(userId, +teamId);
 
     return { success: true };
   }
@@ -156,7 +161,7 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
-    await this.matchMakingService.declineInvite(userId, +teamId);
+    await this.inviteService.declineInvite(userId, +teamId);
     return { success: true };
   }
 
@@ -177,7 +182,7 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
-    await this.matchMakingService.leaveTeam(userId, +teamId);
+    await this.inviteService.leaveTeam(userId, +teamId);
     return { success: true };
   }
 
@@ -207,6 +212,6 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
-    this.matchMakingService.updateTeamConfig(userId, teamId, body.config);
+    this.teamService.updateTeamConfig(userId, teamId, body.config);
   }
 }

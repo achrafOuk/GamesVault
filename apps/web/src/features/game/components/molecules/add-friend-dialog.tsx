@@ -15,7 +15,7 @@ interface AddFriendDialogProps {
 export const AddFriendDialog: React.FC<AddFriendDialogProps> = ({
 	...props
 }) => {
-	const { data, isLoading } = useQuery($api.queryOptions("get", "/users"));
+	const { data } = useQuery($api.queryOptions("get", "/users"));
 
 	return (
 		<Dialog {...props}>

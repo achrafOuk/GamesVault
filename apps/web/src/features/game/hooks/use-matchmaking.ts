@@ -1,9 +1,12 @@
-import {useQuery, useQueryClient} from "@tanstack/react-query";
-import {useEffect} from "react";
-import type {User} from "@/features/game/components/atoms/friend-accept";
-import {useSocketEvent} from "@/features/game/hooks/use-socket-event";
-import {useMatchmakeStore} from "@/features/game/stores/use-matchmake";
-import {$api} from "@/utils/api";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import type { User } from "@/features/game/components/atoms/friend-accept";
+import {
+	joinRoomNamespace,
+	useSocketEvent,
+} from "@/features/game/hooks/use-socket-event";
+import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
+import { $api } from "@/utils/api";
 
 export type GameConfig =
 	| {
@@ -25,8 +28,8 @@ export interface MatchmakingInvite {
  * Hook to manage matchmaking state, team data, and socket events
  */
 export function useMatchmaking() {
-	const queryClient = useQueryClient();
-	const team = useQuery($api.queryOptions("get", "/match-making/team"));
+	const teamOptions = $api.queryOptions("get", "/match-making/team");
+	const team = useQuery(teamOptions);
 	const {
 		setTeamId,
 		resumeGame,
@@ -45,11 +48,21 @@ export function useMatchmaking() {
 	const acceptTeamMutation = $api.useMutation(
 		"post",
 		"/match-making/invite/{teamId}/accept",
+		{
+			meta: {
+				invalidatesQueries: teamOptions.queryKey as readonly string[],
+			},
+		},
 	);
 
 	const declineTeamMutation = $api.useMutation(
 		"post",
 		"/match-making/invite/{teamId}/decline",
+		{
+			meta: {
+				invalidatesQueries: teamOptions.queryKey as readonly string[],
+			},
+		},
 	);
 
 	// Listen to matchmaking invites
@@ -65,10 +78,10 @@ export function useMatchmaking() {
 	// Sync team data with store
 	useEffect(() => {
 		if (team.data) {
-			setResumeGame(true);
+			setIsTeamDialogOpen(true);
 			setTeamId(team.data.id);
 		}
-	}, [team.data, setResumeGame, setTeamId]);
+	}, [team.data, setIsTeamDialogOpen, setTeamId]);
 	// Leave team handler
 	const leaveTeam = () => {
 		if (!team.data) return;
@@ -83,54 +96,37 @@ export function useMatchmaking() {
 	};
 	// Continue with existing team
 	const continueWithTeam = () => {
-		setResumeGame(false);
 		setIsTeamDialogOpen(true);
 	};
 
 	const acceptInvite = () => {
 		if (!inviteData) return;
-		acceptTeamMutation.mutate(
-			{
-				params: {
-					path: {
-						teamId: inviteData.teamId,
-					},
+		acceptTeamMutation.mutate({
+			params: {
+				path: {
+					teamId: inviteData.teamId,
 				},
 			},
-			{
-				onSuccess: () => {
-					queryClient.invalidateQueries({
-						queryKey: $api.queryOptions("get", "/match-making/team").queryKey,
-					});
-				},
-			},
-		);
+		});
+		joinRoomNamespace("matchmaking", `team-${inviteData.teamId}`);
 		setIsInviteDialogOpen(false);
 	};
 
 	const declineInvite = () => {
 		if (!inviteData) return;
-		declineTeamMutation.mutate(
-			{
-				params: {
-					path: {
-						teamId: inviteData.teamId,
-					},
+		declineTeamMutation.mutate({
+			params: {
+				path: {
+					teamId: inviteData.teamId,
 				},
 			},
-			{
-				onSuccess: () => {
-					queryClient.invalidateQueries({
-						queryKey: $api.queryOptions("get", "/match-making/team").queryKey,
-					});
-				},
-			},
-		);
+		});
 		setIsInviteDialogOpen(false);
 	};
 	return {
 		team: team.data,
 		isLoading: team.isLoading,
+		isError: team.isError,
 		resumeGame,
 		setResumeGame,
 		leaveTeam,
