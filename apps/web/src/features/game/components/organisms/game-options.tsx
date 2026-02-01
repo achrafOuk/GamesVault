@@ -17,7 +17,26 @@ interface GameOptionsProps {
 export const GameOptionsSection: React.FC<GameOptionsProps> = () => {
 	const { teamId, game } = useMatchmakeStore();
 	const { size, time, setTime, setSize, teamQuery } = useGameOptions(game, teamId);
+	console.log( 'data:',  teamQuery );
+	if (teamQuery.isLoading || teamQuery.isFetching) 
+	{
+		return (
+			<>	Loading...</>
+		)
+	}
+	if (!teamQuery.error)
+	{
+		<>	error...</>
+	}
+	if ( !teamQuery.data )
+	{
+		return ( 
+		<>	no data...</>
+		)
+	}
 
+	console.log( 'data:',  teamQuery.data );
+	
 
 	return (
 		<div className={"flex flex-col gap-5"}>
