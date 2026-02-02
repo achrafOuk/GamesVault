@@ -1,8 +1,8 @@
-import {useQueryClient} from "@tanstack/react-query";
-import type {User} from "@/features/game/components/atoms/friend-accept";
-import {useSocketEvent} from "@/features/game/hooks/use-socket-event";
-import {$api} from "@/utils/api";
-import {updateListItem} from "@/utils/query-cache-helpers";
+import { useQueryClient } from "@tanstack/react-query";
+import type { User } from "@/features/game/components/atoms/friend-accept";
+import { useSocketEvent } from "@/hooks/use-socket-event";
+import { $api } from "@/utils/api";
+import { updateListItem } from "@/utils/query-cache-helpers";
 
 /**
  * Hook to sync friend presence status via socket events

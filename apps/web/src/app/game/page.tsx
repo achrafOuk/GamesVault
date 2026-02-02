@@ -1,15 +1,13 @@
 "use client";
 import { Pixelify_Sans } from "next/font/google";
-import { ViewTransition } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
-import { AddFriendDialog } from "@/features/game/components/molecules/add-friend-dialog";
-import { FriendRequestsDialog } from "@/features/game/components/molecules/friend-requests-dialog";
 import { InvitedDialog } from "@/features/game/components/molecules/invited-dialog";
 import { GameDescription } from "@/features/game/components/organisms/game-description";
 import { GameHeroSection } from "@/features/game/components/organisms/game-hero";
 import { useMatchmaking } from "@/features/game/hooks/use-matchmaking";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
+import { ResumeDialog } from "@/features/game/components/molecules/resume-dialog";
 
 const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -38,23 +36,23 @@ export default function Game() {
 		);
 	return (
 		<GlobalLayout>
-			<div className={"flex gap-2"}>
+			{/* <div className={"flex gap-2"}>
 				<AddFriendDialog />
 				<FriendRequestsDialog />
-			</div>
+			</div> */}
 			<InvitedDialog />
-			{/* <ResumeDialog /> */}
-			<ViewTransition>
-				<div
-					className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
-				>
-					<div>
-						<p className={"font-medium text-xl"}>Available Games</p>
-					</div>
-					<GameHeroSection />
-					<GameDescription />
+			<ResumeDialog />
+			{/* <ViewTransition> */}
+			<div
+				className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
+			>
+				<div>
+					<p className={"font-medium text-xl"}>Available Games</p>
 				</div>
-			</ViewTransition>
+				<GameHeroSection />
+				<GameDescription />
+			</div>
+			{/* </ViewTransition> */}
 		</GlobalLayout>
 	);
 }

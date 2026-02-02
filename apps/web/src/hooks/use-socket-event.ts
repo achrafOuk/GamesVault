@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { socketManager } from "@/features/game/utils/socket-manager";
+import { socketManager } from "@/utils/socket-manager";
 
 /**
  * Enhanced socket hook that properly handles cleanup and multiple namespaces

@@ -150,7 +150,7 @@ export class MatchmakingGateway
         client.disconnect();
         return;
       }
-      this.matchmakingQueueService.matchMaking(user.id);
+      await this.matchmakingQueueService.matchMaking(user.id);
       
       this.handleTeamChange(team);
     }
@@ -168,10 +168,33 @@ export class MatchmakingGateway
       client.disconnect();
         return;
       }
-      this.matchmakingQueueService.CancelMatchMaking(user.id);
+      await this.matchmakingQueueService.CancelMatchMaking(user.id);
       this.handleTeamChange(team);
       return ;
     }
     
+  }
+
+  @SubscribeMessage('matchmaking:ready')
+  async handleReadyForMatch(client: Socket) {
+    const user = client.data.user;
+    const team = await this.teamService.getUserTeam(user.id);
+    if (!team)
+      return;
+    this.teamService.setPlayerStatus(user.id, team.id, 'ready');
+  }
+
+  @SubscribeMessage('matchmaking:unready')
+  async handleUnreadyForMatch(client: Socket) {
+    const user = client.data.user;
+    const team = await this.teamService.getUserTeam(user.id);
+    if (!team)
+      return;
+    this.teamService.setPlayerStatus(user.id, team.id, 'unready');
+  }
+
+  @SubscribeMessage('joinRoom')
+  async onJoinRoom(client: Socket, room: string) {
+    client.join(room);
   }
 }

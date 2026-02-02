@@ -437,12 +437,14 @@ export interface components {
             username: string;
             isLeader: boolean;
             /** @enum {string} */
-            status: "pending" | "accepted";
+            status: "pending" | "unready" | "ready";
+            imgUrl: string;
         };
         TeamDto: {
             id: number;
             players: components["schemas"]["PlayerDto"][];
             config: components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+            searchingForMatch: boolean;
         };
         SuccessResponseDto: {
             /** @example true */

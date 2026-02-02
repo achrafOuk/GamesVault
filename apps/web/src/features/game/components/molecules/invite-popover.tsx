@@ -1,10 +1,10 @@
-import {Plus, UserPlus} from "lucide-react";
+import { Plus, UserPlus } from "lucide-react";
 import type React from "react";
-import {Input} from "@/components/atoms/input";
-import {Popover, PopoverContent, PopoverTrigger,} from "@/components/atoms/popover";
-import {tomorrowSans} from "@/components/organism/header";
-import {FriendInviteGameItem} from "@/features/game/components/atoms/friend-invite-game";
-import {useInviteFriends} from "@/features/game/hooks/use-invite";
+import { Input } from "@/components/atoms/input";
+import { Popover, PopoverContent, PopoverTrigger, } from "@/components/atoms/popover";
+import { tomorrowSans } from "@/components/organism/header";
+import { useInviteFriends } from "@/features/game/hooks/use-invite-friend";
+import { FriendInviteGameItem } from "../atoms/friend-invite-game";
 
 interface GameInvitePopoverProps {
 	a?: number;

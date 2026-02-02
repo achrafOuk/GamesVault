@@ -67,7 +67,8 @@ export class TeamService {
           id: user.id,
           username: user.firstName,
           isLeader: true,
-          status: 'accepted',
+          status: 'unready',
+          imgUrl: user.profilePic,
         },
       ],
       config,
@@ -83,15 +84,14 @@ export class TeamService {
     userId: User['id'],
     teamId: TeamDto['id'],
     {
-      status = 'accepted',
+      status = 'unready',
       isLeader = false,
-    }: { status?: 'accepted' | 'pending'; isLeader?: boolean } = {},
+    }: { status?: 'ready' | 'pending' | 'unready'; isLeader?: boolean } = {},
   ): Promise<void> {
     const team = this.matchmaking_queue.get(teamId);
     if (!team) {
       throw new NotFoundException('team does not exist');
     }
-
     const user = await this.userService.findOne(userId);
     if (!user) {
       throw new NotFoundException('user does not exist');
@@ -106,6 +106,7 @@ export class TeamService {
       username: user.firstName,
       isLeader: isLeader,
       status: status,
+      imgUrl: user.profilePic,
     });
 
     this.userSessionService.setUserTeam(userId, teamId);
@@ -142,6 +143,25 @@ export class TeamService {
     }
 
     team.config = config;
+    this.matchmakingGateway.handleTeamChange(team);
+    return team;
+  }
+
+  /* ---------- Update Team ---------- */
+  public setPlayerStatus(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+    status: PlayerDto['status'],
+  ): TeamDto {
+    const team = this.getTeamById(teamId);
+    if (!team)
+      throw new NotFoundException('team does not exist');
+    
+    const player = getPlayerByTeamAndId(team, userId);
+    if (!player)
+      throw new NotFoundException('player not found in team');
+
+    player.status = status;
     this.matchmakingGateway.handleTeamChange(team);
     return team;
   }

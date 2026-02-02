@@ -1,7 +1,9 @@
 import { Timer, UsersRound, X } from "lucide-react";
+import Image from "next/image";
 import { Button } from "@/components/atoms/button";
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import { tomorrowSans } from "@/components/organism/header";
+import { PROFILE_IMG_PLACEHOLDER } from "../../constants";
 import { useMatchmaking } from "../../hooks/use-matchmaking";
 
 interface InvitedDialogProps {
@@ -35,7 +37,17 @@ export const InvitedDialog: React.FC<InvitedDialogProps> = () => {
 					</div>
 					{/*<p>{`${"You are invited "}`}</p>*/}
 					<div className={"flex gap-2 border bg-amber-300/30 p-2"}>
-						<div className={"h-10 w-10 bg-white/20"} />
+						<Image
+							src={
+								!inviteData.inviter.profilePic ||
+								inviteData.inviter.profilePic === ""
+									? PROFILE_IMG_PLACEHOLDER
+									: inviteData.inviter.profilePic
+							}
+							alt={inviteData.inviter.firstName}
+							width={48}
+							height={48}
+						/>
 						<div className={"flex flex-col"}>
 							<p
 								className={"text-sm"}

@@ -47,3 +47,5 @@ export const GAMES_METADATA = {
 };
 
 export type GameType = "foot" | "kittens";
+
+export const PROFILE_IMG_PLACEHOLDER = "https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small/default-avatar-photo-placeholder-profile-icon-vector.jpg";

@@ -1,4 +1,4 @@
-import type {NextConfig} from "next";
+import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
 	typedRoutes: false,
@@ -6,6 +6,14 @@ const nextConfig: NextConfig = {
 	experimental: {
 		viewTransition: true,
 	},
+	images: {
+		remotePatterns: [
+		{
+			protocol: "https",
+			hostname: "**"
+		}
+		]
+	}
 };
 
 export default nextConfig;

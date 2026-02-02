@@ -105,7 +105,8 @@ export class MatchMakingService {
           id: user.id,
           username: user.firstName,
           isLeader: true,
-          status: 'accepted',
+          status: 'ready',
+          imgUrl: user.profilePic,
         },
       ],
       config,
@@ -122,8 +123,8 @@ export class MatchMakingService {
     {
       status,
       isLeader,
-    }: { status: 'accepted' | 'pending'; isLeader: boolean } = {
-      status: 'accepted',
+    }: { status: 'ready' | 'pending' | 'unready'; isLeader: boolean } = {
+      status: 'unready',
       isLeader: false,
     },
   ) {
@@ -143,6 +144,7 @@ export class MatchMakingService {
       username: user.firstName,
       isLeader: isLeader,
       status: status,
+      imgUrl: user.profilePic,
     });
     this.userSessionService.setUserTeam(userId, teamId);
   }
@@ -206,7 +208,7 @@ export class MatchMakingService {
     if (!teamPlayer) {
       throw new NotFoundException('player was not invited to this team');
     }
-    teamPlayer.status = 'accepted';
+    teamPlayer.status = 'unready';
     console.log('Player accepted invite:', teamPlayer);
     console.log('Player accepted invite:', team);
     // emit event to all team members that player accepted the invite
@@ -244,7 +246,7 @@ export class MatchMakingService {
     team.players.splice(index, 1);
 
     if (
-      team.players.filter((player) => player.status === 'accepted').length === 0
+      team.players.filter((player) => player.status === 'unready' || player.status === 'ready').length === 0
     ) {
       this.matchmaking_queue.delete(teamId);
       team.players.map((p) => this.userSessionService.setUserTeam(p.id, null));
@@ -265,7 +267,7 @@ export class MatchMakingService {
       .filter((t) => areObjectsEqual(t.config, config))
       .reduce(
         (sum, t) =>
-          sum + t.players.filter((p) => p.status === 'accepted').length,
+          sum + t.players.filter((p) => p.status === 'unready' || p.status === 'ready').length,
         0,
       );
   }

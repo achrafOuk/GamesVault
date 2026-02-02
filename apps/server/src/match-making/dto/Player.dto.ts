@@ -10,6 +10,9 @@ export class PlayerDto {
   @ApiProperty()
   isLeader: boolean;
 
-  @ApiProperty({ enum: ['pending', 'accepted'] })
-  status: 'pending' | 'accepted';
+  @ApiProperty({ enum: ['pending', 'unready', 'ready'] })
+  status: 'pending' | 'unready' | 'ready';
+
+  @ApiProperty()
+  imgUrl: string;
 }

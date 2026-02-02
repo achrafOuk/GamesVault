@@ -88,7 +88,6 @@ export class MatchMakingController {
       console.log('team:', user_session?.teamId);
       if (user_session?.teamId != null) {
         let result = await this.teamService.getUserTeam(user.id);
-        console.log('here:', result)
         return result;
       }
     } catch {

@@ -34,14 +34,14 @@ export function getPlayerByTeamAndId(
  * Check if all players in a team have accepted the invite
  */
 export function isAllPlayersAccepted(team: TeamDto): boolean {
-  return team.players.every((p) => p.status === 'accepted');
+  return team.players.every((p) => p.status === 'unready' || p.status === 'ready');
 }
 
 /**
  * Count players with 'accepted' status in a team
  */
 export function countAcceptedPlayers(team: TeamDto): number {
-  return team.players.filter((p) => p.status === 'accepted').length;
+  return team.players.filter((p) => p.status === 'unready' || p.status === 'ready').length;
 }
 
 /**

@@ -1,41 +1,22 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { GameType } from "@/features/game/constants";
 import { $api } from "@/utils/api";
+import {
+	joinRoomNamespace,
+	useSocketEvent,
+} from "../../../hooks/use-socket-event";
 import { useMatchmakeStore } from "../stores/use-matchmake";
-import { joinRoomNamespace, useSocketEvent } from "./use-socket-event";
-
-type GameOptions =
-	| {
-			game_type: "explosion_kittens";
-			size: number;
-	  }
-	| {
-			game_type: "football";
-			time: number;
-			size: number;
-	  };
-
-type Player = {
-	id: number;
-	isLeader: boolean;
-	username: string;
-	status: "pending" | "accepted";
-};
-
-export type Team = {
-	id: number;
-	players: Array<Player>;
-	config: GameOptions;
-};
+import type { GameOptions, Team } from "../types";
 
 export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const [time, setTime] = useState<number>(1);
 	const [size, setSize] = useState<number>(2);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
+
 	const queryClient = useQueryClient();
 	const teamQueryOptions = $api.queryOptions("get", "/match-making/team");
-	const { inviteData } = useMatchmakeStore();
+	const { inviteData, setIsTeamDialogOpen } = useMatchmakeStore();
 	const teamQuery = useQuery({
 		...teamQueryOptions,
 		initialData: {
@@ -52,6 +33,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 							time: 1,
 							size: 2,
 						},
+			searchingForMatch: false,
 		},
 		enabled: !!teamId,
 	});
@@ -61,14 +43,15 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		"/match-making/create-team",
 		{
 			meta: {
-				// invalidatesQueries: teamQueryOptions.queryKey as readonly string[],
+				invalidatesQueries: teamQueryOptions.queryKey as readonly string[],
+			},
+			onSuccess: (data) => {
+				setTeamId(data.id);
+				joinRoomNamespace("matchmaking", `team-${data.id}`);
 			},
 		},
 	);
-	const { mutate: invite } = $api.useMutation(
-		"post",
-		"/match-making/invite/{invitedId}",
-	);
+
 	const { mutate: update } = $api.useMutation(
 		"post",
 		"/match-making/config/{teamId}",
@@ -86,30 +69,11 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 					size: size,
 				};
 
-	const createTeam = () => {
-		create(
-			{
-				body: config,
-			},
-			{
-				onSuccess: (data) => {
-					console.log("Creating a room with ID:", data.id);
-					joinRoomNamespace("matchmaking", `team-${data.id}`);
-					setTeamId(data.id);
-				},
-			},
-		);
-	};
-
-	const inviteToTeam = (invitedId: number) => {
-		invite({
-			params: {
-				path: {
-					invitedId: invitedId,
-				},
-			},
+	const createTeam = useCallback(() => {
+		return create({
+			body: config,
 		});
-	};
+	}, [create, config]);
 
 	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
 		console.log("Received team via socket:", team);
@@ -119,7 +83,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	useEffect(() => {
 		if (teamId || inviteData) return;
 		createTeam();
-	}, [createTeam, teamId, inviteData]);
+	}, [teamId, inviteData, createTeam]);
 
 	useEffect(() => {
 		if (teamQuery.data && !teamId) {
@@ -130,7 +94,12 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 			setTeamId(teamQuery.data.id);
 			joinRoomNamespace("matchmaking", `team-${teamQuery.data.id}`);
 		}
-	}, [teamQuery, teamId, inviteData]);
+	}, [teamQuery, teamId]);
+
+	useEffect(() => {
+		if (teamQuery.isLoading || teamQuery.isFetching) return;
+		if (!teamQuery.data) setIsTeamDialogOpen(false);
+	});
 
 	useEffect(() => {
 		if (!teamId) return;
@@ -145,7 +114,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 			},
 		});
 		console.log("Updated team config via API:", config);
-	}, [time, size, teamId, update]);
+	}, [teamId, update, config]);
 
-	return { time, setTime, size, setSize, createTeam, inviteToTeam, teamQuery };
+	return { time, setTime, size, setSize, createTeam, teamQuery };
 };

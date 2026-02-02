@@ -1,12 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect } from "react";
-import type { User } from "@/features/game/components/atoms/friend-accept";
+import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
 import {
 	joinRoomNamespace,
+	useSocketEmit,
 	useSocketEvent,
-} from "@/features/game/hooks/use-socket-event";
-import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
+} from "@/hooks/use-socket-event";
 import { $api } from "@/utils/api";
+import type { User } from "../types";
 
 export type GameConfig =
 	| {
@@ -40,9 +41,15 @@ export function useMatchmaking() {
 		setInviteData,
 		inviteData,
 	} = useMatchmakeStore();
+	const { emit } = useSocketEmit("matchmaking");
 	const leaveTeamMutation = $api.useMutation(
 		"post",
 		"/match-making/leave/{teamId}",
+		{
+			meta: {
+				invalidatesQueries: teamOptions.queryKey as readonly string[],
+			},
+		},
 	);
 
 	const acceptTeamMutation = $api.useMutation(
@@ -74,6 +81,26 @@ export function useMatchmaking() {
 			setInviteData(config);
 		},
 	);
+
+	const readyForMatch = () => {
+		if (!team.data) return;
+		emit("matchmaking:ready");
+	};
+
+	const unreadyForMatch = () => {
+		if (!team.data) return;
+		emit("matchmaking:unready");
+	};
+
+	const startMatchmaking = () => {
+		if (!team.data) return;
+		emit("matchmaking:handle-matchmaking");
+	};
+
+	const cancelMatchmaking = () => {
+		if (!team.data) return;
+		emit("matchmaking:cancel-matchmaking");
+	};
 
 	// Sync team data with store
 	useEffect(() => {
@@ -137,5 +164,9 @@ export function useMatchmaking() {
 		setInviteData,
 		declineInvite,
 		acceptInvite,
+		readyForMatch,
+		unreadyForMatch,
+		startMatchmaking,
+		cancelMatchmaking,
 	};
 }

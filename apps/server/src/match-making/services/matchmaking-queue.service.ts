@@ -113,7 +113,7 @@ export class MatchmakingQueueService {
       if (!sourceTeam) break;
 
       const acceptedPlayers = sourceTeam.players.filter(
-        (p) => p.status === 'accepted',
+        (p) => p.status === 'unready' || p.status === 'ready',
       );
       const spacesAvailable =
         maxSize - countAcceptedPlayers(targetTeam);

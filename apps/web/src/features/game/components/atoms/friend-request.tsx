@@ -1,17 +1,9 @@
-import {UserPlus} from "lucide-react";
+import { UserPlus } from "lucide-react";
 import type React from "react";
-import {Button} from "@/components/atoms/button";
-import {$api} from "@/utils/api";
+import { Button } from "@/components/atoms/button";
+import { $api } from "@/utils/api";
+import type { User } from "../../types";
 
-export type User = {
-	id: number;
-	firstName: string;
-	lastName: string;
-	email: string;
-	phoneNumber: string;
-	profilePic?: string;
-	isOnline: boolean;
-};
 
 interface FriendRequestItemProps {
 	user: User;

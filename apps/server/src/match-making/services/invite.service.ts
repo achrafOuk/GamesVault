@@ -1,9 +1,9 @@
 import {
-    Injectable,
-    NotFoundException,
-    UnauthorizedException,
-    Inject,
-    forwardRef,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+  Inject,
+  forwardRef,
 } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { User } from 'src/users/entities/user.entity';
@@ -101,7 +101,7 @@ export class InviteService {
       throw new NotFoundException('player was not invited to this team');
     }
 
-    teamPlayer.status = 'accepted';
+    teamPlayer.status = 'unready';
 
     // Emit event to all team members that player accepted
     this.matchMakingGateway.handleTeamChange(team);

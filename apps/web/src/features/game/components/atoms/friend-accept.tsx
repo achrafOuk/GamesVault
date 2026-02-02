@@ -1,17 +1,9 @@
-import {Check, X} from "lucide-react";
+import { Check, X } from "lucide-react";
 import type React from "react";
-import {Button} from "@/components/atoms/button";
-import {useFriendList} from "@/features/game/hooks/use-friend-list";
+import { Button } from "@/components/atoms/button";
+import { useFriendList } from "@/features/game/hooks/use-friend-list";
+import type { User } from "../../types";
 
-export type User = {
-	id: number;
-	firstName: string;
-	lastName: string;
-	email: string;
-	phoneNumber: string;
-	profilePic?: string;
-	isOnline: boolean;
-};
 
 interface FriendAcceptItemProps {
 	user: User;
