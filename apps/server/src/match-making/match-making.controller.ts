@@ -64,8 +64,10 @@ export class MatchMakingController {
     @Body() body: TeamDto['config'],
   ) {
     const userId = user.id;
-    if (!userId) {
-      throw new UnauthorizedException('you need to login');
+    let team = await this.teamService.getUserTeam(user.id);
+    if (team)
+    {
+      return team;
     }
     return await this.teamService.createTeam(userId, body);
   }
@@ -78,13 +80,16 @@ export class MatchMakingController {
   })
   public async fetchTeam(@CurrentUser() user: { id: number }) {
     try {
-      const team = await this.teamService.getUserTeam(user.id);
+      let team = await this.teamService.getUserTeam(user.id);
       const user_session = this.userSessionService.getUserSession(user.id);
       if (team) {
         return team;
       }
+      console.log('team:', user_session?.teamId);
       if (user_session?.teamId != null) {
-        await this.teamService.addToTeam(user.id, user_session.teamId);
+        let result = await this.teamService.getUserTeam(user.id);
+        console.log('here:', result)
+        return result;
       }
     } catch {
       return null;

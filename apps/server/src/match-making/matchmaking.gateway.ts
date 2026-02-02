@@ -93,7 +93,7 @@ export class MatchmakingGateway
   }
 
   async handleInviteUser(inviter: UserDto, invited: UserDto, team: TeamDto) {
-    const message = `${inviter.firstName} send you an invite to play ${team.config.game_type}`;
+    // const message = `${inviter.firstName} send you an invite to play ${team.config.game_type}`;
 
     const user_session = this.usersStatusService.getUserSession(invited.id);
     if (!user_session) {
@@ -120,19 +120,58 @@ export class MatchmakingGateway
     );
     this.handleTeamChange(team);
   }
-
-  @SubscribeMessage('joinRoom')
-  async handleJoinRoom(client: Socket, room: string) {
-    client.join(room);
+  @SubscribeMessage('matchmaking:join-team')
+  async handleJoinTeamChannel(client: Socket)
+  {
+    const user = client.data.user;
+    const team = await this.teamService.getUserTeam(user.id);
+    if (!team)
+    {
+      client.emit('matchmaking:error', { message: 'you are not in any team' });
+      client.disconnect();
+      return;
+    }
+    client.join(`team-${team.id}`);
+    // 1. Notify existing room members
+    client.to(`team-${team.id}`).emit('matchmaking:get-team', team);
+    client.emit('matchmaking:get-team', team);
+    // console.log('matchmaking:get-team:', team);
   }
 
   @SubscribeMessage('matchmaking:handle-matchmaking')
-  async handleMatchMaking(client: any) {
-    this.matchmakingQueueService.matchMaking();
+  async handleMatchMaking(client: Socket) {
+    // try
+    {
+      const user = client.data.user;
+      const team = await this.teamService.getUserTeam(user.id);
+      if (!team)
+      {
+        client.emit('matchmaking:error', { message: 'you are not in any team' });
+        client.disconnect();
+        return;
+      }
+      this.matchmakingQueueService.matchMaking(user.id);
+      
+      this.handleTeamChange(team);
+    }
   }
 
   @SubscribeMessage('matchmaking:cancel-matchmaking')
-  async handleCancelMatchMaking(client: Socket, teamId: number) {
-    this.server.to(`team-${teamId}`).emit('matchmaking:cancel-matchmaking');
+  async handleCancelMatchMaking(client: Socket) {
+    // try
+    {
+      const user = client.data.user;
+      const team = await this.teamService.getUserTeam(user.id);
+      if (!team)
+      {
+        client.emit('matchmaking:error', { message: 'you are not in any team' });
+      client.disconnect();
+        return;
+      }
+      this.matchmakingQueueService.CancelMatchMaking(user.id);
+      this.handleTeamChange(team);
+      return ;
+    }
+    
   }
 }

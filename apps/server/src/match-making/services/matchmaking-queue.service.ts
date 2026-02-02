@@ -7,6 +7,7 @@ import {
     countAcceptedPlayers,
     isAllPlayersAccepted,
 } from '../match-making.utils';
+import { UserDto } from 'src/users/dto/user.dto';
 
 @Injectable()
 export class MatchmakingQueueService {
@@ -20,7 +21,7 @@ export class MatchmakingQueueService {
    */
   private countAcceptedPlayersByConfig(config: TeamDto['config']): number {
     return this.teamService
-      .getAllTeams()
+      .getAllTeamsSearchForMatch()
       .filter((t) => areObjectsEqual(t.config, config))
       .reduce((sum, t) => sum + countAcceptedPlayers(t), 0);
   }
@@ -37,42 +38,61 @@ export class MatchmakingQueueService {
     return acceptedCount >= totalNeeded;
   }
 
+  public async CancelMatchMaking(userId: UserDto['id'])
+  {
+    try
+    {
+      await this.teamService.setSearchForMatch(userId, false);
+    }
+    catch (e: unknown)
+    {
+      console.log('Error cancelling matchmaking:', e);
+    }
+  }
+
   /**
    * Perform matchmaking - find teams with matching configs and sufficient players
    */
-  public matchMaking(): { team1: TeamDto; team2?: TeamDto } | null {
-    const teams = this.teamService.getAllTeams();
-    if (teams.length === 0) return null;
+  public async matchMaking(userId: UserDto['id'])  {
+    try
+    {
+      await this.teamService.setSearchForMatch(userId, true);
+      const teams = this.teamService.getAllTeamsSearchForMatch();
+      if (teams.length === 0) return null;
 
-    // Pick a random team to start matching from
-    const team = teams[Math.floor(Math.random() * teams.length)];
+      // Pick a random team to start matching from
+      const team = teams[Math.floor(Math.random() * teams.length)];
 
-    // Check if enough players are available for this config
-    if (!this.hasEnoughPlayers(team.config)) return null;
+      // Check if enough players are available for this config
+      if (!this.hasEnoughPlayers(team.config)) return null;
 
-    // Find all other teams with the same config
-    const sameConfigTeams = teams
-      .filter((t) => t.id !== team.id && areObjectsEqual(t.config, team.config))
-      .sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
+      // Find all other teams with the same config
+      const sameConfigTeams = teams
+        .filter((t) => t.id !== team.id && areObjectsEqual(t.config, team.config))
+        .sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
 
-    if (sameConfigTeams.length === 0) return null;
+      if (sameConfigTeams.length === 0) return null;
 
-    const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
-    const result: { team1: TeamDto; team2?: TeamDto } = { team1: team };
+      const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
+      const result: { team1: TeamDto; team2?: TeamDto } = { team1: team };
 
-    // Collect players for the first team
-    this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
-    this.removeFromWaitingQueue(team.id);
+      // Collect players for the first team
+      this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
+      this.removeFromWaitingQueue(team.id);
 
-    // For football, create a second team
-    if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
-      const team2 = sameConfigTeams.shift()!;
-      this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
-      this.removeFromWaitingQueue(team2.id);
-      result.team2 = team2;
+      // For football, create a second team
+      if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
+        const team2 = sameConfigTeams.shift()!;
+        this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
+        this.removeFromWaitingQueue(team2.id);
+        result.team2 = team2;
+      }
+      return result;
     }
-
-    return result;
+    catch(e: unknown)
+    {
+      return e;
+    }
   }
 
   /**

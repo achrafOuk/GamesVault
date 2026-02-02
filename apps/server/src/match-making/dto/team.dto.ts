@@ -20,4 +20,8 @@ export class TeamDto {
     ],
   })
   config: FootballConfigDto | ExplosionKittensConfigDto;
+
+  @ApiProperty()
+  @Type(() => Boolean)
+  searchingForMatch : boolean;
 }

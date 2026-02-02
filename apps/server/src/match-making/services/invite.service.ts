@@ -30,6 +30,10 @@ export class InviteService {
     if (!team) {
       throw new NotFoundException('team does not exist');
     }
+    if (team.searchingForMatch)
+    {
+      throw new UnauthorizedException('the team is already in the matchmaking system');
+    }
 
     // Validate inviter exists
     const inviter = await this.userService.findOne(inviterId);
@@ -86,6 +90,10 @@ export class InviteService {
     const team = this.teamService.getTeamById(teamId);
     if (!team) {
       throw new NotFoundException('team does not exist');
+    }
+    if (team.searchingForMatch)
+    {
+      throw new UnauthorizedException('the team is already in the matchmaking system');
     }
 
     const teamPlayer = getPlayerByTeamAndId(team, playerId);

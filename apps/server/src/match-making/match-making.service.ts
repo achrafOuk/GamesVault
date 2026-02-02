@@ -109,6 +109,7 @@ export class MatchMakingService {
         },
       ],
       config,
+      searchingForMatch: false,
     };
     this.matchmaking_queue.set(newTeam.id, newTeam);
     this.userSessionService.setUserTeam(userId, newTeam.id);
@@ -285,7 +286,7 @@ export class MatchMakingService {
 
   // TODO: call this method in gateway
   public matchMaking() {
-    const teams = this.teams;
+    const teams = this.teams.filter((team:TeamDto) => team.searchingForMatch);
     if (teams.length === 0) return;
 
     // pick a random team
@@ -321,6 +322,27 @@ export class MatchMakingService {
     team.players.forEach((player: PlayerDto) => {
       // TODO: notify the players that i match was found and send the room id to user
     });
+  }
+
+  public async  setSearchForMatch(userId: PlayerDto['id'])
+  {
+    const team = await this.getUserTeam(userId);
+    if (!team) {
+      throw new NotFoundException('team does not exist');
+    }
+    if (!this.isPlayerInTeam(userId, team.id)) {
+      throw new UnauthorizedException('user does not exist in team');
+    }
+    if (
+      !team.players.filter(
+        (player: PlayerDto) => player.id === +userId && player.isLeader,
+      )
+    ) {
+      throw new UnauthorizedException(
+        'you cannot add the team to the matchmaking system',
+      );
+    }
+    team.searchingForMatch = !team.searchingForMatch;
   }
 
   public removeFromWaitingQueue(teamId: TeamDto['id']) {

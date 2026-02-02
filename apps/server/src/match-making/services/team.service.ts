@@ -38,6 +38,7 @@ export class TeamService {
 
   public async getUserTeam(userId: User['id']): Promise<TeamDto | null> {
     const user_session = this.userSessionService.getUserSession(userId);
+    console.log('user id:', userId)
     if (!user_session || user_session.teamId === null) return null;
     return this.getTeamById(user_session.teamId);
   }
@@ -46,8 +47,8 @@ export class TeamService {
     return this.matchmaking_queue.get(+teamId) || null;
   }
 
-  public getAllTeams(): TeamDto[] {
-    return this.teams;
+  public getAllTeamsSearchForMatch(): TeamDto[] {
+    return this.teams.filter((team: TeamDto) => team.searchingForMatch);
   }
 
   /* ---------- Team Lifecycle ---------- */
@@ -70,6 +71,7 @@ export class TeamService {
         },
       ],
       config,
+      searchingForMatch: false,
     };
 
     this.matchmaking_queue.set(newTeam.id, newTeam);
@@ -112,7 +114,7 @@ export class TeamService {
   public removeTeam(teamId: TeamDto['id']): void {
     const team = this.getTeamById(teamId);
     if (team) {
-      team.players.forEach((p) => this.userSessionService.setUserTeam(p.id, null));
+      team.players.map((p) => this.userSessionService.setUserTeam(p.id, null));
       this.matchmaking_queue.delete(teamId);
     }
   }
@@ -186,5 +188,27 @@ export class TeamService {
     const team = this.getTeamById(teamId);
     if (!team) return null;
     return getPlayerByTeamAndId(team, playerId) || null;
+  }
+
+  public async  setSearchForMatch(userId: PlayerDto['id'], status: boolean)
+  {
+    const team = await this.getUserTeam(userId);
+    if (!team) {
+      throw new NotFoundException('team does not exist');
+    }
+    if (!this.isPlayerInTeam(userId, team.id)) {
+      throw new UnauthorizedException('user does not exist in team');
+    }
+    if (
+      !team.players.filter(
+        (player: PlayerDto) => player.id === +userId && player.isLeader,
+      )
+    ) {
+      throw new UnauthorizedException(
+        'you cannot add the team to the matchmaking system',
+      );
+    }
+    team.searchingForMatch = status;
+    return team;
   }
 }
