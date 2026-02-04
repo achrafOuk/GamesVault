@@ -1,15 +1,10 @@
+import { Coordinates, PlayerInput } from '@ft_transcendence/shared';
 import {
   PLAYER_RADIUS,
   PLAYER_SIZE,
   SPACE_BETWEEN,
   WORLD_WIDTH,
 } from '../constants/game';
-
-export type Coordinates = {
-  x: number;
-  y: number;
-};
-
 
 export class Player {
   teamId: string;
@@ -42,15 +37,4 @@ export class Player {
     this.inputBuffer = [];
     this.angle = team === 'right' ? Math.PI : 0;
   }
-}
-
-export interface PlayerInput {
-  up: boolean;
-  down: boolean;
-  right: boolean;
-  left: boolean;
-  turn_right: boolean;
-  turn_left: boolean;
-  kick: boolean;
-  pass: boolean;
 }

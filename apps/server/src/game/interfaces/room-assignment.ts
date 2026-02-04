@@ -1,3 +1,1 @@
-export interface RoomAssignment {
-  roomId: string;
-}
+export type { RoomAssignment } from '@ft_transcendence/shared';

@@ -2,7 +2,7 @@ export class Team {
   readonly id: string;
   readonly name: string;
   protected goals: number;
-  protected playerIds: Set<string>;
+  protected playerIds: Set<number>;
 
   constructor(id: string, name: string) {
     this.id = id;
@@ -11,11 +11,11 @@ export class Team {
     this.playerIds = new Set();
   }
 
-  addPlayer(player_id: string) {
+  addPlayer(player_id: number) {
     this.playerIds.add(player_id);
   }
 
-  removePlayer(player_id: string) {
+  removePlayer(player_id: number) {
     this.playerIds.delete(player_id);
   }
 

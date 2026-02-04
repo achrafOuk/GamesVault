@@ -14,6 +14,9 @@
     "sourceMap": true,
     "outDir": "./dist",
     "baseUrl": "./",
+    "paths": {
+      "@ft_transcendence/shared": ["node_modules/@ft_transcendence/shared"]
+    },
     "incremental": true,
     "skipLibCheck": true,
     "strictNullChecks": true,

@@ -8,11 +8,13 @@ import {
 } from "../../../hooks/use-socket-event";
 import { useMatchmakeStore } from "../stores/use-matchmake";
 import type { GameOptions, Team } from "../types";
+import { useRouter } from "next/navigation";
 
 export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const [time, setTime] = useState<number>(1);
 	const [size, setSize] = useState<number>(2);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
+	const router = useRouter();
 
 	const queryClient = useQueryClient();
 	const teamQueryOptions = $api.queryOptions("get", "/match-making/team");
@@ -80,9 +82,13 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		queryClient.setQueryData(teamQueryOptions.queryKey, team);
 	});
 
-	useSocketEvent("matchmaking", "matchmaking:match-found", () => {
-		
-	});
+	useSocketEvent<{ roomId?: string }>(
+		"matchmaking",
+		"matchmaking:match-found",
+		({ roomId }) => {
+			if (roomId) router.push(`/game/${roomId}`);
+		},
+	);
 
 	useEffect(() => {
 		if (teamId || inviteData) return;

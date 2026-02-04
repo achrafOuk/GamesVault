@@ -1,5 +1,5 @@
-import { Player } from '../interfaces/player';
 import { WORLD_HEIGHT, WORLD_WIDTH } from '../constants/game';
+import { Player } from '../interfaces/player';
 
 export const clamp = (num: number, min: number, max: number) =>
   Math.min(Math.max(num, min), max);

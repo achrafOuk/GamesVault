@@ -1,6 +1,7 @@
-import { Player, PlayerInput } from '../interfaces/player';
 import { clampPlayerToField } from '../extra/clamps';
 import { MOVE_SPEED, TURN_SPEED } from '../constants/game';
+import { PlayerInput } from '@ft_transcendence/shared';
+import { Player } from '../interfaces/player';
 
 export function applyPlayerInputSystem(player: Player, input: PlayerInput) {
   if (input.turn_left) player.angle -= TURN_SPEED;

@@ -20,8 +20,8 @@ export class Ball {
   status: 'owned' | 'kicked' | 'started';
   radius: number;
   angle: number;
-  ownerId: string | null;
-  lastOwnerId: string | null;
+  ownerId: number | null;
+  lastOwnerId: number | null;
   reset() {
     ballReset(this);
   }

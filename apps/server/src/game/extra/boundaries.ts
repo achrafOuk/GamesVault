@@ -1,5 +1,5 @@
+import { Coordinates } from '@ft_transcendence/shared';
 import { GOAL_HEIGHT, WORLD_HEIGHT, WORLD_WIDTH } from '../constants/game';
-import { Coordinates } from '../interfaces/player';
 import { Ball } from '../objects/ball';
 
 export const checkGoalBoundaries = (ball: Ball) => {

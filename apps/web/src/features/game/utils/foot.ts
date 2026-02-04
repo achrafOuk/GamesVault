@@ -1,10 +1,11 @@
-import { io, type Socket } from "socket.io-client";
+import type { Socket } from "socket.io-client";
 import { ASSETS } from "@/features/game/constants";
 import type { PlayerInput } from "@/features/game/interfaces/player";
 import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import { AssetsManager } from "@/features/game/render/assets-manger";
 import { FootballRenderer } from "@/features/game/render/foot-render";
 import { Game } from "@/features/game/utils/game";
+import { socketManager } from "@/utils/socket-manager";
 
 export class FootBall extends Game {
 	protected keys: Record<string, boolean>;
@@ -13,17 +14,17 @@ export class FootBall extends Game {
 	protected snapshot: Snapshot | null;
 	protected socket: Socket;
 	protected player_id: string;
+	protected room_id: string;
 	protected player_radius: number;
 
-	constructor(playerId: string) {
+	constructor(roomId: string, playerId: string) {
 		super();
 		this.keys = {};
-		this.socket = io(process.env.NEXT_PUBLIC_SOCKET_SERVER, {
-			transports: ["websocket"],
-		});
+		this.socket = socketManager.connect("game");
 		this.asset = new AssetsManager();
 		this.renderer = new FootballRenderer(this.drawer, this.asset);
 		this.player_id = playerId;
+		this.room_id = roomId;
 		this.snapshot = null;
 		this.player_radius = 0;
 	}
@@ -35,8 +36,7 @@ export class FootBall extends Game {
 	async init() {
 		await this.asset.load(ASSETS);
 		this.socket.emit("join-room", {
-			room_id: "1",
-			player_id: this.player_id,
+			room_id: this.room_id,
 		});
 	}
 
@@ -52,19 +52,20 @@ export class FootBall extends Game {
 			pass: false,
 		};
 		this.socket.emit("input", {
-			room_id: "1",
-			player_id: this.player_id,
+			room_id: this.room_id,
 			input: input,
 		});
 
 		this.socket.emit(
 			"get-snapshot",
 			{
-				room_id: "1",
+				room_id: this.room_id,
 			},
 			(reply: Snapshot | null | undefined) => {
 				if (!reply) return;
+				console.log("Received snapshot:", reply);
 				this.snapshot = reply;
+				if (!reply.players || reply.players.length === 0) return;
 				this.player_radius = reply.players[0].radius;
 			},
 		);

@@ -1,12 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
-import { PlayerInput } from './interfaces/player';
 import { RoomAssignment } from './interfaces/room-assignment';
+import { PlayerInput } from '@ft_transcendence/shared';
 
 @Injectable()
 export class GameService {
   protected rooms: Map<string, Room> = new Map();
+  protected userRoomMap: Map<number, string> = new Map();
 
   constructor() {}
 
@@ -23,8 +24,8 @@ export class GameService {
   }
 
   createRoomWithTeams(
-    redPlayerIds: string[],
-    bluePlayerIds: string[],
+    redPlayerIds: number[],
+    bluePlayerIds: number[],
   ): RoomAssignment {
     const { roomId } = this.createRoom();
     const room = this.rooms.get(roomId);
@@ -34,24 +35,46 @@ export class GameService {
 
     redPlayerIds.forEach((playerId) => {
       room.joinToTeam('HUMAN', playerId, roomId, 'B');
+      this.userRoomMap.set(playerId, roomId);
     });
     bluePlayerIds.forEach((playerId) => {
       room.joinToTeam('HUMAN', playerId, roomId, 'A');
+      this.userRoomMap.set(playerId, roomId);
     });
 
     return { roomId };
   }
 
-  joinRoom(player_id: string, room_id: string, type: 'HUMAN' | 'AI') {
+  joinRoom(player_id: number, room_id: string, type: 'HUMAN' | 'AI') {
     let room = this.rooms.get(room_id);
     if (!room) {
       // room = this.create(room_id);
       throw Error(`Room ${room_id} not found`);
     }
+    this.userRoomMap.set(player_id, room_id);
     return room.join(type, player_id, room_id);
   }
 
-  handlePlayerInput(player_id: string, room_id: string, input: PlayerInput) {
+  getUserRoomId(userId: number): string | undefined {
+    return this.userRoomMap.get(userId);
+  }
+
+  removeUserFromRoom(userId: number): void {
+    this.userRoomMap.delete(userId);
+  }
+
+  endRoom(roomId: string): void {
+    const room = this.rooms.get(roomId);
+    if (!room) return;
+
+    room.stop();
+    for (const [playerId] of room.players) {
+      this.userRoomMap.delete(playerId);
+    }
+    this.rooms.delete(roomId);
+  }
+
+  handlePlayerInput(player_id: number, room_id: string, input: PlayerInput) {
     const room = this.rooms.get(room_id);
     if (!room) {
       throw Error(`Room ${room_id} not found`);
@@ -65,8 +88,7 @@ export class GameService {
       throw Error(`Room ${room_id} not found`);
     }
     return {
-      players: [...room.players].map(([k, p]) => ({
-        id: k,
+      players: [...room.players].map(([_k, p]) => ({
         ...p,
       })),
       ball: room.ball,

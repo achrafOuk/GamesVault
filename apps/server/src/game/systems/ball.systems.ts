@@ -1,17 +1,12 @@
-import { Coordinates, Player } from '../interfaces/player';
-
 import {
-  FRICTION_DECREMENT,
-  GOAL_HEIGHT,
-  SPEED,
-  WORLD_HEIGHT,
-  WORLD_WIDTH,
+  FRICTION_DECREMENT, SPEED
 } from '../constants/game';
 import { Ball } from '../objects/ball';
 import { Room } from '../objects/room';
 import { checkGoalBoundaries, checkWorldBoundaries } from '../extra/boundaries';
+import { Player } from '../interfaces/player';
 
-export function pickUpBallSystem(playerId: string, player: Player, ball: Ball) {
+export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
   const dx = player.position.x - ball.position.x;
   const dy = player.position.y - ball.position.y;
   const dist = Math.sqrt(dx * dx + dy * dy);

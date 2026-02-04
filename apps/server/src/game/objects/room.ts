@@ -1,5 +1,4 @@
 import { Team } from './team';
-import { Player, PlayerInput } from '../interfaces/player';
 import {
   applyPlayerInputSystem,
   PlayerCollisionSystem,
@@ -14,6 +13,8 @@ import {
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
+import { PlayerInput } from '@ft_transcendence/shared';
+import { Player } from '../interfaces/player';
 
 export class Room {
   teams: {
@@ -21,7 +22,7 @@ export class Room {
     B: Team;
   };
   ball: Ball;
-  players: Map<string, Player>;
+  players: Map<number, Player>;
   private tick: number;
   interval: NodeJS.Timeout;
   goalCelebrity: number;
@@ -48,6 +49,12 @@ export class Room {
     }, 1000 / TICK_RATE);
   }
 
+  stop() {
+    if (this.interval) {
+      clearInterval(this.interval);
+    }
+  }
+
   resetFieldPositions() {
     this.ball.reset();
     this.players.forEach((player) => {
@@ -67,24 +74,24 @@ export class Room {
     this.resetFieldPositions();
   }
 
-  join(type: 'HUMAN' | 'AI', player_id: string, room_id: string): Player {
+  join(type: 'HUMAN' | 'AI', player_id: number, room_id: string): Player {
     const alreadyJoined = this.players.get(player_id);
     if (alreadyJoined) return alreadyJoined;
     const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size());
     this.players.set(player_id, player);
-    if (this.players.size % 2 === 0) {
-      this.teams.A.addPlayer(player_id);
-    } else {
-      this.teams.B.addPlayer(player_id);
-    }
+    // if (this.players.size % 2 === 0) {
+    //   this.teams.A.addPlayer(player_id);
+    // } else {
+    //   this.teams.B.addPlayer(player_id);
+    // }
     player.spawn(team.id === '1' ? 'left' : 'right');
     return player;
   }
 
   joinToTeam(
     type: 'HUMAN' | 'AI',
-    player_id: string,
+    player_id: number,
     room_id: string,
     teamKey: 'A' | 'B',
   ): Player {
@@ -100,7 +107,7 @@ export class Room {
     return player;
   }
 
-  receiveInput(player_id: string, input: PlayerInput) {
+  receiveInput(player_id: number, input: PlayerInput) {
     const player = this.players.get(player_id);
 
     if (!player) return;
@@ -113,7 +120,7 @@ export class Room {
   }
 
   applyInputs(
-    player_id: string,
+    player_id: number,
     player: Player,
     input: PlayerInput | undefined,
   ) {
@@ -134,7 +141,7 @@ export class Room {
       moveBallSystem(
         this.ball,
         // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-        this.players.get(this.ball.ownerId || '') || null,
+        this.players.get(this.ball.ownerId || -1) || null,
       );
       goalDecisionSystem.check(this);
     }

@@ -1,9 +1,9 @@
+import { PlayerInput } from '@ft_transcendence/shared';
 import { SPEED } from '../constants/game';
-import { PlayerInput } from '../interfaces/player';
 import { Ball } from '../objects/ball';
 
 export function applyPlayerBallInteractions(
-  player_id: string,
+  player_id: number,
   input: PlayerInput,
   ball: Ball,
 ) {

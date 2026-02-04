@@ -93,8 +93,8 @@ export class MatchmakingQueueService {
       }
 
       if (result.team1 && result.team2) {
-        const team1PlayerIds = result.team1.players.map((p) => p.username);
-        const team2PlayerIds = result.team2.players.map((p) => p.username);
+        const team1PlayerIds = result.team1.players.map((p) => p.id);
+        const team2PlayerIds = result.team2.players.map((p) => p.id);
         const roomAssignment = this.gameService.createRoomWithTeams(
           team1PlayerIds,
           team2PlayerIds,
