@@ -1,7 +1,6 @@
 import { FootBall } from "@/features/game/utils/foot";
 
 export function main() {
-	const player_name = window.prompt("chose a nickname to join") || "guest";
 	const game = new FootBall(player_name);
 	game.init().then();
 

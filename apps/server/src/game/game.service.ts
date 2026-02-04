@@ -1,15 +1,14 @@
 import { Injectable } from '@nestjs/common';
+import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
 import { PlayerInput } from './interfaces/player';
+import { RoomAssignment } from './interfaces/room-assignment';
 
 @Injectable()
 export class GameService {
   protected rooms: Map<string, Room> = new Map();
 
-  constructor() {
-    this.rooms.set('1', new Room());
-    this.rooms.set('2', new Room());
-  }
+  constructor() {}
 
   create(room_id: string): Room {
     const room = new Room();
@@ -17,13 +16,39 @@ export class GameService {
     return room;
   }
 
+  createRoom(): RoomAssignment {
+    const roomId = randomUUID();
+    this.create(roomId);
+    return { roomId };
+  }
+
+  createRoomWithTeams(
+    redPlayerIds: string[],
+    bluePlayerIds: string[],
+  ): RoomAssignment {
+    const { roomId } = this.createRoom();
+    const room = this.rooms.get(roomId);
+    if (!room) {
+      throw Error(`Room ${roomId} not found`);
+    }
+
+    redPlayerIds.forEach((playerId) => {
+      room.joinToTeam('HUMAN', playerId, roomId, 'B');
+    });
+    bluePlayerIds.forEach((playerId) => {
+      room.joinToTeam('HUMAN', playerId, roomId, 'A');
+    });
+
+    return { roomId };
+  }
+
   joinRoom(player_id: string, room_id: string, type: 'HUMAN' | 'AI') {
     let room = this.rooms.get(room_id);
     if (!room) {
-      room = this.create(room_id);
-      // throw Error(`Room ${room_id} not found`);
+      // room = this.create(room_id);
+      throw Error(`Room ${room_id} not found`);
     }
-    return room.join('HUMAN', player_id, room_id);
+    return room.join(type, player_id, room_id);
   }
 
   handlePlayerInput(player_id: string, room_id: string, input: PlayerInput) {

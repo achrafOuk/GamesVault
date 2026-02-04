@@ -1,9 +1,15 @@
-import React, { type ReactNode, startTransition, useCallback, useState, ViewTransition } from "react";
+import React, {
+	type ReactNode,
+	startTransition,
+	useCallback,
+	useState,
+	ViewTransition,
+} from "react";
 import { createPortal } from "react-dom";
 import { useOutsideClick } from "@/hooks/use-click-outside";
 import { DialogProvider, useDialogContext } from "@/providers/dialog";
 
-type ClickableProps = {
+export type ClickableProps = {
 	onClick?: React.MouseEventHandler<HTMLElement>;
 };
 
@@ -56,11 +62,6 @@ Dialog.Trigger = ({ children }) => {
 
 Dialog.Body = ({ children }) => {
 	const { open, setOpen, canDismiss } = useDialogContext();
-	// const [loaded, setLoaded] = useState<boolean>(false);
-
-	// useLayoutEffect(() => {
-	// 	setLoaded(true);
-	// }, []);
 
 	const closeDialog = useCallback(() => {
 		if (!canDismiss) return;
@@ -70,8 +71,6 @@ Dialog.Body = ({ children }) => {
 	}, [setOpen, canDismiss]);
 
 	const bodyRef = useOutsideClick(closeDialog);
-
-	// if (!loaded) return null;
 
 	return createPortal(
 		<ViewTransition>

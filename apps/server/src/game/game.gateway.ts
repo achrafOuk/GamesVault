@@ -14,6 +14,7 @@ import { GameService } from './game.service';
 import { Public } from '../auth/decorators/public.decorator';
 
 @WebSocketGateway({
+  namespace: 'game',
   cors: {
     origin: '*',
     methods: ['GET', 'POST'],

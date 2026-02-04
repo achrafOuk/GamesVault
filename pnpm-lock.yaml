@@ -184,6 +184,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@ft_transcendence/shared':
+        specifier: workspace:^1.0.0
+        version: link:../../packages/shared
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.2.2(react-hook-form@7.69.0(react@19.2.0))
@@ -277,6 +280,8 @@ importers:
         version: 5.9.3
 
   packages/config: {}
+
+  packages/shared: {}
 
 packages:
 

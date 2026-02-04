@@ -1,10 +1,11 @@
 "use client";
 
-import {zodResolver} from "@hookform/resolvers/zod";
-import {Controller, useForm} from "react-hook-form";
-import {z} from "zod";
-import {Button} from "@/components/atoms/button";
-import {Input} from "@/components/atoms/input";
+import { type a, JOE_SUCKS } from "@ft_transcendence/shared";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Controller, useForm } from "react-hook-form";
+import { z } from "zod";
+import { Button } from "@/components/atoms/button";
+import { Input } from "@/components/atoms/input";
 import GlobalLayout from "@/components/layouts/global-layout";
 
 const mySchema = z.object({
@@ -27,8 +28,14 @@ export default function Home() {
 		},
 	});
 
+	const dd: a = {
+		a: "",
+		b: 0,
+	};
+
 	return (
 		<GlobalLayout>
+			{JOE_SUCKS}
 			<div className={"h-full w-full bg-red-300 p-10"} />
 			<form
 				onSubmit={handleSubmit((data) => {

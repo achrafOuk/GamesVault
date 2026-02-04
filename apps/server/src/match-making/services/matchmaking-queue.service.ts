@@ -3,17 +3,19 @@ import { TeamDto } from '../dto/team.dto';
 import { TeamService } from './team.service';
 import { GameTypeStrategyFactory } from '../strategies/game-type-strategy.factory';
 import {
-    areObjectsEqual,
-    countAcceptedPlayers,
-    isAllPlayersAccepted,
+  areObjectsEqual,
+  countAcceptedPlayers,
+  isAllPlayersAccepted,
 } from '../match-making.utils';
 import { UserDto } from 'src/users/dto/user.dto';
+import { GameService } from 'src/game/game.service';
 
 @Injectable()
 export class MatchmakingQueueService {
   constructor(
     private readonly teamService: TeamService,
     private readonly strategyFactory: GameTypeStrategyFactory,
+    private readonly gameService: GameService,
   ) {}
 
   /**
@@ -74,7 +76,9 @@ export class MatchmakingQueueService {
       if (sameConfigTeams.length === 0) return null;
 
       const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
-      const result: { team1: TeamDto; team2?: TeamDto } = { team1: team };
+      const result: { team1: TeamDto; team2?: TeamDto; roomId?: string } = {
+        team1: team,
+      };
 
       // Collect players for the first team
       this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
@@ -87,11 +91,21 @@ export class MatchmakingQueueService {
         this.removeFromWaitingQueue(team2.id);
         result.team2 = team2;
       }
+
+      if (result.team1 && result.team2) {
+        const team1PlayerIds = result.team1.players.map((p) => p.username);
+        const team2PlayerIds = result.team2.players.map((p) => p.username);
+        const roomAssignment = this.gameService.createRoomWithTeams(
+          team1PlayerIds,
+          team2PlayerIds,
+        );
+        result.roomId = roomAssignment.roomId;
+      }
       return result;
     }
     catch(e: unknown)
     {
-      return e;
+      return null;
     }
   }
 

@@ -3,11 +3,11 @@ import { Pixelify_Sans } from "next/font/google";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { InvitedDialog } from "@/features/game/components/molecules/invited-dialog";
+import { ResumeDialog } from "@/features/game/components/molecules/resume-dialog";
 import { GameDescription } from "@/features/game/components/organisms/game-description";
 import { GameHeroSection } from "@/features/game/components/organisms/game-hero";
 import { useMatchmaking } from "@/features/game/hooks/use-matchmaking";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
-import { ResumeDialog } from "@/features/game/components/molecules/resume-dialog";
 
 const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -36,13 +36,8 @@ export default function Game() {
 		);
 	return (
 		<GlobalLayout>
-			{/* <div className={"flex gap-2"}>
-				<AddFriendDialog />
-				<FriendRequestsDialog />
-			</div> */}
 			<InvitedDialog />
 			<ResumeDialog />
-			{/* <ViewTransition> */}
 			<div
 				className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
 			>
@@ -52,7 +47,6 @@ export default function Game() {
 				<GameHeroSection />
 				<GameDescription />
 			</div>
-			{/* </ViewTransition> */}
 		</GlobalLayout>
 	);
 }

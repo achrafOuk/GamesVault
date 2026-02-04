@@ -80,6 +80,10 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		queryClient.setQueryData(teamQueryOptions.queryKey, team);
 	});
 
+	useSocketEvent("matchmaking", "matchmaking:match-found", () => {
+		
+	});
+
 	useEffect(() => {
 		if (teamId || inviteData) return;
 		createTeam();

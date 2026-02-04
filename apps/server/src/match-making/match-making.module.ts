@@ -10,11 +10,13 @@ import { MatchmakingQueueService } from './services/matchmaking-queue.service';
 import { FootballStrategy } from './strategies/football.strategy';
 import { ExplosionKittensStrategy } from './strategies/explosion-kittens.strategy';
 import { GameTypeStrategyFactory } from './strategies/game-type-strategy.factory';
+import { GameModule } from 'src/game/game.module';
 
 @Module({
   imports: [
     forwardRef(() => AuthModule), // makes AuthService available
     forwardRef(() => UsersModule),
+    forwardRef(() => GameModule),
   ],
   controllers: [MatchMakingController],
   providers: [

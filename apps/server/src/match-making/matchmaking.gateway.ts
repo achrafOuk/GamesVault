@@ -150,7 +150,18 @@ export class MatchmakingGateway
         client.disconnect();
         return;
       }
-      await this.matchmakingQueueService.matchMaking(user.id);
+      const res = await this.matchmakingQueueService.matchMaking(user.id);
+      if (res && res.team1 && res.team2)
+      {
+        this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
+          opponentTeam: res.team2,
+          roomId: res.roomId,
+        });
+        this.server.to(`team-${res.team2.id}`).emit('matchmaking:match-found', {
+          opponentTeam: res.team1,
+          roomId: res.roomId,
+        });
+      }
       
       this.handleTeamChange(team);
     }

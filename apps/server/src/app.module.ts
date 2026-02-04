@@ -7,8 +7,7 @@ import { AuthModule } from './auth/auth.module';
 import { FriendsModule } from './friends/friends.module';
 import { BlocklistModule } from './blocklist/blocklist.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
-import { GameGateway } from './game/game.gateway';
-import { GameService } from './game/game.service';
+import { GameModule } from './game/game.module';
 import { MatchMakingModule } from './match-making/match-making.module';
 
 @Module({
@@ -18,6 +17,7 @@ import { MatchMakingModule } from './match-making/match-making.module';
     FriendsModule,
     BlocklistModule,
     MatchMakingModule,
+    GameModule,
     TypeOrmModule.forRoot(databaseConfig),
   ],
   providers: [
@@ -25,8 +25,6 @@ import { MatchMakingModule } from './match-making/match-making.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
-    GameGateway,
-    GameService,
   ],
 })
 export class AppModule {}

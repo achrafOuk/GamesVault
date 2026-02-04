@@ -82,6 +82,24 @@ export class Room {
     return player;
   }
 
+  joinToTeam(
+    type: 'HUMAN' | 'AI',
+    player_id: string,
+    room_id: string,
+    teamKey: 'A' | 'B',
+  ): Player {
+    const alreadyJoined = this.players.get(player_id);
+    if (alreadyJoined) return alreadyJoined;
+
+    const team = teamKey === 'A' ? this.teams.A : this.teams.B;
+    const player = new Player(room_id, team.id, type, team.size());
+    this.players.set(player_id, player);
+
+    team.addPlayer(player_id);
+    player.spawn(team.id === '1' ? 'left' : 'right');
+    return player;
+  }
+
   receiveInput(player_id: string, input: PlayerInput) {
     const player = this.players.get(player_id);
 

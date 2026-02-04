@@ -1,39 +1,24 @@
-// TODO: if players is 4 cannot decrease size less than 4
-
-import { useQuery } from "@tanstack/react-query";
-import {
-	Check,
-	Crown,
-	Loader2,
-	LogOut,
-	Minus,
-	SlidersHorizontal,
-	Timer,
-	Users2,
-	X,
-} from "lucide-react";
-import Image from "next/image";
+import { LogOut, SlidersHorizontal } from "lucide-react";
 import type React from "react";
 import { Button } from "@/components/atoms/button";
 import Loader from "@/components/loader";
+import { ImportantActionButton } from "@/components/molecules/important-action";
 import { tomorrowSans } from "@/components/organism/header";
-import { GameInvitePopover } from "@/features/game/components/molecules/invite-popover";
-import { Stepper } from "@/features/game/components/molecules/number-selector";
-import {
-	type GameType,
-	PROFILE_IMG_PLACEHOLDER,
-} from "@/features/game/constants";
+import { GameTimeControl } from "@/features/game/components/molecules/game-time-control";
+import { LeaderMatchmakingButton } from "@/features/game/components/molecules/leader-matchmaking-button";
+import { PlayerReadyButton } from "@/features/game/components/molecules/player-ready-button";
+import { TeamPlayersDisplay } from "@/features/game/components/molecules/team-players-display";
+import { TeamSizeControl } from "@/features/game/components/molecules/team-size-control";
+import { useCurrentPlayer } from "@/features/game/hooks/use-current-player";
 import { useGameOptions } from "@/features/game/hooks/use-game-options";
+import { useTeamValidation } from "@/features/game/hooks/use-team-validation";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
-import { cn } from "@/lib/utils";
-import { $api } from "@/utils/api";
 import { useMatchmaking } from "../../hooks/use-matchmaking";
 
-interface GameOptionsProps {
-	game?: GameType;
-}
-
-export const GameOptionsSection: React.FC<GameOptionsProps> = () => {
+/**
+ * Game options panel displaying team configuration and player actions
+ */
+export const GameOptionsSection: React.FC = () => {
 	const { teamId, game } = useMatchmakeStore();
 	const {
 		leaveTeam,
@@ -42,176 +27,100 @@ export const GameOptionsSection: React.FC<GameOptionsProps> = () => {
 		startMatchmaking,
 		cancelMatchmaking,
 	} = useMatchmaking();
-	const userQuery = useQuery($api.queryOptions("get", "/auth/me"));
-	const { size, time, setTime, setSize, teamQuery } = useGameOptions(
+
+	const {setTime, setSize, teamQuery } = useGameOptions(
 		game,
 		teamId,
 	);
 
-	if (teamQuery.isLoading || teamQuery.isFetching || userQuery.isLoading) {
+	const { player: currentPlayer, isLeader } = useCurrentPlayer();
+	const { team, readyCount } = useTeamValidation();
+
+	if (teamQuery.isLoading || teamQuery.isFetching) {
 		return <Loader />;
 	}
+
 	if (teamQuery.isError) {
-		return <> error...</>;
-	}
-	if (!teamQuery.data || !userQuery.data) {
-		return <> no data...</>;
+		return <div className="text-red-500 text-sm">Failed to load team data</div>;
 	}
 
-	const myUser = userQuery.data;
-	const myPlayer = teamQuery.data.players.find(
-		(player) => player.id === myUser.id,
-	);
+	if (!teamQuery.data || !team) {
+		return <div className="text-gray-500 text-sm">No team data available</div>;
+	}
+
+	const isSearching = team.searchingForMatch;
+	const isReady = currentPlayer?.status === "ready";
 
 	return (
-		<div className={"flex flex-col gap-5"}>
+		<div className="flex flex-col gap-5">
 			<div className="flex items-center gap-2">
 				<SlidersHorizontal />
 				<h2 className={`${tomorrowSans.className} uppercase`}>Game Options</h2>
 			</div>
-			<div className={"flex flex-col gap-3"}>
-				<div className={"flex flex-col gap-2 pb-2"}>
-					<div className={"flex justify-between"}>
-						<p className={"text-sm"}>Team Players</p>
-						<p
-							className={"text-sm"}
-						>{`${teamQuery.data?.players.length}/${teamQuery.data?.config.size}`}</p>
-					</div>
-					<div className={"flex max-w-sm flex-wrap gap-2"}>
-						{teamQuery.data?.players.map((player) => (
-							<div className={"flex flex-col gap-1"} key={player.id}>
-								<Image
-									src={
-										!player.imgUrl || player.imgUrl === ""
-											? PROFILE_IMG_PLACEHOLDER
-											: player.imgUrl
-									}
-									alt={player.username}
-									width={56}
-									height={56}
-									className="rounded-full border-2 border-amber-400 object-cover"
-								/>
-								<div className="flex items-center justify-center gap-1">
-									{player.isLeader && (
-										<Crown
-											size={12}
-											className="fill-amber-400 text-transparent"
-										/>
-									)}
-									{!player.isLeader && player.status === "ready" && (
-										<Check size={12} className="text-green-400" />
-									)}
-									{!player.isLeader && player.status !== "ready" && (
-										<Minus size={12} />
-									)}
-									<p
-										className={"text-green-400 text-xs"}
-									>{`${player.username}`}</p>
-								</div>
-							</div>
-						))}
 
-						{Array(
-							Math.max(
-								0,
-								teamQuery.data?.config.size -
-									(teamQuery.data?.players.length ?? 0),
-							),
-						)
-							.fill("default")
-							.map((_value, index) => (
-								// biome-ignore lint/suspicious/noArrayIndexKey: <mock reason>
-								<GameInvitePopover key={index} />
-							))}
-					</div>
-				</div>
-				{game === "foot" && (
-					<div className={"flex justify-between text-sm"}>
-						<div className={"flex items-center gap-1 font-sans"}>
-							<Timer />
-							<p>Time</p>
-						</div>
-						<Stepper value={time} onChange={setTime} min={1} max={5}>
-							<p>{`${teamQuery.data?.config.game_type === "football" ? teamQuery.data?.config.time : ""}min`}</p>
-						</Stepper>
-					</div>
+			<div className="flex flex-col gap-3">
+				<TeamPlayersDisplay
+					players={team.players}
+					teamSize={team.config.size}
+				/>
+
+				{teamQuery.data.config.game_type === "football" && (
+					<GameTimeControl
+						value={teamQuery.data.config.time}
+						onChange={setTime}
+					/>
 				)}
-				<div className={"flex justify-between text-sm"}>
-					<div className={"flex items-center gap-1 font-sans"}>
-						<Users2 size={1} />
-						<p>Team size</p>
-					</div>
-					<Stepper value={size} onChange={setSize} min={2} max={5}>
-						<p>{`${teamQuery.data?.config.size}`}</p>
-					</Stepper>
-				</div>
+
+				<TeamSizeControl
+					value={teamQuery.data.config.size}
+					onChange={setSize}
+				/>
 			</div>
-			{!myPlayer?.isLeader && (
-				<div className="flex flex-col gap-2">
-					<Button
-						onClick={() => {
-							if (myPlayer?.status === "ready") {
+
+			<div className="flex flex-col gap-2">
+				{!isLeader && (
+					<PlayerReadyButton
+						isReady={isReady}
+						isSearching={isSearching}
+						disabled={isSearching}
+						onToggle={() => {
+							if (isReady) {
 								unreadyForMatch();
 							} else {
 								readyForMatch();
 							}
 						}}
-						className={cn(
-							"justify-center rounded-none uppercase",
-							(myPlayer?.status === "ready" ||
-								teamQuery.data.searchingForMatch) &&
-								"opacity-70",
-						)}
-						disabled={teamQuery.data.searchingForMatch}
-					>
-						{teamQuery.data.searchingForMatch && (
-							<Loader2 className="animate-spin" />
-						)}
-						{!teamQuery.data.searchingForMatch &&
-						myPlayer?.status === "ready" ? (
-							<X />
-						) : (
-							<Check />
-						)}
-						{teamQuery.data.searchingForMatch ? "Searching..." : ""}
-						{!teamQuery.data.searchingForMatch && myPlayer?.status === "ready"
-							? "Unready"
-							: "Ready"}
-					</Button>
-					<Button
-						variant={"secondary"}
-						className={"justify-center rounded-none uppercase"}
-						onClick={leaveTeam}
-					>
-						<LogOut />
-						Leave
-					</Button>
-				</div>
-			)}
-			{myPlayer?.isLeader && (
-				<div className="flex flex-col gap-2">
-					<Button
-						onClick={() => {
-							if (teamQuery.data.searchingForMatch) cancelMatchmaking();
-							else startMatchmaking();
+					/>
+				)}
+
+				{isLeader && (
+					<LeaderMatchmakingButton
+						isSearching={isSearching}
+						readyCount={readyCount}
+						requiredCount={team.config.size}
+						onToggle={() => {
+							if (isSearching) {
+								cancelMatchmaking();
+							} else {
+								startMatchmaking();
+							}
 						}}
-						className={cn(
-							"justify-center rounded-none uppercase",
-							teamQuery.data.searchingForMatch && "opacity-70",
-						)}
-					>
-						{teamQuery.data.searchingForMatch ? "Cancel" : "Start"}
-					</Button>
+					/>
+				)}
+
+				<ImportantActionButton
+					onClick={leaveTeam}
+					title="Do you want to leave the team ?"
+				>
 					<Button
-						onClick={leaveTeam}
-						variant={"secondary"}
-						className={"justify-center rounded-none uppercase"}
+						variant="secondary"
+						className="justify-center rounded-none uppercase"
 					>
 						<LogOut />
 						Leave
 					</Button>
-				</div>
-			)}
+				</ImportantActionButton>
+			</div>
 		</div>
 	);
 };
