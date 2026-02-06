@@ -59,15 +59,30 @@ export const formatMatchTime = (seconds: number): string => {
   
 // }
 
+export type MatchWinner = 'red' | 'blue' | 'draw';
+
+export interface MatchResult {
+  players_stats: Record<string, PlayerStats>;
+  mvp: string | null;
+  winner: MatchWinner;
+  time: number;
+  result: {
+    red: number;
+    blue: number;
+  };
+}
+
 export interface Snapshot {
   players: PlayerData[];
   ball: BallData;
   time: number;
   goal: number;
+  status: 'waiting' | 'paused' | 'playing' | 'ended';
   result: {
     red: number;
     blue: number;
   };
+  matchResult?: MatchResult;
 }
 
 export interface RoomAssignment {

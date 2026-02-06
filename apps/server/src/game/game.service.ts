@@ -109,10 +109,12 @@ export class GameService {
       ball: room.ball,
       goal: room.goalCelebrity,
       time: room.getTime(),
+      status: room.status,
       result: {
         red: room.teams.B.getGoals(),
         blue: room.teams.A.getGoals(),
       },
+      matchResult: room.status === 'ended' ? room.getMatchResult() : undefined,
     };
   }
 }

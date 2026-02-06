@@ -15,6 +15,10 @@ export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
     dist < player.radius + ball.radius &&
     ball.friction < (SPEED * 3 * 95) / 100
   ) {
+    if (ball.ownerId !== playerId) {
+      ball.lastAssistId = ball.lastOwnerId;
+      ball.lastOwnerId = playerId;
+    }
     ball.ownerId = playerId;
     if (ball.status === 'kicked')
       player.angle = Math.PI + ball.angle + (ball.d.x < 0 ? Math.PI : 0) + (ball.d.y < 0 ? 3 * Math.PI / 2 : 0);

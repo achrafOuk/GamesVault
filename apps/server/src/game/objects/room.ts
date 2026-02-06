@@ -13,7 +13,7 @@ import {
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
-import { PlayerInput } from '@ft_transcendence/shared';
+import { MatchResult, MatchWinner, PlayerInput, PlayerStats } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
 export class Room {
@@ -27,6 +27,7 @@ export class Room {
   private matchDurationMinutes: number;
   private matchClockScale: number;
   private matchTotalSeconds: number;
+  private playerStats: Map<number, PlayerStats>;
   interval: NodeJS.Timeout;
   goalCelebrity: number;
   status: 'waiting' | 'paused' | 'playing' | 'ended';
@@ -42,6 +43,7 @@ export class Room {
       B: new Team('2', 'team b'),
     };
     this.players = new Map();
+    this.playerStats = new Map();
     this.ball = new Ball();
     this.goalCelebrity = 0;
     this.interval = setInterval(() => {}, 1000);
@@ -50,7 +52,6 @@ export class Room {
   }
 
   getTime(): number {
-    this.goalCelebrity -= (this.tick % TICK_RATE ? 0 : 1) * Number(this.goalCelebrity > 0);
     const elapsedSeconds = Math.floor(this.tick / TICK_RATE);
     const scaledSeconds = Math.floor(elapsedSeconds * this.matchClockScale);
     return Math.min(scaledSeconds, this.matchTotalSeconds);
@@ -61,6 +62,7 @@ export class Room {
     this.players.forEach((player) => {
       allOnline = allOnline && player.online;
     });
+    this.status = 'playing';
     this.interval = setInterval(() => {
       this.update();
     }, 1000 / TICK_RATE);
@@ -82,12 +84,14 @@ export class Room {
   goalOnRight() {
     this.goalCelebrity = 5;
     this.teams.A.IncrementGoal();
+    this.recordGoal('A');
     this.resetFieldPositions();
   }
 
   goalOnLeft() {
     this.goalCelebrity = 5;
     this.teams.B.IncrementGoal();
+    this.recordGoal('B');
     this.resetFieldPositions();
   }
 
@@ -97,6 +101,7 @@ export class Room {
     const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size());
     this.players.set(player_id, player);
+    this.playerStats.set(player_id, { goals: 0, assists: 0 });
     player.spawn(team.id === '1' ? 'left' : 'right');
     return player;
   }
@@ -113,6 +118,7 @@ export class Room {
     const team = teamKey === 'A' ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size());
     this.players.set(player_id, player);
+    this.playerStats.set(player_id, { goals: 0, assists: 0 });
 
     team.addPlayer(player_id);
     player.spawn(team.id === '1' ? 'left' : 'right');
@@ -141,8 +147,60 @@ export class Room {
     applyPlayerBallInteractions(player_id, input, this.ball);
   }
 
+  private recordGoal(scoringTeamKey: 'A' | 'B') {
+    const scorerId = this.ball.lastOwnerId ?? this.ball.ownerId;
+    if (!scorerId) return;
+    const scorer = this.players.get(scorerId);
+    if (!scorer || scorer.teamId !== this.teams[scoringTeamKey].id) return;
+
+    const scorerStats = this.playerStats.get(scorerId);
+    if (scorerStats) scorerStats.goals += 1;
+
+    const assistId = this.ball.lastAssistId;
+    if (!assistId || assistId === scorerId) return;
+    const assistPlayer = this.players.get(assistId);
+    if (!assistPlayer || assistPlayer.teamId !== scorer.teamId) return;
+    const assistStats = this.playerStats.get(assistId);
+    if (assistStats) assistStats.assists += 1;
+  }
+
+  getMatchResult(): MatchResult {
+    const players_stats: Record<string, PlayerStats> = {};
+    for (const [playerId, stats] of this.playerStats) {
+      players_stats[String(playerId)] = { ...stats };
+    }
+
+    const red = this.teams.B.getGoals();
+    const blue = this.teams.A.getGoals();
+    let winner: MatchWinner = 'draw';
+    if (red > blue) winner = 'red';
+    if (blue > red) winner = 'blue';
+
+    let mvp: string | null = null;
+    let bestScore = -1;
+    for (const [playerId, stats] of this.playerStats) {
+      const score = stats.goals * 2 + stats.assists;
+      if (score > bestScore) {
+        bestScore = score;
+        mvp = String(playerId);
+      }
+    }
+
+    return {
+      players_stats,
+      mvp,
+      winner,
+      time: this.getTime(),
+      result: { red, blue },
+    };
+  }
+
   private update() {
+    if (this.status === 'ended') return;
     this.tick++;
+    if (this.tick % TICK_RATE === 0 && this.goalCelebrity > 0) {
+      this.goalCelebrity -= 1;
+    }
     for (const [id, player] of this.players) {
       const input = player.inputBuffer.shift();
       this.applyInputs(id, player, input);
@@ -156,6 +214,11 @@ export class Room {
         this.players.get(this.ball.ownerId || -1) || null,
       );
       goalDecisionSystem.check(this);
+    }
+
+    if (this.getTime() >= this.matchTotalSeconds) {
+      this.status = 'ended';
+      this.stop();
     }
   }
 }

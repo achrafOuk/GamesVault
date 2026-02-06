@@ -9,7 +9,9 @@ export function ballReset(ball: Ball) {
     (ball.status = 'started'),
     (ball.angle = 0),
     (ball.lastOwnerId = null),
-    (ball.ownerId = null));
+    (ball.lastAssistId = null),
+    (ball.ownerId = null)),
+    (ball.lastOwnerId = null)
 }
 
 export class Ball {
@@ -22,6 +24,7 @@ export class Ball {
   angle: number;
   ownerId: number | null;
   lastOwnerId: number | null;
+  lastAssistId: number | null;
   reset() {
     ballReset(this);
   }

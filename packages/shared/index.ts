@@ -10,6 +10,9 @@ export type {
   PlayerInput,
   PlayerData,
   BallData,
+  PlayerStats,
+  MatchResult,
+  MatchWinner,
   Snapshot,
   RoomAssignment,
 } from './src/game/football';
