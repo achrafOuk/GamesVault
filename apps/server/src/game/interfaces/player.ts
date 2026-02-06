@@ -15,6 +15,7 @@ export class Player {
   controller: 'HUMAN' | 'AI';
   inputBuffer: PlayerInput[];
   squad_num: number;
+  online: boolean;
   constructor(room_id: string, team_id: string, controller: 'HUMAN' | 'AI', squad_num: number) {
     this.roomId = room_id;
     this.teamId = team_id;
@@ -27,6 +28,7 @@ export class Player {
       x: 0,
       y: 0
     }
+    this.online = false;
   }
   spawn(team: 'right' | 'left') {
     this.position.y = SPACE_BETWEEN + (this.squad_num) * PLAYER_SIZE;

@@ -23,6 +23,9 @@ class SocketManager {
 		const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/${namespace}`, {
 			transports: ["websocket"],
 			withCredentials: true,
+			reconnection: true,
+			reconnectionAttempts: 3,
+			reconnectionDelay: 1000,
 		});
 
 		socket.on("connect", () => {
@@ -91,7 +94,7 @@ class SocketManager {
 		callback: (data: T) => void,
 	) {
 		const socket = this.getSocket(namespace);
-		if (!socket) {
+		if (!socket || !socket.connected) {
 			console.warn(
 				`[Socket] Cannot add listener: namespace ${namespace} not connected`,
 			);
@@ -109,22 +112,29 @@ class SocketManager {
 		callback: (data: T) => void,
 	) {
 		const socket = this.getSocket(namespace);
-		if (!socket) return;
+		if (!socket || !socket.connected) return;
 		socket.off(event, callback);
 	}
 
 	/**
 	 * Emit event to a namespace
 	 */
-	public emit(namespace: string, event: string, data?: any) {
+	public emit<T = any>(
+		namespace: string,
+		event: string,
+		data?: any,
+		reply?: (response: T) => void,
+	) {
 		const socket = this.getSocket(namespace);
-		if (!socket) {
+		if (!socket || !socket.connected) {
 			console.warn(
 				`[Socket] Cannot emit: namespace ${namespace} not connected`,
 			);
 			return;
 		}
-		socket.emit(event, data);
+		socket.emit(event, data, (response: T) => {
+			reply && reply(response);
+		});
 	}
 
 	public joinRoom(namespace: string, room: string) {

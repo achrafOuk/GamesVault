@@ -1,4 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import type { GameType } from "@/features/game/constants";
 import { $api } from "@/utils/api";
@@ -8,11 +9,10 @@ import {
 } from "../../../hooks/use-socket-event";
 import { useMatchmakeStore } from "../stores/use-matchmake";
 import type { GameOptions, Team } from "../types";
-import { useRouter } from "next/navigation";
 
 export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const [time, setTime] = useState<number>(1);
-	const [size, setSize] = useState<number>(2);
+	const [size, setSize] = useState<number>(1);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
 	const router = useRouter();
 

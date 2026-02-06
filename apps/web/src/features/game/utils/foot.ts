@@ -51,12 +51,13 @@ export class FootBall extends Game {
 			kick: this.keys[" "],
 			pass: false,
 		};
-		this.socket.emit("input", {
+		socketManager.emit("game", "input", {
 			room_id: this.room_id,
 			input: input,
 		});
 
-		this.socket.emit(
+		socketManager.emit(
+			"game",
 			"get-snapshot",
 			{
 				room_id: this.room_id,

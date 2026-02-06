@@ -20,7 +20,7 @@ interface UserSession {
   status: 'online' | 'offline' | 'in_game';
   lastActive: Date | null;
   teamId: number | null;
-  roomId: number | null;
+  roomId: string | null;
 }
 
 @Injectable()
@@ -60,7 +60,7 @@ export class UsersSessionService {
       }
       await this.userService.setUserOnline(userid);
     } catch (err) {
-      console.error('websocket connection error:', err.message);
+      console.error('websocket connection error:', err);
       client.disconnect();
     }
   }
@@ -93,6 +93,13 @@ export class UsersSessionService {
     if (!user_session) return;
     user_session.teamId = teamId;
     user_session.status = 'in_game';
+    this.usersSockets.set(+userId, user_session);
+  }
+
+  setUserRoom(userId: UserDto['id'], roomId: string | null) {
+    const user_session = this.usersSockets.get(+userId);
+    if (!user_session) return;
+    user_session.roomId = roomId;
     this.usersSockets.set(+userId, user_session);
   }
 

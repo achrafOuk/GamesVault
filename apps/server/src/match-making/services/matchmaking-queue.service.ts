@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { TeamDto } from '../dto/team.dto';
+import { FootballConfigDto } from '../dto/FootballConfig.dto';
 import { TeamService } from './team.service';
 import { GameTypeStrategyFactory } from '../strategies/game-type-strategy.factory';
 import {
-  areObjectsEqual,
-  countAcceptedPlayers,
-  isAllPlayersAccepted,
+    areObjectsEqual,
+    countAcceptedPlayers,
+    isAllPlayersAccepted,
 } from '../match-making.utils';
 import { UserDto } from 'src/users/dto/user.dto';
 import { GameService } from 'src/game/game.service';
@@ -95,9 +96,14 @@ export class MatchmakingQueueService {
       if (result.team1 && result.team2) {
         const team1PlayerIds = result.team1.players.map((p) => p.id);
         const team2PlayerIds = result.team2.players.map((p) => p.id);
+        const matchDurationMinutes =
+          result.team1.config.game_type === 'football'
+            ? (result.team1.config as FootballConfigDto).time
+            : 1;
         const roomAssignment = this.gameService.createRoomWithTeams(
           team1PlayerIds,
           team2PlayerIds,
+          matchDurationMinutes,
         );
         result.roomId = roomAssignment.roomId;
       }

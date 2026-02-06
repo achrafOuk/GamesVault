@@ -1,5 +1,5 @@
-import { number } from "zod";
 import type { Snapshot } from "@/features/game/interfaces/snapshot";
+import { formatMatchTime } from "@ft_transcendence/shared";
 import type { AssetsManager } from "@/features/game/render/assets-manger";
 import type { Draw } from "@/features/game/render/drawer";
 import { TextBuilder } from "@/features/game/render/text-builder";
@@ -96,7 +96,7 @@ export class FootballRenderer {
 			x: 0.05,
 		};
 
-		const timeText = new TextBuilder(`${snapshot.time}`);
+		const timeText = new TextBuilder(formatMatchTime(snapshot.time));
 		timeText.setColor("white").setFamily("Tomorrow");
 		box.x += drawTextWithRectangle(this.drawer, timeText, "black", box);
 

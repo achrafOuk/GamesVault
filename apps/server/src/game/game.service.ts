@@ -3,31 +3,35 @@ import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
 import { RoomAssignment } from './interfaces/room-assignment';
 import { PlayerInput } from '@ft_transcendence/shared';
+import { UsersSessionService } from 'src/users/users-session.service';
 
 @Injectable()
 export class GameService {
   protected rooms: Map<string, Room> = new Map();
   protected userRoomMap: Map<number, string> = new Map();
 
-  constructor() {}
+  constructor(
+    private readonly userSessionService: UsersSessionService,
+  ) {}
 
-  create(room_id: string): Room {
-    const room = new Room();
+  create(room_id: string, matchDurationMinutes = 1): Room {
+    const room = new Room(matchDurationMinutes);
     this.rooms.set(room_id, room);
     return room;
   }
 
-  createRoom(): RoomAssignment {
+  createRoom(matchDurationMinutes = 1): RoomAssignment {
     const roomId = randomUUID();
-    this.create(roomId);
+    this.create(roomId, matchDurationMinutes);
     return { roomId };
   }
 
   createRoomWithTeams(
     redPlayerIds: number[],
     bluePlayerIds: number[],
+    matchDurationMinutes = 1,
   ): RoomAssignment {
-    const { roomId } = this.createRoom();
+    const { roomId } = this.createRoom(matchDurationMinutes);
     const room = this.rooms.get(roomId);
     if (!room) {
       throw Error(`Room ${roomId} not found`);
@@ -36,10 +40,12 @@ export class GameService {
     redPlayerIds.forEach((playerId) => {
       room.joinToTeam('HUMAN', playerId, roomId, 'B');
       this.userRoomMap.set(playerId, roomId);
+      this.userSessionService.setUserRoom(playerId, roomId);
     });
     bluePlayerIds.forEach((playerId) => {
       room.joinToTeam('HUMAN', playerId, roomId, 'A');
       this.userRoomMap.set(playerId, roomId);
+      this.userSessionService.setUserRoom(playerId, roomId);
     });
 
     return { roomId };
@@ -48,11 +54,20 @@ export class GameService {
   joinRoom(player_id: number, room_id: string, type: 'HUMAN' | 'AI') {
     let room = this.rooms.get(room_id);
     if (!room) {
-      // room = this.create(room_id);
       throw Error(`Room ${room_id} not found`);
     }
     this.userRoomMap.set(player_id, room_id);
     return room.join(type, player_id, room_id);
+  }
+
+  setUserStatus(player_id: number, online: boolean) {
+    const room_id = this.userRoomMap.get(player_id);
+    if (!room_id) return;
+    const room = this.rooms.get(room_id);
+    if (!room) return;
+    const player = room.players.get(player_id);
+    if (!player) return;
+    player.online = online;
   }
 
   getUserRoomId(userId: number): string | undefined {
@@ -88,7 +103,7 @@ export class GameService {
       throw Error(`Room ${room_id} not found`);
     }
     return {
-      players: [...room.players].map(([_k, p]) => ({
+      players: [...room.players].filter(([_id, p]) => p.online).map(([_id, p]) => ({
         ...p,
       })),
       ball: room.ball,

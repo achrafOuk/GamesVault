@@ -24,26 +24,43 @@ export class Room {
   ball: Ball;
   players: Map<number, Player>;
   private tick: number;
+  private matchDurationMinutes: number;
+  private matchClockScale: number;
+  private matchTotalSeconds: number;
   interval: NodeJS.Timeout;
   goalCelebrity: number;
+  status: 'waiting' | 'paused' | 'playing' | 'ended';
 
-  constructor() {
+  constructor(matchDurationMinutes = 1) {
     this.tick = 0;
+    this.matchDurationMinutes = Math.max(1, matchDurationMinutes);
+    this.matchTotalSeconds = 90 * 60;
+    this.matchClockScale =
+      this.matchTotalSeconds / (this.matchDurationMinutes * 60);
     this.teams = {
       A: new Team('1', 'team a'),
       B: new Team('2', 'team b'),
     };
     this.players = new Map();
     this.ball = new Ball();
+    this.goalCelebrity = 0;
+    this.interval = setInterval(() => {}, 1000);
+    this.status = 'waiting';
     this.start();
   }
 
   getTime(): number {
     this.goalCelebrity -= (this.tick % TICK_RATE ? 0 : 1) * Number(this.goalCelebrity > 0);
-    return Math.round(this.tick / TICK_RATE);
+    const elapsedSeconds = Math.floor(this.tick / TICK_RATE);
+    const scaledSeconds = Math.floor(elapsedSeconds * this.matchClockScale);
+    return Math.min(scaledSeconds, this.matchTotalSeconds);
   }
 
   start() {
+    let allOnline = true;
+    this.players.forEach((player) => {
+      allOnline = allOnline && player.online;
+    });
     this.interval = setInterval(() => {
       this.update();
     }, 1000 / TICK_RATE);
@@ -69,7 +86,7 @@ export class Room {
   }
 
   goalOnLeft() {
-    this.goalCelebrity = 3;
+    this.goalCelebrity = 5;
     this.teams.B.IncrementGoal();
     this.resetFieldPositions();
   }
@@ -80,11 +97,6 @@ export class Room {
     const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size());
     this.players.set(player_id, player);
-    // if (this.players.size % 2 === 0) {
-    //   this.teams.A.addPlayer(player_id);
-    // } else {
-    //   this.teams.B.addPlayer(player_id);
-    // }
     player.spawn(team.id === '1' ? 'left' : 'right');
     return player;
   }

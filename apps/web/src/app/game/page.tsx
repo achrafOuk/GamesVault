@@ -9,7 +9,7 @@ import { GameHeroSection } from "@/features/game/components/organisms/game-hero"
 import { useMatchmaking } from "@/features/game/hooks/use-matchmaking";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
 
-const pixelify = Pixelify_Sans({
+export const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
 	subsets: ["latin"],
 	variable: "--pixelify-sans",

@@ -13,3 +13,5 @@ export type {
   Snapshot,
   RoomAssignment,
 } from './src/game/football';
+
+export { formatMatchTime } from './src/game/football';

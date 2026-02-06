@@ -31,6 +31,11 @@ export interface PlayerData {
   squad_num?: number;
 }
 
+export interface PlayerStats {
+  goals: number;
+  assists: number;
+}
+
 export interface BallData {
   position: Coordinates;
   velocity: Coordinates;
@@ -38,6 +43,21 @@ export interface BallData {
   angle: number;
   ownerId: string | null;
 }
+
+export const formatMatchTime = (seconds: number): string => {
+  const clamped = Math.max(0, Math.floor(seconds));
+  const minutes = Math.floor(clamped / 60);
+  const remainingSeconds = clamped % 60;
+  return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
+};
+
+// export interface GameStats {
+//   redScore: number;
+//   blueScore: number;
+//   players_stats: Record<string, PlayerStats>;
+//   mvp: string | null;
+  
+// }
 
 export interface Snapshot {
   players: PlayerData[];

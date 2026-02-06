@@ -25,13 +25,14 @@ export class GameGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
   private readonly logger = new Logger('GameGateway');
+  @WebSocketServer()
+  server!: Server;
 
   constructor(
     private readonly gameService: GameService,
     private readonly authService: AuthService,
   ) {}
 
-  @WebSocketServer() io: Server;
 
   afterInit(server: any): any {}
 
@@ -50,7 +51,7 @@ export class GameGateway
     try {
       const user = await this.authService.verifyToken(token);
       client.data.user = user;
-      this.logger.log(`User ${user.id} connected to game gateway`);
+      this.gameService.setUserStatus(user.id, true);
     } catch (e: any) {
       this.logger.error('Token verification failed:', e.message);
       client.emit('game:error', { message: 'Unauthorized' });
@@ -63,16 +64,19 @@ export class GameGateway
       const userId = client.data.user.id;
       const roomId = this.gameService.getUserRoomId(userId);
       if (roomId) {
-        this.logger.log(`User ${userId} disconnected from room ${roomId}`);
-        // Notify other players
-        client.to(roomId).emit('game:player-disconnected', { userId });
+        this.gameService.setUserStatus(userId, false);
         setTimeout(() => {
-          this.gameService.endRoom(roomId);
+          // TODO: Add bot if player doesn't reconnect within 5 seconds
           this.logger.log(`Room ${roomId} ended after disconnect`);
         }, 5000);
       }
     }
   }
+
+  // handleGameOver(roomId: string) {
+  //   this.logger.log(`Game over in room ${roomId}`);
+  //   this.server.to(roomId).emit('game-over', );
+  // }
 
   @SubscribeMessage('join-room')
   handleJoinRoom(
@@ -107,8 +111,8 @@ export class GameGateway
     @MessageBody() body: { room_id: string },
     @ConnectedSocket() client: Socket,
   ): any {
-    if (!client.data.user) {
-      return { error: 'Unauthorized' };
+      if (!client.data.user) {
+        return;
     }
     return this.gameService.getSnapshot(body.room_id);
   }

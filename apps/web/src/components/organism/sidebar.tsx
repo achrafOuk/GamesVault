@@ -1,9 +1,14 @@
-import {ChevronLeft, ChevronRight} from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, {type ReactNode, startTransition, useState, ViewTransition,} from "react";
-import {cn} from "@/lib/utils";
-import {SidebarProvider, useSidebarContext} from "@/providers/sidebar";
+import React, {
+	type ReactNode,
+	startTransition,
+	useState,
+	ViewTransition,
+} from "react";
+import { cn } from "@/lib/utils";
+import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
 
 export const SideBar: React.FC<{
 	children: ReactNode;
@@ -38,7 +43,7 @@ export const SideBar: React.FC<{
 			<ViewTransition>
 				<aside
 					className={cn(
-						`fixed top-0 left-0 z-50 min-h-full transform bg-gray-900 text-white transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
+						`fixed top-0 left-0 z-50 min-h-full transform bg-gray-900 text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
 						className,
 					)}
 				>
@@ -92,7 +97,7 @@ const SidebarElement: React.FC<{
 		<Link href={href}>
 			<div
 				className={cn(
-					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-secondary text-sm transition duration-500 hover:scale-105",
+					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
 					isActive && "bg-primary text-foreground",
 				)}
 			>
