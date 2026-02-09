@@ -30,6 +30,7 @@ export class Room {
   private playerStats: Map<number, PlayerStats>;
   interval: NodeJS.Timeout;
   goalCelebrity: number;
+  kickOff: number;
   status: 'waiting' | 'paused' | 'playing' | 'ended';
 
   constructor(matchDurationMinutes = 1) {
@@ -49,6 +50,7 @@ export class Room {
     this.interval = setInterval(() => {}, 1000);
     this.status = 'waiting';
     this.start();
+    this.kickOff = 0;
   }
 
   getTime(): number {
@@ -63,6 +65,7 @@ export class Room {
       allOnline = allOnline && player.online;
     });
     this.status = 'playing';
+    this.kickOff = 3;
     this.interval = setInterval(() => {
       this.update();
     }, 1000 / TICK_RATE);
@@ -82,24 +85,22 @@ export class Room {
   }
 
   goalOnRight() {
-    this.goalCelebrity = 5;
+    this.goalCelebrity = 3;
     this.teams.A.IncrementGoal();
     this.recordGoal('A');
-    this.resetFieldPositions();
   }
 
   goalOnLeft() {
-    this.goalCelebrity = 5;
+    this.goalCelebrity = 3;
     this.teams.B.IncrementGoal();
     this.recordGoal('B');
-    this.resetFieldPositions();
   }
 
-  join(type: 'HUMAN' | 'AI', player_id: number, room_id: string): Player {
+  join(type: 'HUMAN' | 'AI', player_id: number, room_id: string, nickname: string): Player {
     const alreadyJoined = this.players.get(player_id);
     if (alreadyJoined) return alreadyJoined;
     const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
-    const player = new Player(room_id, team.id, type, team.size());
+    const player = new Player(room_id, team.id, type, team.size(), nickname);
     this.players.set(player_id, player);
     this.playerStats.set(player_id, { goals: 0, assists: 0 });
     player.spawn(team.id === '1' ? 'left' : 'right');
@@ -111,12 +112,13 @@ export class Room {
     player_id: number,
     room_id: string,
     teamKey: 'A' | 'B',
+    nickname: string
   ): Player {
     const alreadyJoined = this.players.get(player_id);
     if (alreadyJoined) return alreadyJoined;
 
     const team = teamKey === 'A' ? this.teams.A : this.teams.B;
-    const player = new Player(room_id, team.id, type, team.size());
+    const player = new Player(room_id, team.id, type, team.size(), nickname);
     this.players.set(player_id, player);
     this.playerStats.set(player_id, { goals: 0, assists: 0 });
 
@@ -165,9 +167,9 @@ export class Room {
   }
 
   getMatchResult(): MatchResult {
-    const players_stats: Record<string, PlayerStats> = {};
+    const players_stats: Record<number, PlayerStats> = {};
     for (const [playerId, stats] of this.playerStats) {
-      players_stats[String(playerId)] = { ...stats };
+      players_stats[playerId] = { ...stats };
     }
 
     const red = this.teams.B.getGoals();
@@ -176,13 +178,13 @@ export class Room {
     if (red > blue) winner = 'red';
     if (blue > red) winner = 'blue';
 
-    let mvp: string | null = null;
+    let mvp: number = 0;
     let bestScore = -1;
     for (const [playerId, stats] of this.playerStats) {
       const score = stats.goals * 2 + stats.assists;
       if (score > bestScore) {
         bestScore = score;
-        mvp = String(playerId);
+        mvp = playerId;
       }
     }
 
@@ -200,9 +202,16 @@ export class Room {
     this.tick++;
     if (this.tick % TICK_RATE === 0 && this.goalCelebrity > 0) {
       this.goalCelebrity -= 1;
+      if (this.goalCelebrity === 0) {
+        this.resetFieldPositions();
+      }
+    }
+    if (this.kickOff > 0 && this.tick % TICK_RATE === 0) {
+      this.kickOff -= 1;
     }
     for (const [id, player] of this.players) {
       const input = player.inputBuffer.shift();
+      if (this.goalCelebrity > 0 || this.kickOff > 0) continue;
       this.applyInputs(id, player, input);
       for (const [, player2] of this.players) {
         PlayerCollisionSystem(player, player2);

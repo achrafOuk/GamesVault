@@ -1,3 +1,4 @@
+import type { MatchResult } from "@ft_transcendence/shared";
 import type { components } from "@/types/api";
 
 export type Team = components["schemas"]["TeamDto"];
@@ -5,3 +6,4 @@ export type GameOptions = components["schemas"]["TeamDto"]["config"];
 export type User = components["schemas"]["UserDto"];
 export type Player = components["schemas"]["PlayerDto"];
 export type GameType = "kittens" | "football";
+export type MatchResults = MatchResult;

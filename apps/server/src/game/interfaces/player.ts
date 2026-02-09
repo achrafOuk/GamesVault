@@ -7,6 +7,7 @@ import {
 } from '../constants/game';
 
 export class Player {
+  nickname: string;
   teamId: string;
   roomId: string;
   position: Coordinates;
@@ -16,12 +17,13 @@ export class Player {
   inputBuffer: PlayerInput[];
   squad_num: number;
   online: boolean;
-  constructor(room_id: string, team_id: string, controller: 'HUMAN' | 'AI', squad_num: number) {
+  constructor(room_id: string, team_id: string, controller: 'HUMAN' | 'AI', squad_num: number, nickname: string) {
     this.roomId = room_id;
     this.teamId = team_id;
     this.controller = controller;
     this.inputBuffer = [];
     this.squad_num = squad_num;
+    this.nickname = nickname;
     this.angle = 0;
     this.radius = PLAYER_RADIUS;
     this.position = {

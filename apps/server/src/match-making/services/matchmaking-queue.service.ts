@@ -94,8 +94,8 @@ export class MatchmakingQueueService {
       }
 
       if (result.team1 && result.team2) {
-        const team1PlayerIds = result.team1.players.map((p) => p.id);
-        const team2PlayerIds = result.team2.players.map((p) => p.id);
+        const team1PlayerIds = result.team1.players.map((p) => ({id: p.id, username: p.username}));
+        const team2PlayerIds = result.team2.players.map((p) => ({id: p.id, username: p.username}));
         const matchDurationMinutes =
           result.team1.config.game_type === 'football'
             ? (result.team1.config as FootballConfigDto).time

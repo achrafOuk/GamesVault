@@ -20,7 +20,7 @@ export interface PlayerInput {
 }
 
 export interface PlayerData {
-  id: string;
+  id: number;
   teamId: string;
   roomId: string;
   radius: number;
@@ -41,7 +41,7 @@ export interface BallData {
   velocity: Coordinates;
   radius: number;
   angle: number;
-  ownerId: string | null;
+  ownerId: number | null;
 }
 
 export const formatMatchTime = (seconds: number): string => {
@@ -51,19 +51,11 @@ export const formatMatchTime = (seconds: number): string => {
   return `${String(minutes).padStart(2, '0')}:${String(remainingSeconds).padStart(2, '0')}`;
 };
 
-// export interface GameStats {
-//   redScore: number;
-//   blueScore: number;
-//   players_stats: Record<string, PlayerStats>;
-//   mvp: string | null;
-  
-// }
-
 export type MatchWinner = 'red' | 'blue' | 'draw';
 
 export interface MatchResult {
-  players_stats: Record<string, PlayerStats>;
-  mvp: string | null;
+  players_stats: Record<number, PlayerStats>;
+  mvp: number;
   winner: MatchWinner;
   time: number;
   result: {
@@ -77,6 +69,7 @@ export interface Snapshot {
   ball: BallData;
   time: number;
   goal: number;
+  cooldown: number;
   status: 'waiting' | 'paused' | 'playing' | 'ended';
   result: {
     red: number;

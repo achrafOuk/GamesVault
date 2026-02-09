@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
 import { RoomAssignment } from './interfaces/room-assignment';
-import { PlayerInput } from '@ft_transcendence/shared';
+import { PlayerInput, Snapshot } from '@ft_transcendence/shared';
 import { UsersSessionService } from 'src/users/users-session.service';
 
 @Injectable()
@@ -27,8 +27,8 @@ export class GameService {
   }
 
   createRoomWithTeams(
-    redPlayerIds: number[],
-    bluePlayerIds: number[],
+    redPlayerIds: {id: number, username: string}[],
+    bluePlayerIds: {id: number, username: string}[],
     matchDurationMinutes = 1,
   ): RoomAssignment {
     const { roomId } = this.createRoom(matchDurationMinutes);
@@ -37,27 +37,18 @@ export class GameService {
       throw Error(`Room ${roomId} not found`);
     }
 
-    redPlayerIds.forEach((playerId) => {
-      room.joinToTeam('HUMAN', playerId, roomId, 'B');
-      this.userRoomMap.set(playerId, roomId);
-      this.userSessionService.setUserRoom(playerId, roomId);
+    redPlayerIds.forEach((player) => {
+      room.joinToTeam('HUMAN', player.id, roomId, 'B', player.username);
+      this.userRoomMap.set(player.id, roomId);
+      this.userSessionService.setUserRoom(player.id, roomId);
     });
-    bluePlayerIds.forEach((playerId) => {
-      room.joinToTeam('HUMAN', playerId, roomId, 'A');
-      this.userRoomMap.set(playerId, roomId);
-      this.userSessionService.setUserRoom(playerId, roomId);
+    bluePlayerIds.forEach((player) => {
+      room.joinToTeam('HUMAN', player.id, roomId, 'A', player.username);
+      this.userRoomMap.set(player.id, roomId);
+      this.userSessionService.setUserRoom(player.id, roomId);
     });
 
     return { roomId };
-  }
-
-  joinRoom(player_id: number, room_id: string, type: 'HUMAN' | 'AI') {
-    let room = this.rooms.get(room_id);
-    if (!room) {
-      throw Error(`Room ${room_id} not found`);
-    }
-    this.userRoomMap.set(player_id, room_id);
-    return room.join(type, player_id, room_id);
   }
 
   setUserStatus(player_id: number, online: boolean) {
@@ -97,17 +88,19 @@ export class GameService {
     room.receiveInput(player_id, input);
   }
 
-  getSnapshot(room_id: string) {
+  getSnapshot(room_id: string): Snapshot {
     const room = this.rooms.get(room_id);
     if (!room) {
       throw Error(`Room ${room_id} not found`);
     }
     return {
-      players: [...room.players].filter(([_id, p]) => p.online).map(([_id, p]) => ({
+      players: [...room.players].filter(([_id, p]) => p.online).map(([id, p]) => ({
+        id: id,
         ...p,
       })),
       ball: room.ball,
       goal: room.goalCelebrity,
+      cooldown: room.kickOff,
       time: room.getTime(),
       status: room.status,
       result: {

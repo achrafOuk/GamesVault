@@ -15,16 +15,16 @@ export function ballReset(ball: Ball) {
 }
 
 export class Ball {
-  position: { x: number; y: number };
-  velocity: { x: number; y: number };
-  friction: number;
-  d: { x: number; y: number };
-  status: 'owned' | 'kicked' | 'started';
-  radius: number;
-  angle: number;
-  ownerId: number | null;
-  lastOwnerId: number | null;
-  lastAssistId: number | null;
+  position!: { x: number; y: number; };
+  velocity!: { x: number; y: number; };
+  friction!: number;
+  d!: { x: number; y: number; };
+  status!: 'owned' | 'kicked' | 'started';
+  radius!: number;
+  angle!: number;
+  ownerId!: number | null;
+  lastOwnerId!: number | null;
+  lastAssistId!: number | null;
   reset() {
     ballReset(this);
   }

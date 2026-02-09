@@ -13,11 +13,11 @@ export class FootBall extends Game {
 	protected renderer: FootballRenderer;
 	protected snapshot: Snapshot | null;
 	protected socket: Socket;
-	protected player_id: string;
+	protected player_id: number;
 	protected room_id: string;
 	protected player_radius: number;
 
-	constructor(roomId: string, playerId: string) {
+	constructor(roomId: string, playerId: number) {
 		super();
 		this.keys = {};
 		this.socket = socketManager.connect("game");
@@ -35,9 +35,6 @@ export class FootBall extends Game {
 
 	async init() {
 		await this.asset.load(ASSETS);
-		this.socket.emit("join-room", {
-			room_id: this.room_id,
-		});
 	}
 
 	update() {
@@ -64,7 +61,7 @@ export class FootBall extends Game {
 			},
 			(reply: Snapshot | null | undefined) => {
 				if (!reply) return;
-				console.log("Received snapshot:", reply);
+				console.log("Received snapshot:", reply.goal, reply.cooldown);
 				this.snapshot = reply;
 				if (!reply.players || reply.players.length === 0) return;
 				this.player_radius = reply.players[0].radius;

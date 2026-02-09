@@ -114,6 +114,11 @@ export class Draw {
 			fontSize--;
 		}
 		text.draw(this.context, sX + sW / 2, sY + sH / 2);
+	};
+	drawText = (text: TextBuilder, x: number, y: number) => {
+		const [sX, sY] = scaler(x, y, this.scale);
+		text.apply(this.context);
+		text.draw(this.context, sX, sY);
 	}
 	drawLine = (
 		startX: number,

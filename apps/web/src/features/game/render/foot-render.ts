@@ -1,5 +1,5 @@
-import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import { formatMatchTime } from "@ft_transcendence/shared";
+import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import type { AssetsManager } from "@/features/game/render/assets-manger";
 import type { Draw } from "@/features/game/render/drawer";
 import { TextBuilder } from "@/features/game/render/text-builder";
@@ -33,7 +33,7 @@ export class FootballRenderer {
 		this.animation = 0;
 	}
 
-	renderPlayers(snapshot: Snapshot, player_id: string) {
+	renderPlayers(snapshot: Snapshot, player_id: number) {
 		const players = snapshot.players;
 		let reds = 0;
 		let blues = 0;
@@ -66,6 +66,14 @@ export class FootballRenderer {
 					player.radius,
 					player.angle,
 				);
+			this.drawer.drawText(
+				new TextBuilder("joe")
+					.setColor("white")
+					.setFamily("Tomorrow")
+					.setSize(15),
+				player.position.x,
+				player.position.y + player.radius + 0.05,
+			);
 			this.drawer.context.shadowBlur = 0;
 		}
 	}
@@ -122,7 +130,15 @@ export class FootballRenderer {
 		if (snapshot.goal <= 0) return;
 
 		const text = new TextBuilder("GOAAAL !!");
-		text.setColor(snapshot.time % 2 ? "gold" : "transparent");
+		text.setColor(snapshot.time % 60 ? "gold" : "transparent");
+
+		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
+	}
+	renderCooldown(snapshot: Snapshot) {
+		if (snapshot.cooldown <= 0) return;
+
+		const text = new TextBuilder(`${snapshot.cooldown.toFixed(1)}`);
+		text.setColor("white");
 
 		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
 	}

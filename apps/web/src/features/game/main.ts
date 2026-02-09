@@ -1,6 +1,6 @@
 import { FootBall } from "@/features/game/utils/foot";
 
-export function main(roomId: string, playerId: string) {
+export function main(roomId: string, playerId: number) {
 	const game = new FootBall(roomId, playerId);
 	game.init().then();
 

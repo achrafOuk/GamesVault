@@ -73,27 +73,6 @@ export class GameGateway
     }
   }
 
-  // handleGameOver(roomId: string) {
-  //   this.logger.log(`Game over in room ${roomId}`);
-  //   this.server.to(roomId).emit('game-over', );
-  // }
-
-  @SubscribeMessage('join-room')
-  handleJoinRoom(
-    @MessageBody() body: { room_id: string },
-    @ConnectedSocket() client: Socket,
-  ): any {
-    if (!client.data.user) {
-      return { error: 'Unauthorized' };
-    }
-    const userId = client.data.user.id;
-    const player = this.gameService.joinRoom(userId, body.room_id, 'HUMAN');
-
-    client.join(player.roomId);
-    this.logger.log(`User ${userId} joined room ${body.room_id}`);
-    return player;
-  }
-
   @SubscribeMessage('input')
   handleInput(
     @MessageBody() body: { room_id: string; input: any },
@@ -114,6 +93,10 @@ export class GameGateway
       if (!client.data.user) {
         return;
     }
-    return this.gameService.getSnapshot(body.room_id);
+    const snapshot = this.gameService.getSnapshot(body.room_id);
+    if (snapshot.matchResult) {
+      client.emit('match_results', snapshot.matchResult);
+    }
+    return snapshot;
   }
 }
