@@ -49,6 +49,9 @@ export function useMatchmaking() {
 			meta: {
 				invalidatesQueries: teamOptions.queryKey as readonly string[],
 			},
+			onSettled: () => {
+				setTeamId(null);
+			},
 		},
 	);
 
@@ -77,6 +80,7 @@ export function useMatchmaking() {
 		"matchmaking",
 		"matchmaking:invite",
 		(config) => {
+			console.log("Received matchmaking invite:", config);
 			setIsInviteDialogOpen(true);
 			setInviteData(config);
 		},

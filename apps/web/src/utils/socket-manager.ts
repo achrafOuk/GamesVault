@@ -1,4 +1,5 @@
 import { io, type Socket } from "socket.io-client";
+import { tokenStorage } from "@/lib/token";
 
 /**
  * Enhanced Socket Manager that supports multiple namespaces simultaneously
@@ -18,13 +19,15 @@ class SocketManager {
 				return socket;
 			}
 		}
-
 		// Create new connection
 		const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/${namespace}`, {
 			transports: ["websocket"],
 			withCredentials: true,
+			auth: {
+				token: tokenStorage.get(),
+			},
 			reconnection: true,
-			reconnectionAttempts: 3,
+			reconnectionAttempts: 2,
 			reconnectionDelay: 1000,
 		});
 
@@ -94,9 +97,9 @@ class SocketManager {
 		callback: (data: T) => void,
 	) {
 		const socket = this.getSocket(namespace);
-		if (!socket || !socket.connected) {
+		if (!socket) {
 			console.warn(
-				`[Socket] Cannot add listener: namespace ${namespace} not connected`,
+				`[Socket] Cannot add listener: namespace ${namespace} not found`,
 			);
 			return;
 		}
@@ -112,7 +115,7 @@ class SocketManager {
 		callback: (data: T) => void,
 	) {
 		const socket = this.getSocket(namespace);
-		if (!socket || !socket.connected) return;
+		if (!socket) return;
 		socket.off(event, callback);
 	}
 
@@ -133,7 +136,7 @@ class SocketManager {
 			return;
 		}
 		socket.emit(event, data, (response: T) => {
-			reply && reply(response);
+			reply?.(response);
 		});
 	}
 

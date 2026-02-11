@@ -9,10 +9,12 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger } from '@nestjs/common';
+import { Logger, UseGuards } from '@nestjs/common';
 import { GameService } from './game.service';
 import { AuthService } from '../auth/auth.service';
+import { WsJwtAuthGuard, registerWsAuthMiddleware } from '../auth/guards/ws-jwt-auth.guard';
 
+@UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
   namespace: 'game',
   cors: {
@@ -33,30 +35,15 @@ export class GameGateway
     private readonly authService: AuthService,
   ) {}
 
-
-  afterInit(server: any): any {}
+  afterInit(server: Server) {
+    registerWsAuthMiddleware(server, this.authService);
+  }
 
   async handleConnection(client: Socket) {
-    const cookie = client.handshake.headers.cookie;
-    const token = cookie
-      ?.split('; ')
-      .find((c) => c.startsWith('access_token='))
-      ?.split('=')[1];
-    if (!token) {
-      this.logger.warn('Unauthorized connection attempt - no token');
-      client.emit('game:error', { message: 'Unauthorized' });
-      client.disconnect();
-      return;
-    }
-    try {
-      const user = await this.authService.verifyToken(token);
-      client.data.user = user;
-      this.gameService.setUserStatus(user.id, true);
-    } catch (e: any) {
-      this.logger.error('Token verification failed:', e.message);
-      client.emit('game:error', { message: 'Unauthorized' });
-      client.disconnect();
-    }
+    // client.data.user is set by the Socket.IO auth middleware
+    const user = client.data.user;
+    if (!user) return;
+    this.gameService.setUserStatus(user.id, true);
   }
 
   handleDisconnect(client: Socket) {

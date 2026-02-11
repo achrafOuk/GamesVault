@@ -96,17 +96,6 @@ export class Room {
     this.recordGoal('B');
   }
 
-  join(type: 'HUMAN' | 'AI', player_id: number, room_id: string, nickname: string): Player {
-    const alreadyJoined = this.players.get(player_id);
-    if (alreadyJoined) return alreadyJoined;
-    const team = this.players.size % 2 === 0 ? this.teams.A : this.teams.B;
-    const player = new Player(room_id, team.id, type, team.size(), nickname);
-    this.players.set(player_id, player);
-    this.playerStats.set(player_id, { goals: 0, assists: 0 });
-    player.spawn(team.id === '1' ? 'left' : 'right');
-    return player;
-  }
-
   joinToTeam(
     type: 'HUMAN' | 'AI',
     player_id: number,

@@ -12,18 +12,19 @@ import { TeamService } from './services/team.service';
 import { InviteService } from './services/invite.service';
 import { MatchmakingQueueService } from './services/matchmaking-queue.service';
 import { TeamDto } from './dto/team.dto';
-import { UnauthorizedException, Inject, forwardRef } from '@nestjs/common';
+import { UnauthorizedException, Inject, forwardRef, UseGuards } from '@nestjs/common';
 import { UserDto } from 'src/users/dto/user.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { log } from 'console';
+import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
 
+@UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
 export class MatchmakingGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit
 {
   // inject socket.io server
-  @WebSocketServer()
-  server: Server;
+  @WebSocketServer() server!: Server;
 
   constructor(
     private readonly authService: AuthService,
@@ -35,24 +36,9 @@ export class MatchmakingGateway
   ) {}
 
   async handleConnection(client: Socket) {
-    const cookie = client.handshake.headers.cookie;
-    const token = cookie
-      ?.split('; ')
-      .find((c) => c.startsWith('access_token='))
-      ?.split('=')[1];
-    if (!token) {
-      client.emit('matchmaking:error', { message: 'Unauthorized' });
-      return;
-    }
-    try {
-      const user = await this.authService.verifyToken(token);
-      client.data.user = user;
-      await this.usersStatusService.handleUserConnect(client);
-    } catch (e: any) {
-      console.log('e', e);
-      client.emit('matchmaking:error', { message: 'Unauthorized' });
-      client.disconnect();
-    }
+    // client.data.user is set by the Socket.IO auth middleware
+    if (!client.data.user) return;
+    await this.usersStatusService.handleUserConnect(client);
   }
 
   async handleDisconnect(client: Socket) {
@@ -72,7 +58,9 @@ export class MatchmakingGateway
     }
   }
 
-  async afterInit(server: Socket) {}
+  async afterInit(server: Server) {
+    registerWsAuthMiddleware(server, this.authService);
+  }
 
   async handleJoinTeam(client: Socket) {
     // get the current team of the user

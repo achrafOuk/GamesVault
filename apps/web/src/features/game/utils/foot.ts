@@ -16,10 +16,12 @@ export class FootBall extends Game {
 	protected player_id: number;
 	protected room_id: string;
 	protected player_radius: number;
+	protected results: Snapshot["matchResult"] | null = null;
 
 	constructor(roomId: string, playerId: number) {
 		super();
 		this.keys = {};
+		this.status = "playing";
 		this.socket = socketManager.connect("game");
 		this.asset = new AssetsManager();
 		this.renderer = new FootballRenderer(this.drawer, this.asset);
@@ -61,10 +63,11 @@ export class FootBall extends Game {
 			},
 			(reply: Snapshot | null | undefined) => {
 				if (!reply) return;
-				console.log("Received snapshot:", reply.goal, reply.cooldown);
 				this.snapshot = reply;
 				if (!reply.players || reply.players.length === 0) return;
 				this.player_radius = reply.players[0].radius;
+				this.status = reply.status;
+				this.results = reply.matchResult;
 			},
 		);
 	}
@@ -80,5 +83,13 @@ export class FootBall extends Game {
 		this.renderer.renderBall(this.snapshot);
 		this.renderer.renderResultBar(this.snapshot);
 		this.renderer.renderGoal(this.snapshot);
+	}
+
+	getGameStatus() {
+		return this.status;
+	}
+
+	getResults() {
+		return this.results || null;
 	}
 }

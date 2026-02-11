@@ -1,14 +1,16 @@
 import {
-  ConnectedSocket,
   OnGatewayConnection,
   OnGatewayDisconnect,
   OnGatewayInit,
   WebSocketGateway,
-  WebSocketServer,
+  WebSocketServer
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
 import { User } from './entities/user.entity';
 import { UsersSessionService } from './users-session.service';
+import { UseGuards } from '@nestjs/common';
+import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
+import { AuthService } from 'src/auth/auth.service';
 
 declare module 'socket.io' {
   export interface Socket {
@@ -16,27 +18,34 @@ declare module 'socket.io' {
   }
 }
 
+@UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({ namespace: 'presence', cors: { origin: '*' } })
 export class UsersSessionGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit
 {
-  @WebSocketServer() server: Server;
-  constructor(private readonly userSessionService: UsersSessionService) {}
+  @WebSocketServer() server!: Server;
+  constructor(
+    private readonly userSessionService: UsersSessionService,
+    private readonly authService: AuthService,
+  ) {}
 
-  // TODO: implement gateway to protect the websocket using jwt
-  afterInit(@ConnectedSocket() server: Socket) {}
+  afterInit(server: Server) {
+    registerWsAuthMiddleware(server, this.authService);
+  }
 
   async handleDisconnect(client: Socket) {
     try {
       await this.userSessionService.handleUserDisconnect(client);
-      this.server.emit('disconnected', client.user?.id);
+      this.server.emit('disconnected', client.data.user?.id);
     } catch (e) {}
   }
 
   async handleConnection(client: Socket) {
+    // client.data.user is set by the Socket.IO auth middleware
+    if (!client.data.user) return;
     try {
       await this.userSessionService.handleUserConnect(client);
-      this.server.emit('connected', client.user?.id);
+      this.server.emit('connected', client.data.user?.id);
     } catch (e) {}
   }
 }

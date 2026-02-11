@@ -21,22 +21,6 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const { inviteData, setIsTeamDialogOpen } = useMatchmakeStore();
 	const teamQuery = useQuery({
 		...teamQueryOptions,
-		initialData: {
-			id: 0,
-			players: [],
-			config:
-				game === "kittens"
-					? {
-							game_type: "explosion_kittens",
-							size: 2,
-						}
-					: {
-							game_type: "football",
-							time: 1,
-							size: 2,
-						},
-			searchingForMatch: false,
-		},
 		enabled: !!teamId,
 	});
 
@@ -86,7 +70,11 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		"matchmaking",
 		"matchmaking:match-found",
 		({ roomId }) => {
-			if (roomId) router.push(`/game/${roomId}`);
+			if (roomId) {
+				setTeamId(null);
+				setIsTeamDialogOpen(false);
+				router.push(`/game/${roomId}`);
+			}
 		},
 	);
 
@@ -109,10 +97,10 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	useEffect(() => {
 		if (teamQuery.isLoading || teamQuery.isFetching) return;
 		if (!teamQuery.data) setIsTeamDialogOpen(false);
-	});
+	}, [teamQuery, setIsTeamDialogOpen]);
 
 	useEffect(() => {
-		if (!teamId) return;
+		if (!teamId || inviteData) return;
 		update({
 			params: {
 				path: {
@@ -124,7 +112,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 			},
 		});
 		console.log("Updated team config via API:", config);
-	}, [teamId, update, config]);
+	}, [teamId, inviteData, update, config]);
 
 	return { time, setTime, size, setSize, createTeam, teamQuery };
 };

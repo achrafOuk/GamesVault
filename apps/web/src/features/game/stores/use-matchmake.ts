@@ -1,6 +1,6 @@
-import {create} from "zustand/react";
-import type {GameType} from "@/features/game/constants";
-import type {MatchmakingInvite} from "@/features/game/hooks/use-matchmaking";
+import { create } from "zustand/react";
+import type { GameType } from "@/features/game/constants";
+import type { MatchmakingInvite } from "@/features/game/hooks/use-matchmaking";
 
 type matchmakeStore = {
 	teamId: number | null;

@@ -3,7 +3,10 @@ import { Press_Start_2P } from "next/font/google";
 import { Button } from "@/components/atoms/button";
 import type { MatchResults } from "../../types";
 
-export const pressStart2P = Press_Start_2P({ subsets: ["latin"], weight: "400" });
+export const pressStart2P = Press_Start_2P({
+	subsets: ["latin"],
+	weight: "400",
+});
 
 interface GameOverOverlayProps {
 	results: MatchResults;
@@ -19,15 +22,15 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 		>
 			<h2 className="font-semibold text-2xl">Team A Won !</h2>
 			<div className={"mt-5 flex items-center gap-5 font-semibold text-3xl"}>
-				<div className="flex flex-col gap-2 text-green-400">
-					<p className="text-sm">Team A</p>
-					<div className="border-2 border-green-400 p-6">
+				<div className="flex flex-col gap-2 text-blue-400">
+					<p className="text-xs">Blue Team</p>
+					<div className="border-2 border-blue-400 p-6">
 						<p>{results.result.blue}</p>
 					</div>
 				</div>
 				<p>:</p>
 				<div className="flex flex-col gap-2 text-red-500">
-					<p className="text-sm">Team B</p>
+					<p className="text-xs">Red Team</p>
 					<div className="border-2 border-red-500 p-6">
 						<p>{results.result.red}</p>
 					</div>

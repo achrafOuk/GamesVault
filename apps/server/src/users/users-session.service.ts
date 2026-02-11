@@ -5,14 +5,7 @@ import { UsersService } from './users.service';
 import { AuthService } from 'src/auth/auth.service';
 
 import { Socket } from 'socket.io';
-
-export const getUserFromSocket = (client: Socket) => {
-  const cookie = client.handshake.headers.cookie;
-  return cookie
-    ?.split('; ')
-    .find((c) => c.startsWith('access_token='))
-    ?.split('=')[1];
-};
+import { extractJwtFromSocket } from 'src/auth/utils/jwt-extractor';
 
 interface UserSession {
   userId: UserDto['id'];
@@ -34,10 +27,8 @@ export class UsersSessionService {
 
   async handleUserConnect(client: Socket) {
     try {
-      // parse the token manually from the cookie
-      const token = getUserFromSocket(client);
-      if (!token) throw new Error('no access token found in cookies');
-      // verify if the token and the user exists
+      const token = extractJwtFromSocket(client);
+      if (!token) throw new Error('no access token found');
       client.user = await this.authService.verifyToken(token);
       //client!.user!.id cannot be null
       const userid = client!.user!.id;

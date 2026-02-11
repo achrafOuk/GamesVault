@@ -8,10 +8,9 @@ import {
 	GameOverOverlay,
 	pressStart2P,
 } from "@/features/game/components/organisms/game-over-overlay";
+import { main } from "@/features/game/main";
 import type { MatchResults } from "@/features/game/types";
 import { $api } from "@/utils/api";
-import { main } from "@/features/game/main";
-import { socketManager } from "@/utils/socket-manager";
 
 export default function GamePage() {
 	const params = useParams<{ roomId: string }>();
@@ -23,18 +22,8 @@ export default function GamePage() {
 	useEffect(() => {
 		if (!roomId || !me?.id || initRef.current) return;
 		initRef.current = true;
-		main(roomId, me.id);
+		main(roomId, me.id, setResults);
 	}, [roomId, me?.id]);
-
-	useEffect(() => {
-		socketManager.connect("game");
-		socketManager.on("game", "match_results", (res: MatchResults) => {
-			setResults(res);
-		});
-		return () => {
-		};
-	}, [roomId, me?.id]);
-	
 
 	return (
 		<GlobalLayout>

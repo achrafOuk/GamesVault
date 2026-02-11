@@ -67,10 +67,12 @@ export class FootballRenderer {
 					player.angle,
 				);
 			this.drawer.drawText(
-				new TextBuilder("joe")
+				new TextBuilder(
+					`${player.teamId === "1" ? "blue" : "red"} ${player.id}`,
+				)
 					.setColor("white")
 					.setFamily("Tomorrow")
-					.setSize(15),
+					.setSize(12),
 				player.position.x,
 				player.position.y + player.radius + 0.05,
 			);

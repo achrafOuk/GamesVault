@@ -50,8 +50,8 @@ export class AuthController {
       sameSite: 'lax', // 'strict' | 'lax' | 'none'
       maxAge: 24 * 60 * 60 * 1000, // 1 hour
     });
-    // this is for test only, must be delete later
-    return access_token;
+    // Return token for bearer auth in frontend
+    return { token: access_token };
   }
 
   @Public()
