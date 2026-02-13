@@ -1,1 +1,1 @@
-export type { Ball } from "@ft_transcendence/shared";
+export type { BallData as Ball } from "@ft_transcendence/shared";

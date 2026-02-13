@@ -7,7 +7,7 @@
 		"build": "next build",
 		"api:generate": "openapi-typescript http://localhost:3000/docs/json --output ./src/types/api.d.ts",
 		"create:feature": "node ./cli/create-feature.js",
-		"start": "next start"
+		"start": "next start --port=3001"
 	},
 	"dependencies": {
 		"@hookform/resolvers": "^5.2.2",

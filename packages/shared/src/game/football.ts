@@ -8,6 +8,13 @@ export type Coordinates = {
   y: number;
 };
 
+export type TextStyle = {
+	color: string,
+	align: CanvasTextAlign,
+	baseline: CanvasTextBaseline,
+	font: string,
+};
+
 export interface PlayerInput {
   up: boolean;
   down: boolean;

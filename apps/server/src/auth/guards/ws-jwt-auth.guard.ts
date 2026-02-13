@@ -7,9 +7,20 @@ import { AuthService } from '../auth.service';
 
 /**
  * Guard for @SubscribeMessage handlers (does NOT run on handleConnection).
+ * Optimized to avoid re-verification if user is already attached to socket.
  */
 @Injectable()
 export class WsJwtAuthGuard extends AuthGuard('jwt') {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> {
+    const client = context.switchToWs().getClient<Socket>();
+    // If user is already authenticated (via middleware), skip re-verification
+    if (client.data?.user) {
+      return true;
+    }
+    // Otherwise, fall back to JWT verification
+    return super.canActivate(context) as Promise<boolean>;
+  }
+
   getRequest(context: ExecutionContext): Record<string, any> {
     const client = context.switchToWs().getClient<Socket>();
     const token = extractJwtFromSocket(client);
@@ -34,6 +45,8 @@ export class WsJwtAuthGuard extends AuthGuard('jwt') {
 /**
  * Socket.IO middleware that authenticates on handshake (runs BEFORE handleConnection).
  * Use in afterInit(): registerWsAuthMiddleware(server, authService)
+ * 
+ * Fetches user data and attaches to socket context before handlers execute.
  */
 export function registerWsAuthMiddleware(server: Server, authService: AuthService) {
   server.use(async (socket: Socket, next) => {
@@ -42,6 +55,7 @@ export function registerWsAuthMiddleware(server: Server, authService: AuthServic
       if (!token) {
         return next(new Error('Unauthorized: no token'));
       }
+      // Verify token and fetch user data
       const user = await authService.verifyToken(token);
       socket.data.user = user;
       next();

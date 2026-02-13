@@ -1,1 +1,4 @@
-export type { Player, PlayerInput } from "@ft_transcendence/shared";
+export type {
+	PlayerData as Player,
+	PlayerInput,
+} from "@ft_transcendence/shared";
