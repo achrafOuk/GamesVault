@@ -26,7 +26,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 	return (
 		<div
 			className={
-				"relative flex min-h-100 w-full grow cursor-pointer items-center justify-between"
+				"relative flex min-h-100 grow cursor-pointer items-center justify-between"
 			}
 		>
 			<Image

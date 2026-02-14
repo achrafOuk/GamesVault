@@ -1,6 +1,6 @@
 import type React from "react";
-import {GAMES_METADATA, type GameType} from "@/features/game/constants";
-import {useMatchmakeStore} from "@/features/game/stores/use-matchmake";
+import { GAMES_METADATA, type GameType } from "@/features/game/constants";
+import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
 
 interface GameDescriptionProps {
 	game?: GameType;
@@ -17,7 +17,9 @@ export const GameDescription: React.FC<GameDescriptionProps> = () => {
 			<p className={"font-medium text-yellow-400 uppercase md:text-xl"}>
 				About the game
 			</p>
-			<p className={"font-normal text-xs leading-relaxed md:text-base"}>
+			<p
+				className={"max-w-7xl font-normal text-xs leading-relaxed md:text-base"}
+			>
 				{GAMES_METADATA[game].text}
 			</p>
 		</div>

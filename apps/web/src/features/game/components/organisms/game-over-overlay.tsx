@@ -1,5 +1,6 @@
 import { Crown, RotateCcw } from "lucide-react";
 import { Press_Start_2P } from "next/font/google";
+import Link from "next/link";
 import { Button } from "@/components/atoms/button";
 import type { MatchResults } from "../../types";
 
@@ -63,15 +64,17 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 				</div>
 			</div>
 			<div>
-				<Button
-					variant="glow"
-					className={
-						"group rounded-none border-2 bg-amber-400 text-gray-700 uppercase shadow-amber-300/50 hover:bg-amber-500 focus:ring-4 focus:ring-amber-300"
-					}
-				>
-					<RotateCcw className="group-hover:-rotate-180 transition duration-500" />
-					Restart
-				</Button>
+				<Link href={"/game"}>
+					<Button
+						variant="glow"
+						className={
+							"group rounded-none border-2 bg-amber-400 text-gray-700 uppercase shadow-amber-300/50 hover:bg-amber-500 focus:ring-4 focus:ring-amber-300"
+						}
+					>
+						<RotateCcw className="group-hover:-rotate-180 transition duration-500" />
+						Restart
+					</Button>
+				</Link>
 			</div>
 		</div>
 	);
