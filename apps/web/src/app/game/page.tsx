@@ -40,7 +40,7 @@ export const LoginDialog = () => {
 		formState: { errors, isValid },
 	} = useForm({
 		resolver: zodResolver(loginSchema),
-		mode: "onChange",
+		mode: "onSubmit",
 	});
 	const { mutate } = $api.useMutation("post", "/auth/login");
 
@@ -56,9 +56,12 @@ export const LoginDialog = () => {
 					window.location.reload();
 				},
 				onError: (error) => {
-					window.location.reload();
-					// console.error("Login failed:", error);
+					//window.location.reload();
+					console.error("Login failed:", error);
 				},
+				onSettled: () =>{
+					console.log("a:", data);
+				}
 			},
 		);
 	};

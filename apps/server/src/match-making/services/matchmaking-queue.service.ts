@@ -10,6 +10,7 @@ import {
 } from '../match-making.utils';
 import { UserDto } from 'src/users/dto/user.dto';
 import { GameService } from 'src/game/game.service';
+import { ExplodingkittensService, User } from 'src/explodingkittens/explodingkittens.service';
 
 @Injectable()
 export class MatchmakingQueueService {
@@ -17,6 +18,8 @@ export class MatchmakingQueueService {
     private readonly teamService: TeamService,
     private readonly strategyFactory: GameTypeStrategyFactory,
     private readonly gameService: GameService,
+    private readonly secondGameService: ExplodingkittensService
+
   ) {}
 
   /**
@@ -93,6 +96,7 @@ export class MatchmakingQueueService {
         result.team2 = team2;
       }
 
+      // CREATE new rooms
       if (result.team1 && result.team2) {
         const team1PlayerIds = result.team1.players.map((p) => ({id: p.id, username: p.username}));
         const team2PlayerIds = result.team2.players.map((p) => ({id: p.id, username: p.username}));
@@ -106,6 +110,14 @@ export class MatchmakingQueueService {
           matchDurationMinutes,
         );
         result.roomId = roomAssignment.roomId;
+      }
+      else (result.team1)
+      {
+        // ExplodingkittensroomsService
+        const team1PlayerIds:User[] = result.team1.players.map((p) => ({id: p.id, name: p.username}));
+        const roomAssignment = this.secondGameService.createRoom(team1PlayerIds)
+        result.roomId = roomAssignment.toString();
+
       }
       return result;
     }

@@ -11,12 +11,15 @@ import { FootballStrategy } from './strategies/football.strategy';
 import { ExplosionKittensStrategy } from './strategies/explosion-kittens.strategy';
 import { GameTypeStrategyFactory } from './strategies/game-type-strategy.factory';
 import { GameModule } from 'src/game/game.module';
+import { ExplodingkittensService } from 'src/explodingkittens/explodingkittens.service';
+import { ExplodingkittensModule } from 'src/explodingkittens/explodingkittens.module';
 
 @Module({
   imports: [
     forwardRef(() => AuthModule), // makes AuthService available
     forwardRef(() => UsersModule),
     forwardRef(() => GameModule),
+    ExplodingkittensModule, // Import ExplodingkittensModule
   ],
   controllers: [MatchMakingController],
   providers: [
@@ -31,6 +34,7 @@ import { GameModule } from 'src/game/game.module';
     FootballStrategy,
     ExplosionKittensStrategy,
     GameTypeStrategyFactory,
+    ExplodingkittensService,
   ],
   exports: [
     MatchMakingService,

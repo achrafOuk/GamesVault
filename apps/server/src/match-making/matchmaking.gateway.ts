@@ -150,7 +150,12 @@ export class MatchmakingGateway
           roomId: res.roomId,
         });
       }
-      
+      else if (res && res.team1)
+      {
+        this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
+          roomId: res.roomId,
+        })
+      }
       this.handleTeamChange(team);
     }
   }

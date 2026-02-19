@@ -1,0 +1,52 @@
+import { Injectable } from '@nestjs/common';
+import { ExplodingkittensroomsService, MakeMove } from './explodingkittensrooms.service';
+
+export interface User
+{
+  id: number;
+  name: string;
+}
+
+// handle the actions of each game, 
+// @Injectable()
+export class ExplodingkittensService {
+    private rooms: Map<number, ExplodingkittensroomsService> = new Map();
+
+    public createRoom(players:User[])
+    {
+        const roomId = this.rooms.size + 1;
+        const new_room = new ExplodingkittensroomsService(roomId, players);
+        this.rooms.set(roomId, new_room);
+        return roomId;
+    }
+
+    public getRoom(roomId: number){
+        const room = this.rooms.get(roomId);
+        if (!room) throw new Error('Room not found');
+        return room;
+    }
+
+    public closeRoom(roomId: number)
+    {
+        // TODO: store the result here
+        this.rooms.delete(roomId);
+    }
+
+    public getRoomById(roomId: number)
+    {
+        return this.rooms[roomId];
+    }
+
+    public handleUserInput(  roomId: number, move: MakeMove, playerId: number,) {
+        // todo: impliment this
+        const room =  this.getRoomById(roomId);
+        if (!room)
+        {
+            return 'the room does not exists';
+        }
+        if (!room.isPlayerInRoom(playerId))
+        {
+            return 'the room does not exists';
+        }
+    }
+}

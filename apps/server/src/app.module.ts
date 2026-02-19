@@ -9,6 +9,8 @@ import { BlocklistModule } from './blocklist/blocklist.module';
 import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { GameModule } from './game/game.module';
 import { MatchMakingModule } from './match-making/match-making.module';
+import { ExplodingkittensService } from './explodingkittens/explodingkittens.service';
+import { ExplodingkittendsGateway } from './explodingkittens/explodingkittends.gateway';
 
 @Module({
   imports: [
@@ -25,6 +27,8 @@ import { MatchMakingModule } from './match-making/match-making.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    ExplodingkittensService,
+    ExplodingkittendsGateway,
   ],
 })
 export class AppModule {}
