@@ -29,7 +29,7 @@ export const pixelify = Pixelify_Sans({
 });
 
 const loginSchema = z.object({
-	email: z.email("Invalid email address"),
+	email: z.string().min(1, "Invalid email address"),
 	password: z.string().min(1, "Password is required"),
 });
 
@@ -60,7 +60,7 @@ export const LoginDialog = () => {
 					console.error("Login failed:", error);
 				},
 				onSettled: () =>{
-					console.log("a:", data);
+					//console.log("a:", data);
 				}
 			},
 		);
@@ -132,7 +132,7 @@ export default function Game() {
 							<p className="text-xl">Game Profile</p>
 						</div>
 						<div className="flex gap-2 border border-amber-400 p-2">
-							<Image
+							<img
 								src={me?.profilePic || PROFILE_IMG_PLACEHOLDER}
 								width={80}
 								height={80}

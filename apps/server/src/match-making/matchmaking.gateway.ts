@@ -76,7 +76,7 @@ export class MatchmakingGateway
   }
 
   async handleTeamChange(team: TeamDto) {
-    log('handleTeamChange', team);
+    //log('handleTeamChange', team);
     this.server.to(`team-${team.id}`).emit('matchmaking:get-team', team);
   }
 
@@ -123,15 +123,17 @@ export class MatchmakingGateway
     // 1. Notify existing room members
     client.to(`team-${team.id}`).emit('matchmaking:get-team', team);
     client.emit('matchmaking:get-team', team);
-    // console.log('matchmaking:get-team:', team);
+    // //console.log('matchmaking:get-team:', team);
   }
 
   @SubscribeMessage('matchmaking:handle-matchmaking')
   async handleMatchMaking(client: Socket) {
     // try
-    {
+    // {
       const user = client.data.user;
       const team = await this.teamService.getUserTeam(user.id);
+      // TODO: send this to client
+      // client.emit("matchmaking:message", { message: 'please wait' });
       if (!team)
       {
         client.emit('matchmaking:error', { message: 'you are not in any team' });
@@ -139,8 +141,11 @@ export class MatchmakingGateway
         return;
       }
       const res = await this.matchmakingQueueService.matchMaking(user.id);
+      console.log("------------------------------------------------");
+      console.log("res:", res?.team1?.players);
       if (res && res.team1 && res.team2)
       {
+        client.emit("matchmaking:message", { message: 'match making found' });
         this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
           opponentTeam: res.team2,
           roomId: res.roomId,
@@ -156,8 +161,9 @@ export class MatchmakingGateway
           roomId: res.roomId,
         })
       }
+      // console.log("change:", res);
       this.handleTeamChange(team);
-    }
+    // }
   }
 
   @SubscribeMessage('matchmaking:cancel-matchmaking')
@@ -169,7 +175,7 @@ export class MatchmakingGateway
       if (!team)
       {
         client.emit('matchmaking:error', { message: 'you are not in any team' });
-      client.disconnect();
+        client.disconnect();
         return;
       }
       await this.matchmakingQueueService.CancelMatchMaking(user.id);

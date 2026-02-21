@@ -22,7 +22,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, isLeader }) => {
 
 	return (
 		<div className="flex flex-col gap-1">
-			<Image
+			<img
 				src={imageUrl}
 				alt={player.username}
 				width={PLAYER_AVATAR.WIDTH}

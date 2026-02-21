@@ -24,7 +24,7 @@ socketManager.connect("presence");
 
 // Listen to events
 socketManager.on("presence", "connected", (userId: number) => {
-  console.log("User connected:", userId);
+  //console.log("User connected:", userId);
 });
 
 // Emit events
@@ -77,7 +77,7 @@ useSocketEvent<number>(
   "presence",
   "connected",
   (userId) => {
-    console.log("User connected:", userId);
+    //console.log("User connected:", userId);
   },
   { enabled: true } // optional
 );
@@ -223,7 +223,7 @@ function GameLobby() {
     "game",
     "lobby:update",
     (data) => {
-      console.log("Lobby updated:", data);
+      //console.log("Lobby updated:", data);
     },
     { enabled: inLobby }
   );
@@ -252,12 +252,12 @@ function Game() {
   };
 
   useSocket("presence", "connected", (userId: number) => {
-    console.log(`user ${userId} connected`);
+    //console.log(`user ${userId} connected`);
     updateUserOnlineStatus(userId, true);
   });
 
   useSocket("presence", "disconnected", (userId: number) => {
-    console.log(`user ${userId} disconnected`);
+    //console.log(`user ${userId} disconnected`);
     updateUserOnlineStatus(userId, false);
   });
   

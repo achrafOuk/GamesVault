@@ -29,11 +29,11 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 				"relative flex min-h-100 grow cursor-pointer items-center justify-between"
 			}
 		>
-			<Image
+			<img
 				className={"absolute top-0 h-full w-full filter"}
 				alt={""}
-				quality={100}
-				fill={true}
+				// quality={100}
+				// fill={true}
 				src={GAMES_METADATA[game].img}
 				style={{ objectFit: "cover" }}
 			/>

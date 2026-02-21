@@ -58,7 +58,7 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
 		<div className={"relative flex items-center gap-4 border-b p-6 uppercase"}>
-			<Image src="/logo.svg" alt="logo" width={32} height={32} />
+			<img src="/logo.svg" alt="logo" width={32} height={32} />
 			{open && <div>{children}</div>}
 			<button
 				onClick={() =>

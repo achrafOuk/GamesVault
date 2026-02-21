@@ -38,7 +38,7 @@ export class TeamService {
 
   public async getUserTeam(userId: User['id']): Promise<TeamDto | null> {
     const user_session = this.userSessionService.getUserSession(userId);
-    console.log('user id:', userId)
+    //console.log('user id:', userId)
     if (!user_session || user_session.teamId === null) return null;
     return this.getTeamById(user_session.teamId);
   }

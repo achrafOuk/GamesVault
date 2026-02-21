@@ -32,11 +32,11 @@ class SocketManager {
 		});
 
 		socket.on("connect", () => {
-			console.log(`[Socket] Connected to namespace: ${namespace}`);
+			//console.log(`[Socket] Connected to namespace: ${namespace}`);
 		});
 
 		socket.on("disconnect", (reason) => {
-			console.log(`[Socket] Disconnected from namespace: ${namespace}`, reason);
+			//console.log(`[Socket] Disconnected from namespace: ${namespace}`, reason);
 		});
 
 		socket.on("connect_error", (error) => {
@@ -65,7 +65,7 @@ class SocketManager {
 		if (socket) {
 			socket.disconnect();
 			this.sockets.delete(namespace);
-			console.log(`[Socket] Disconnected and removed: ${namespace}`);
+			//console.log(`[Socket] Disconnected and removed: ${namespace}`);
 		}
 	}
 
@@ -75,7 +75,7 @@ class SocketManager {
 	public disconnectAll() {
 		for (const [namespace, socket] of this.sockets.entries()) {
 			socket.disconnect();
-			console.log(`[Socket] Disconnected: ${namespace}`);
+			//console.log(`[Socket] Disconnected: ${namespace}`);
 		}
 		this.sockets.clear();
 	}

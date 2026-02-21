@@ -93,11 +93,13 @@ export const GameOptionsSection: React.FC = () => {
 					/>
 				)}
 
+				
+				{/* TODO: remove requiredCount */}
 				{isLeader && (
 					<LeaderMatchmakingButton
 						isSearching={isSearching}
 						readyCount={readyCount}
-						requiredCount={team.config.size}
+						requiredCount={team.players.length}
 						onToggle={() => {
 							if (isSearching) {
 								cancelMatchmaking();

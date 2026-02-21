@@ -37,7 +37,7 @@ export const InvitedDialog: React.FC<InvitedDialogProps> = () => {
 					</div>
 					{/*<p>{`${"You are invited "}`}</p>*/}
 					<div className={"flex gap-2 border bg-amber-300/30 p-2"}>
-						<Image
+						<img
 							src={
 								!inviteData.inviter.profilePic ||
 								inviteData.inviter.profilePic === ""

@@ -32,7 +32,7 @@ export default function Home() {
 			<div className={"h-full w-full bg-red-300 p-10"} />
 			<form
 				onSubmit={handleSubmit((data) => {
-					console.log(data.name);
+					//console.log(data.name);
 				})}
 			>
 				<Controller

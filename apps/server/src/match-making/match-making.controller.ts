@@ -85,7 +85,7 @@ export class MatchMakingController {
       if (team) {
         return team;
       }
-      console.log('team:', user_session?.teamId);
+      //console.log('team:', user_session?.teamId);
       if (user_session?.teamId != null) {
         let result = await this.teamService.getUserTeam(user.id);
         return result;
