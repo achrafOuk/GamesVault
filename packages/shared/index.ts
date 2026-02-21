@@ -14,7 +14,10 @@ export type {
   MatchWinner,
   Snapshot,
   RoomAssignment,
-  TextStyle
+  TextStyle,
+  Powerup,
+  PlayerEffect,
+  Power,
 } from './src/game/football';
 
-export { formatMatchTime } from './src/game/football';
+export { formatMatchTime, PowerupType } from './src/game/football';

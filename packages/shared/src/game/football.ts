@@ -28,6 +28,7 @@ export interface PlayerInput {
 
 export interface PlayerData {
   id: number;
+  nickname: string;
   teamId: string;
   roomId: string;
   radius: number;
@@ -39,6 +40,7 @@ export interface PlayerData {
 }
 
 export interface PlayerStats {
+  id: number;
   goals: number;
   assists: number;
 }
@@ -61,7 +63,8 @@ export const formatMatchTime = (seconds: number): string => {
 export type MatchWinner = 'red' | 'blue' | 'draw';
 
 export interface MatchResult {
-  players_stats: Record<number, PlayerStats>;
+  players_stats: PlayerStats[];
+  players: PlayerData[];
   mvp: number;
   winner: MatchWinner;
   time: number;
@@ -83,8 +86,38 @@ export interface Snapshot {
     blue: number;
   };
   matchResult?: MatchResult;
+  powerups: Powerup[];
+  playerEffects: { playerId: number; effects: PlayerEffect[] }[];
 }
 
 export interface RoomAssignment {
   roomId: string;
+}
+
+/**
+ * Powerup system types
+ */
+export enum PowerupType {
+  SPEED = 'SPEED',
+  POWER_SHOT = 'POWER_SHOT',
+  SHIELD = 'SHIELD',
+}
+
+export interface Powerup {
+  id: string;
+  type: PowerupType;
+  position: Coordinates;
+  duration: number; // Duration in ticks when picked up
+  expiresAt?: number; // Tick when powerup disappears from field if not picked up
+}
+
+export interface PlayerEffect {
+  type: PowerupType;
+  appliedAt: number; // Tick when effect was applied
+  expiresAt: number; // Tick when effect expires
+  magnitude: number; // Effect multiplier (1.5 for speed, 2.0 for power shot, etc)
+}
+
+export type Power = {
+  effects: PlayerEffect[];
 }

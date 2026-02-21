@@ -12,6 +12,22 @@ export const ASSETS: AssetDescriptor[] = [
 		name: "ball",
 		path: "/game_1_imgs/ball.png",
 	},
+	{
+		name: "powerup_POWER_SHOT",
+		path: "/game_1_imgs/powerups/powershot.png",
+	},
+	{
+		name: "powerup_SPEED",
+		path: "/game_1_imgs/powerups/powershot.png",
+	},
+	{
+		name: "powerup_SHIELD",
+		path: "/game_1_imgs/powerups/powershot.png",
+	},
+	{
+		name: "powershot",
+		path: "/game_1_imgs/powerups/powershot.png",
+	},
 ]
 	.concat(
 		[...Array(6).keys()].map((i) => ({

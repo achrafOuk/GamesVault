@@ -93,6 +93,12 @@ export class GameService {
     if (!room) {
       throw Error(`Room ${room_id} not found`);
     }
+
+    // Convert playerEffects Map to array format for snapshot
+    const playerEffectsArray = Array.from(room.playerEffects.entries()).map(
+      ([playerId, effects]) => ({ playerId, effects })
+    );
+
     return {
       players: [...room.players].filter(([_id, p]) => p.online).map(([id, p]) => ({
         id: id,
@@ -108,6 +114,8 @@ export class GameService {
         blue: room.teams.A.getGoals(),
       },
       matchResult: room.status === 'ended' ? room.getMatchResult() : undefined,
+      powerups: Array.from(room.activePowerups.values()),
+      playerEffects: playerEffectsArray,
     };
   }
 }

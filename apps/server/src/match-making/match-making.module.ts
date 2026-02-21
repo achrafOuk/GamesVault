@@ -37,7 +37,6 @@ import { ExplodingkittensModule } from 'src/explodingkittens/explodingkittens.mo
     ExplodingkittensService,
   ],
   exports: [
-    MatchMakingService,
     MatchmakingGateway,
     TeamService,
     InviteService,
