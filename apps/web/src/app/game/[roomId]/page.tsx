@@ -27,10 +27,15 @@ export default function GamePage() {
 
 	return (
 		<GlobalLayout>
-			<div className="h-full w-full">
-				<div className="relative">
-					{results && <GameOverOverlay results={results} />}
-					<canvas id="game" className={`w-full ${pressStart2P.className}`} />
+			<div className="flex h-full w-full justify-center">
+				<div className="w-[70%] items-center justify-center max-2xl:w-full">
+					<div className="relative w-full">
+						{results && <GameOverOverlay results={results} />}
+						{/* <div className="absolute top-0 left-0 z-10 h-full w-full">
+							<div className="" />
+						</div> */}
+						<canvas id="game" className={`w-full ${pressStart2P.className}`} />
+					</div>
 				</div>
 			</div>
 		</GlobalLayout>

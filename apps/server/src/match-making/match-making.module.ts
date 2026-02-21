@@ -33,7 +33,6 @@ import { GameModule } from 'src/game/game.module';
     GameTypeStrategyFactory,
   ],
   exports: [
-    MatchMakingService,
     MatchmakingGateway,
     TeamService,
     InviteService,

@@ -9,11 +9,18 @@ import {
   pickUpBallSystem,
 } from '../systems/ball.systems';
 import {
+  spawnPowerupSystem,
+  checkPowerupCollisions,
+  updatePlayerEffects,
+  removeExpiredPowerups,
+  POWERUP_CONSTANTS,
+} from '../systems/powerup.systems';
+import {
   TICK_RATE,
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
-import { MatchResult, MatchWinner, PlayerInput, PlayerStats } from '@ft_transcendence/shared';
+import { MatchResult, MatchWinner, PlayerData, PlayerInput, PlayerStats, Powerup, PlayerEffect } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
 export class Room {
@@ -23,11 +30,15 @@ export class Room {
   };
   ball: Ball;
   players: Map<number, Player>;
+  activePowerups: Map<string, Powerup>;
+  playerEffects: Map<number, PlayerEffect[]>;
   private tick: number;
   private matchDurationMinutes: number;
   private matchClockScale: number;
   private matchTotalSeconds: number;
   private playerStats: Map<number, PlayerStats>;
+  private powerupIdCounter: number;
+  private lastPowerupSpawnTick: number;
   interval: NodeJS.Timeout;
   goalCelebrity: number;
   kickOff: number;
@@ -45,6 +56,10 @@ export class Room {
     };
     this.players = new Map();
     this.playerStats = new Map();
+    this.activePowerups = new Map();
+    this.playerEffects = new Map();
+    this.powerupIdCounter = 0;
+    this.lastPowerupSpawnTick = 0;
     this.ball = new Ball();
     this.goalCelebrity = 0;
     this.interval = setInterval(() => {}, 1000);
@@ -109,7 +124,7 @@ export class Room {
     const team = teamKey === 'A' ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size(), nickname);
     this.players.set(player_id, player);
-    this.playerStats.set(player_id, { goals: 0, assists: 0 });
+    this.playerStats.set(player_id, { id: player_id, goals: 0, assists: 0 });
 
     team.addPlayer(player_id);
     player.spawn(team.id === '1' ? 'left' : 'right');
@@ -156,9 +171,17 @@ export class Room {
   }
 
   getMatchResult(): MatchResult {
-    const players_stats: Record<number, PlayerStats> = {};
+    const players_stats: PlayerStats[] = [];
+    const players_infos: PlayerData[] = [];
+    let index = 0;
     for (const [playerId, stats] of this.playerStats) {
-      players_stats[playerId] = { ...stats };
+      players_stats[index] = stats;
+      index++;
+    }
+    index = 0;
+    for (const [playerId, player] of this.players) {
+      players_infos[index] = {...player, id: playerId};
+      index++;
     }
 
     const red = this.teams.B.getGoals();
@@ -176,9 +199,10 @@ export class Room {
         mvp = playerId;
       }
     }
-
+    
     return {
       players_stats,
+      players: players_infos,
       mvp,
       winner,
       time: this.getTime(),
@@ -198,6 +222,23 @@ export class Room {
     if (this.kickOff > 0 && this.tick % TICK_RATE === 0) {
       this.kickOff -= 1;
     }
+
+    // Powerup systems
+    updatePlayerEffects(this.playerEffects, this.tick);
+    removeExpiredPowerups(this.activePowerups, this.tick);
+    
+    // Spawn powerups at intervals
+    if (this.tick - this.lastPowerupSpawnTick >= POWERUP_CONSTANTS.SPAWN_INTERVAL) {
+      this.lastPowerupSpawnTick = this.tick;
+      spawnPowerupSystem(
+        this.activePowerups,
+        this.ball,
+        this.players,
+        { value: this.powerupIdCounter },
+        this.tick,
+      );
+    }
+
     for (const [id, player] of this.players) {
       const input = player.inputBuffer.shift();
       if (this.goalCelebrity > 0 || this.kickOff > 0) continue;
@@ -213,6 +254,14 @@ export class Room {
       );
       goalDecisionSystem.check(this);
     }
+
+    // Check powerup pickups after player movement
+    checkPowerupCollisions(
+      this.activePowerups,
+      this.playerEffects,
+      this.players,
+      this.tick,
+    );
 
     if (this.getTime() >= this.matchTotalSeconds) {
       this.status = 'ended';

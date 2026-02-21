@@ -26,11 +26,18 @@ export class FootballRenderer {
 	protected drawer: Draw;
 	protected asset: AssetsManager;
 	protected animation: number;
+	protected interval: NodeJS.Timeout | null = null;
+	protected d: number;
 
 	constructor(_drawer: Draw, _asset: AssetsManager) {
 		this.drawer = _drawer;
 		this.asset = _asset;
-		this.animation = 0;
+		this.animation = 70;
+		this.d = 1;
+		this.interval = setInterval(() => {
+			this.animation += this.d;
+			if (this.animation >= 100 || this.animation <= 70) this.d *= -1;
+		}, 10);
 	}
 
 	renderPlayers(snapshot: Snapshot, player_id: number) {
@@ -46,12 +53,12 @@ export class FootballRenderer {
 			this.drawer.context.shadowColor = "gold";
 			if (player.id === player_id) {
 				this.drawer.context.shadowBlur = 10;
-				const VIEW_ANGLE = Math.PI / 4;
-				const START_ANGLE = player.angle - VIEW_ANGLE / 2;
-				const END_ANGLE = player.angle + VIEW_ANGLE / 2;
-				const INC_ANGLE = Math.PI / 180;
+				// const VIEW_ANGLE = Math.PI / 4;
+				// const START_ANGLE = player.angle - VIEW_ANGLE / 2;
+				// const END_ANGLE = player.angle + VIEW_ANGLE / 2;
+				// const INC_ANGLE = Math.PI / 180;
 
-				const angle = START_ANGLE;
+				// const angle = START_ANGLE;
 				// while (angle < END_ANGLE) {
 				// 	this.drawer.drawLine(player.position.x, player.position.y, angle, 2);
 				// 	angle += INC_ANGLE;
@@ -67,9 +74,7 @@ export class FootballRenderer {
 					player.angle,
 				);
 			this.drawer.drawText(
-				new TextBuilder(
-					`${player.teamId === "1" ? "blue" : "red"} ${player.id}`,
-				)
+				new TextBuilder(`${player.nickname}`)
 					.setColor("white")
 					.setFamily("Tomorrow")
 					.setSize(12),
@@ -143,5 +148,19 @@ export class FootballRenderer {
 		text.setColor("white");
 
 		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
+	}
+	renderPowerup(snapshot: Snapshot) {
+		if (!snapshot.powerups) return;
+		snapshot.powerups.forEach((powerup) => {
+			const img = this.asset.get(`powerup_${powerup.type}`);
+			if (img)
+				this.drawer.drawAsset(
+					img,
+					powerup.position.x,
+					powerup.position.y,
+					(0.08 * this.animation) / 100,
+					0,
+				);
+		});
 	}
 }
