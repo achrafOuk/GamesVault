@@ -12,6 +12,9 @@ import {
 import { Server, Socket } from 'socket.io';
 import { ExplodingkittensService } from './explodingkittens.service';
 import { WsGuardGuard } from 'src/auth/guards/ws-guard.guard';
+import type { MakeMove } from './interfaces/game';
+import { UsersSessionService } from 'src/users/users-session.service';
+// import * as game from './interfaces/game';
 
 @WebSocketGateway({
   namespace: 'explotion-kittens',
@@ -26,7 +29,8 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
 
   @WebSocketServer() server!: Server;
   constructor( private gameService:ExplodingkittensService ,
-     private wsAuthMiddleware: WsGuardGuard, 
+    private wsAuthMiddleware: WsGuardGuard, 
+    private userSessionService: UsersSessionService,
   ) { }
   afterInit(server: any) {
     server.use(this.wsAuthMiddleware.create())
@@ -54,11 +58,51 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     console.log("handle connection")
     client.emit('game:init', gameData)
     console.log('game data:', gameData);
-    // this.server.to(`roomId-${roomId}`).emit('game:init', gameData)
   }
 
   handleDisconnect(client: Socket) {
   }
 
+  @SubscribeMessage('game:play')
+  handleUserInput(client: Socket, move: MakeMove)
+  {
+    const user = client.data.user;
+    if (!user) 
+    {
+      console.log('user:', user);
+      return;
+    }
+    const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
+    console.log("room in ek:", roomId);
+    if (roomId === undefined)
+    {
+      client.emit("game:error", {error: "room does not exists"})
+      client.disconnect();
+      return;
+    }
+    const room = this.gameService.getRoom(roomId);
+    const players = room.getPlayers();
+    const gameData = room.hanlePlayerMovement(move, user.id);
+    if (typeof gameData === "string")
+    {
+      return client.emit("game:error", {error: gameData});
+    }
+    // get the hand of the player
+    if (move.action === "end_turn")
+    {
+      const gameData = room.getGameData(user.id);
+      players.forEach((player) => {
+          const playerData = room.getGameData(player.id);
+          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+          sockets?.forEach((socketId:string) => {
+            this.server.to(socketId).emit("game:update", playerData);
+          });
+      });
+    }
+    else if (move.action === "play_card")
+    {
+
+    }
+  }
   
 }

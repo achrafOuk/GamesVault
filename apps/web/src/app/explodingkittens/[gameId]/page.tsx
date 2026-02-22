@@ -42,7 +42,7 @@ interface PlayerClient extends Omit<Player, 'hand' >
 }
 
 interface OpponentProfilesProps {
-opponents: PlayerClient[];
+  opponents: PlayerClient[];
 }
 
 
@@ -112,43 +112,51 @@ export default function ExplotionKittens()
     const [discard, setDiscard] = useState<tCard[]>([]);
     const [isConnected, setIsConnected] = useState(false);
 
+  useEffect(() => {
+      socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
+      if (!socket.current)
+      {
+          console.log('socket is not connected');
+          return ;
+      }
+      else
+      {
+          console.log('socket is connected');
+      }
 
-    useEffect(() => {
-    socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
-    if (!socket.current)
-    {
-        console.log('socket is not connected');
-        return ;
-    }
-    else
-    {
-        console.log('socket is connected');
-    }
+      socket.current.on('connect', () => {
+        console.log('Connected:', socket.current?.id);
+      });
 
-    socket.current.on('connect', () => {
-      console.log('Connected:', socket.current?.id);
-    });
+      socket.current.on("game:init", (data:any) =>{
+          console.log(data.player);
+          setOpponents(data.opponents);
+          setGameState(data.status);
+          setDeck(data.deck);
+          setIsPlayerTurn(data.player.isTurn);
+          setPlayer(data.player);
+          setDiscard(data.discard);
+          setIsConnected(true);
+      })
 
-    socket.current.on("game:init", (data:any) =>{
-        console.log(data.player);
-        setOpponents(data.opponents);
-        setGameState(data.status);
-        setDeck(data.deck);
-        setIsPlayerTurn(data.player.isTurn);
-        setPlayer(data.player);
-        setDiscard(data.discard);
-        setIsConnected(true);
-    })
+      socket.current.on("game:error", (data:string) =>{
+          console.log(data);
+      })
 
-    socket.current.on("game:error", (data:string) =>{
-        console.log(data);
-    })
+      socket.current.on("game:update", (data:string) =>{
+          console.log(data);
+      })
 
-    return () => {
-      socket.current?.off("game:init")
-      socket.current?.disconnect();
-    };
+      return () => {
+        socket.current?.off("game:init")
+        socket.current?.disconnect();
+      };
   }, []);
+
+  const handleEndTurn = () => {
+    if (!socket.current) return;
+    socket.current.emit("game:play", { action: "end_turn" });
+  }
 
   return (
      <GlobalLayout>
@@ -161,7 +169,9 @@ export default function ExplotionKittens()
           isPlayerTurn ? (
           <div className="flex gap-6">
             <Button variant="primary">Play</Button>
-            <Button variant="primary">End turn</Button>
+            <Button variant="primary" 
+            onClick={handleEndTurn}
+            >End turn</Button>
           </div>
           ) : <>Please wait your turn</>
         }

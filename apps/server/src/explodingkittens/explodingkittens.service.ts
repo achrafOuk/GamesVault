@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { ExplodingkittensroomsService, MakeMove } from './explodingkittensrooms.service';
+import { ExplodingkittensroomsService} from './explodingkittensrooms.service';
+import { MakeMove } from './interfaces/game';
 
 export interface User
 {

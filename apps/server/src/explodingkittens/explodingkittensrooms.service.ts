@@ -1,95 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { Card, CARDS_ASSETS, CardType, ExplodingkittensGame, ExplodingkittensGameClient, MakeMove, Player } from './interfaces/game';
 
-type CardType =
-  | 'exploding-kitten'
-  | 'defuse'
-  | 'skip'
-  | 'attack'
-  | 'shuffle'
-  | 'see-future'
-  | 'favor'
-  | 'nope'
-  | 'cat-tacocat'
-  | 'cat-hairy'
-  | 'cat-cattermelon'
-  | 'cat-rainbow'
-  | 'card-back'
-  | 'cat-beard';
-
-interface Card {
-  id?: number;
-  name: CardType;
-  asset?: string;
-  description?: string;
-}
-
-interface Player {
-  id: number;
-  name: string;
-  hand: Card[];
-  isAlive: boolean;
-  draw_count: number;
-  isTurn?: boolean;
-  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead'
-  // TODO: add time limiter for each player
-}
-
-interface ExplodingkittensGame {
-  id: number;
-  Players: Player[];
-  deck: Card[];
-  discard: Card[];
-  status: 'waiting' | 'ongoing' | 'ended';
-  // handle the current active card (attack, favor, 2 of kind, 3 of kind)
-  active_card: Card | undefined;
-  idCounter: number; // id used to give to cards
-  turnOrder: number[];
-  currentTurnIndex: number;
-}
-
-interface PlayerClient extends Omit<Player, 'hand' > {
-  hand_count: number;
-}
-
-type Pretty<T> = {
-    [k in keyof T] : T[k]
-}
-
-interface ExplodingkittensGameClient {
-  player: Player;
-  opponents: Pretty<PlayerClient>[];
-  deck: number;
-  discard: Card[];
-  status: 'waiting' | 'start' | 'ongoing' | 'ended';
-}
-
-// CARD ASSETS
-const CARDS_ASSETS: Record<CardType, Omit<Card, 'id'>> = {
-  'exploding-kitten': { name: 'exploding-kitten', asset: 'https://explodi.ng/images/cards/exploding-kitten/artworks/Exploding-Kitten-House-Grenade.jpg', description: '' },
-  'defuse': { name: 'defuse', asset: 'https://explodi.ng/images/cards/defuse/artworks/Defuse-Via-3AM-Flatulence.jpg', description: '' },
-  'skip': { name: 'skip', asset: 'https://explodi.ng/images/cards/skip/artworks/Skip-Commandeer-a-Bunnyraptor.jpg', description: '' },
-  'attack': { name: 'attack', asset: 'https://explodi.ng/images/cards/attack-2x/artworks/Attack-Bear-o-Dactyl.jpg', description: '' },
-  'shuffle': { name: 'shuffle', asset: 'https://explodi.ng/images/cards/shuffle/artworks/Shuffle-A-Kraken-Emerges-and-Hes-Super-Upset.jpg', description: '' },
-  'see-future': { name: 'see-future', asset: 'https://explodi.ng/images/cards/see-the-future-3x/artworks/See-the-Future-Ask-the-All-Seeing-Goat-Wizard.jpg', description: '' },
-  'favor': { name: 'favor', asset: 'https://explodi.ng/images/cards/favor/artworks/Favor-Fall-So-Deeply-in-Love.jpg', description: '' },
-  'nope': { name: 'nope', asset: 'https://explodi.ng/images/cards/nope/artworks/Nope-a-Nope-Ninja.jpg', description: '' },
-  'cat-tacocat': { name: 'cat-tacocat', asset: 'https://explodi.ng/images/cards/cat-card/artworks/Tacocat.jpg', description: '' },
-  'cat-hairy': { name: 'cat-hairy', asset: 'https://explodi.ng/images/cards/cat-card/artworks/Hairy-Potato-Cat.jpg', description: '' },
-  'cat-cattermelon': { name: 'cat-cattermelon', asset: 'https://explodi.ng/images/cards/cat-card/artworks/Cattermelon.jpg', description: '' },
-  'cat-rainbow': { name: 'cat-rainbow', asset: 'https://explodi.ng/images/cards/cat-card/artworks/Rainbow-Ralphing-Cat.jpg', description: '' },
-  'cat-beard': { name: 'cat-beard', asset: 'https://explodi.ng/images/cards/cat-card/artworks/Beard-Cat.jpg', description: '' },
-  'card-back': { name: 'card-back', asset: 'https://x.boardgamearena.net/data/themereleases/current/games/explodingkittens/250114-0856/img/exploding-kittens-base-back.jpg', description: '' },
-};
-
-export type MakeMove = |
-{
-  "action": "play_card",
-  "selected_card": Card['id'][],
-} | 
-{
-  "action": "end_turn",
-  "selected_card": Card['id'][],
-}
 
 // class that handle the game logic of each room, and store the game data
 // @Injectable()
@@ -99,6 +10,7 @@ export class ExplodingkittensroomsService {
      private initPlayerData(player: Pick<Player, 'id' | 'name'>): Player {
         return { ...player, hand: [], isAlive: true, draw_count: 1, status: 'waiting' };
     }
+
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
     {
         const players_data = players.map((p) => this.initPlayerData(p));
@@ -264,13 +176,15 @@ export class ExplodingkittensroomsService {
     // -------------------------------
     private isPlayerTurn(playerId: Player['id'])
     {
+
         if (!this.isPlayerInRoom(playerId))
         {
             console.error('error');
             return ;
         }
-        let room = this.game;
-        return room.turnOrder[room.currentTurnIndex] === playerId;
+        // console.log("turn:", typeof playerId, playerId, "current turn:", typeof this.game.currentTurnIndex, this.game.currentTurnIndex);
+        // console.log("is player turn:", room.turnOrder[room.currentTurnIndex] === playerId);
+        return this.game.currentTurnIndex === playerId;
     }
 
     private drawCard(player: Pick<Player, 'id' | 'draw_count'>,)
@@ -357,6 +271,8 @@ export class ExplodingkittensroomsService {
         // nope (need to handle multiple nopes)
         const player = this.game.Players.find((p) => p.id === playerId);
         if (!player) return ;
+
+        console.log("user id:", typeof playerId, playerId, "current turn:", typeof this.game.currentTurnIndex, this.game.currentTurnIndex);
         if (!this.isPlayerTurn(player.id)) 
         {
             return 'you are allowed to play this move';
@@ -417,6 +333,17 @@ export class ExplodingkittensroomsService {
             player.status = 'waiting';
             return true;
         }
+    }
+    public getPlayerHand(playerId: Player['id'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId);
+        if (!player) return [];
+        return player.hand;
+    }
+
+    public getPlayers()
+    {
+        return this.game.Players;
     }
 }
 
