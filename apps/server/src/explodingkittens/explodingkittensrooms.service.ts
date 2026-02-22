@@ -102,7 +102,6 @@ export class ExplodingkittensroomsService {
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
     {
         const players_data = players.map((p) => this.initPlayerData(p));
-        // console.log("here:", roomId, players);
         this.game = {
             id: roomId,
             Players: players_data,
@@ -114,6 +113,7 @@ export class ExplodingkittensroomsService {
             turnOrder: [],
             currentTurnIndex: 0,
         };
+        this.loadGameAssets();
     }
 
     // function to start the game
@@ -140,18 +140,23 @@ export class ExplodingkittensroomsService {
             discard: this.game.discard,
             player: this.game.Players.find((p) => p.id === clientId)!,
             opponents: this.game.Players
-            .filter((p) => p.id === clientId)
+            .filter((p) => p.id !== clientId)
             .map((p)=>{
                 return {
                     hand_count:p.hand.length,
                     id: p.id,
                     name: p.name,
                     isAlive: p.isAlive,
-                    isTurn: p.isTurn,
+                    isTurn: this.game.currentTurnIndex === p.id,
                     draw_count: p.draw_count,
-                    status: p.status,
+                    status: this.game.currentTurnIndex === p.id ? 'thinking' : 'waiting',
                 };
-            })
+            }),
+        }
+        gameDataClient.player = {
+            ...gameDataClient.player, 
+            status : this.game.currentTurnIndex === clientId ? 'thinking' : 'waiting',
+            isTurn: this.game.currentTurnIndex === clientId,
         }
         return gameDataClient;
     }

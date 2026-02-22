@@ -1,9 +1,101 @@
 'use client'
 
+import { Button } from "@/components/atoms/button";
 import GlobalLayout from "@/components/layouts/global-layout";
 import { useParams } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
+
+
+
+interface tCard  {
+	id?: number;
+	name: string;
+	asset?: string;
+	description?: string;
+}
+
+const CARDS_ASSETS: Record<string, Omit<tCard, "id">> = {
+  'card-back': { 
+    name: 'card-back', 
+    asset: 'https://x.boardgamearena.net/data/themereleases/current/games/explodingkittens/250114-0856/img/exploding-kittens-base-back.jpg', 
+    description: ''
+  },
+};
+
+interface Player  {
+  id: number;
+  name: string;
+  isAlive: boolean;
+  hand_count?: number;
+  // image: string; // image URL
+  isTurn: boolean;
+  isPlayer: boolean;
+  hand:tCard[]
+};
+
+
+
+interface PlayerClient extends Omit<Player, 'hand' >
+{
+  hand_count: number;
+}
+
+interface OpponentProfilesProps {
+opponents: PlayerClient[];
+}
+
+
+function Card({ card, selectCard, selectedCards }: {
+  card: tCard;
+  selectCard?: React.Dispatch<React.SetStateAction<tCard[]>>;
+  selectedCards: tCard[];
+}) {
+  const isSelected = selectedCards.some(c => c.id === card.id);
+
+  const handleClick = () => {
+    if (!selectCard) return;
+
+    selectCard(prev => {
+      if (isSelected) {
+        // Remove card if already selected
+        return prev.filter(c => c.id !== card.id);
+      } 
+        // Add card if not selected
+      return [...prev, card];
+    });
+  };
+
+  return (
+    <>
+    <img
+      src={card.asset}
+      className={`w-[149px] h-[208px] hover:cursor-pointer ${
+        isSelected ? "border-4 border-green-500" : ""
+      }`}
+      onClick={handleClick}
+    />
+    </>
+  );
+}
+
+
+function OpponentProfiles({ opponents }: OpponentProfilesProps) {
+    const visibleOpponents = opponents; // max displayed = 2
+    return (
+    <div className="flex gap-4 justify-center">
+        {
+          opponents.map((opponent:PlayerClient)=>(
+            <div className="text-center flex flex-col text-2xl" key={opponent.id}>
+              <>{opponent.name}</>
+              {/* <img src={opponent.image} alt="img" className="w-24 h-24 rounded-full"/> */}
+              <div className="">{opponent.hand_count}</div>
+            </div>
+          )
+        )}
+    </div>
+    );
+}
 
 export default function ExplotionKittens()
 {
@@ -11,6 +103,15 @@ export default function ExplotionKittens()
     const gameId = param.gameId as string;
     // const mounted = useRef<boolean>(false);
     const socket = useRef<Socket | null>(null);
+     const [opponents, setOpponents] = useState<PlayerClient[]>([]);
+    const [gameState, setGameState] = useState<'loading' | 'start'| 'turn' | 'waiting'>('loading');
+    const [deck, setDeck] = useState<number>(0);
+    const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>(false);
+    const [player, setPlayer] = useState<Player | null>(null);
+    const [selectedCard, SelectCard] = useState<tCard[]>([]);
+    const [discard, setDiscard] = useState<tCard[]>([]);
+    const [isConnected, setIsConnected] = useState(false);
+
 
     useEffect(() => {
     socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -29,7 +130,14 @@ export default function ExplotionKittens()
     });
 
     socket.current.on("game:init", (data:any) =>{
-        console.log(data);
+        console.log(data.player);
+        setOpponents(data.opponents);
+        setGameState(data.status);
+        setDeck(data.deck);
+        setIsPlayerTurn(data.player.isTurn);
+        setPlayer(data.player);
+        setDiscard(data.discard);
+        setIsConnected(true);
     })
 
     socket.current.on("game:error", (data:string) =>{
@@ -43,8 +151,48 @@ export default function ExplotionKittens()
   }, []);
 
   return (
-  <GlobalLayout>
-          game {gameId}
-  </GlobalLayout>
+     <GlobalLayout>
+      <div className="flex h-fit w-full flex-col-reverse justify-center gap-15 bg-red-300 p-10">
+        {/* PLAYER HAND */}
+        <div className="flex flex-col items-center gap-1.5">
+          <div className="text-2xl font-bold">{player?.name}'s hand</div>
+
+        {
+          isPlayerTurn ? (
+          <div className="flex gap-6">
+            <Button variant="primary">Play</Button>
+            <Button variant="primary">End turn</Button>
+          </div>
+          ) : <>Please wait your turn</>
+        }
+
+          <div className="flex gap-4">
+            {player?.hand.map((card) => (
+              <Card
+                key={card.id}
+                card={card}
+                selectCard={SelectCard}
+                selectedCards={selectedCard}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* DECK / DISCARD */}
+        <div className="flex justify-center gap-5">
+          <div className="flex flex-col items-center">
+            <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
+            <div>{deck} left</div>
+          </div>
+
+          <div className="bg-gray-700 w-[149px] h-[208px] flex items-center justify-center">
+            Discard
+          </div>
+        </div>
+
+        {/* OPPONENTS */}
+        <OpponentProfiles opponents={opponents} />
+      </div>
+    </GlobalLayout>
   )
 }
