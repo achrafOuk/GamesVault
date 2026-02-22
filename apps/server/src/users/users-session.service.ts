@@ -25,7 +25,7 @@ export class UsersSessionService {
     private authService: AuthService,
   ) {}
 
-  async handleUserConnect(client: Socket) {
+  public async handleUserConnect(client: Socket) {
     try {
       const token = extractJwtFromSocket(client);
       if (!token) throw new Error('no access token found');
@@ -56,11 +56,11 @@ export class UsersSessionService {
     }
   }
 
-  getInstanceId() {
+  public getInstanceId() {
     return this.instanceId;
   }
 
-  async handleUserDisconnect(client: Socket) {
+  public async handleUserDisconnect(client: Socket) {
     if (client.user) {
       const userId = client.user.id;
       const user_session = this.usersSockets.get(userId);
@@ -79,7 +79,7 @@ export class UsersSessionService {
     }
   }
 
-  setUserTeam(userId: UserDto['id'], teamId: number | null) {
+  public setUserTeam(userId: UserDto['id'], teamId: number | null) {
     const user_session = this.usersSockets.get(+userId);
     if (!user_session) return;
     user_session.teamId = teamId;
@@ -87,14 +87,15 @@ export class UsersSessionService {
     this.usersSockets.set(+userId, user_session);
   }
 
-  setUserRoom(userId: UserDto['id'], roomId: string | null) {
+  public setUserRoom(userId: UserDto['id'], roomId: string | null) {
     const user_session = this.usersSockets.get(+userId);
     if (!user_session) return;
     user_session.roomId = roomId;
     this.usersSockets.set(+userId, user_session);
   }
 
-  getUserSession(userId: UserDto['id']) {
+  public getUserSession(userId: UserDto['id']) {
     return this.usersSockets.get(userId) || null;
   }
-}
+
+} 

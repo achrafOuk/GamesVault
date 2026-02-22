@@ -102,7 +102,7 @@ export class ExplodingkittensroomsService {
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
     {
         const players_data = players.map((p) => this.initPlayerData(p));
-        console.log("here:", roomId, players);
+        // console.log("here:", roomId, players);
         this.game = {
             id: roomId,
             Players: players_data,

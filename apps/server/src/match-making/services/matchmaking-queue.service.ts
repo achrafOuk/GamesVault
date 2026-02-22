@@ -89,7 +89,7 @@ export class MatchmakingQueueService {
       this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
       this.removeFromWaitingQueue(team.id);
 
-      console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
+      // console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
       // For football, create a second team
       if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
         const team2 = sameConfigTeams.shift()!;
@@ -113,13 +113,12 @@ export class MatchmakingQueueService {
         // console.log("CREATE new rooms");
         result.roomId = roomAssignment.roomId;
       }
-      else (result && result.team1)
+      else if (result && result.team1)
       {
-        console.log("CREATE new rooms for card game");
         const team1PlayerIds:User[] = result.team1.players.map((p) => ({id: p.id, name: p.username}));
-        console.log("team:", team1PlayerIds);
         const roomAssignment = this.secondGameService.createRoom(team1PlayerIds)
         result.roomId = roomAssignment.toString();
+        console.log('room:', result.roomId);
       }
       return result;
     }

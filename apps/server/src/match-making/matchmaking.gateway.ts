@@ -139,8 +139,6 @@ export class MatchmakingGateway
         return;
       }
       const res = await this.matchmakingQueueService.matchMaking(user.id);
-      console.log("------------------------------------------------");
-      console.log("res:", res?.team1?.players);
       // first game
       if (res && res.team1 && res.team2)
       {

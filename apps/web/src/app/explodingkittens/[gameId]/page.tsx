@@ -3,24 +3,42 @@
 import GlobalLayout from "@/components/layouts/global-layout";
 import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
-import { io } from "socket.io-client";
-
+import { io, Socket } from "socket.io-client";
 
 export default function ExplotionKittens()
 {
     const param = useParams();
     const gameId = param.gameId as string;
-    const mounted = useRef<boolean>(false);
+    // const mounted = useRef<boolean>(false);
+    const socket = useRef<Socket | null>(null);
 
     useEffect(() => {
-    const socket = io(process.env.NEXT_PUBLIC_SOCKET_SERVER);
+    socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
+    if (!socket.current)
+    {
+        console.log('socket is not connected');
+        return ;
+    }
+    else
+    {
+        console.log('socket is connected');
+    }
 
-    socket.on("game:init", (data:any) =>{
+    socket.current.on('connect', () => {
+      console.log('Connected:', socket.current?.id);
+    });
+
+    socket.current.on("game:init", (data:any) =>{
+        console.log(data);
+    })
+
+    socket.current.on("game:error", (data:string) =>{
         console.log(data);
     })
 
     return () => {
-      socket.off("game:init")
+      socket.current?.off("game:init")
+      socket.current?.disconnect();
     };
   }, []);
 
