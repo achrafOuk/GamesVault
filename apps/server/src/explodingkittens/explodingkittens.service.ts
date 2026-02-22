@@ -15,6 +15,7 @@ export class ExplodingkittensService {
     public createRoom(players:User[])
     {
         const roomId = this.rooms.size + 1;
+        console.log("roomId:", roomId);
         const new_room = new ExplodingkittensroomsService(roomId, players);
         this.rooms.set(roomId, new_room);
         return roomId;
@@ -37,7 +38,20 @@ export class ExplodingkittensService {
         return this.rooms[roomId];
     }
 
-    public handleUserInput(  roomId: number, move: MakeMove, playerId: number,) {
+    public getPlayerRoom(playerId: number)
+    {
+        for (const [roomId, room] of this.rooms)
+        {
+            let isPlayerRoom = room.getRoomPlayers().findIndex((player) => player.id === playerId);
+            if (isPlayerRoom !== -1)
+            {
+                return roomId;
+            }
+        }
+        return false
+    }
+
+    public handleUserInput( roomId: number, move: MakeMove, playerId: number,) {
         // todo: impliment this
         const room =  this.getRoomById(roomId);
         if (!room)
@@ -48,5 +62,15 @@ export class ExplodingkittensService {
         {
             return 'the room does not exists';
         }
+    }
+
+    public initGameRoom(roomId: number,)
+    {
+        const room =  this.getRoomById(roomId);
+        if (!room)
+        {
+            return 'the room does not exists';
+        }
+        return room.getGameData(roomId);
     }
 }

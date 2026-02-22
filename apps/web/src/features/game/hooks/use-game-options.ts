@@ -72,18 +72,17 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		({ roomId }) => {
 			if (roomId )
 			{
+				setTeamId(null);
+				setIsTeamDialogOpen(false);
 				// redirect user to game room
 				if (config.game_type === "football") {
-					setTeamId(null);
-					setIsTeamDialogOpen(false);
 					router.push(`/game/${roomId}`);
 				}
 				else if (config.game_type === "explosion_kittens")
 				{
-					// TODO: redirect user to explosion_kittens room
+					router.push(`/explodingkittens/${roomId}`);
 				}
 			}
-			
 		},
 	);
 

@@ -132,8 +132,6 @@ export class MatchmakingGateway
     // {
       const user = client.data.user;
       const team = await this.teamService.getUserTeam(user.id);
-      // TODO: send this to client
-      // client.emit("matchmaking:message", { message: 'please wait' });
       if (!team)
       {
         client.emit('matchmaking:error', { message: 'you are not in any team' });
@@ -143,27 +141,37 @@ export class MatchmakingGateway
       const res = await this.matchmakingQueueService.matchMaking(user.id);
       console.log("------------------------------------------------");
       console.log("res:", res?.team1?.players);
+      // first game
       if (res && res.team1 && res.team2)
       {
-        client.emit("matchmaking:message", { message: 'match making found' });
-        this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
-          opponentTeam: res.team2,
-          roomId: res.roomId,
-        });
-        this.server.to(`team-${res.team2.id}`).emit('matchmaking:match-found', {
-          opponentTeam: res.team1,
-          roomId: res.roomId,
-        });
-      }
-      else if (res && res.team1)
-      {
-        this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
-          roomId: res.roomId,
+        let teams = [...res.team1.players, ...res.team2.players];
+        teams.forEach((p)=>{
+          const sockets = this.usersStatusService.getUserSession(p.id);
+          sockets?.sockets.forEach((s:string) =>{
+            this.server.to(s).emit('matchmaking:match-found', {
+            opponentTeam: res.team2,
+            roomId: res.roomId,
+          });
+          })
         })
       }
-      // console.log("change:", res);
-      this.handleTeamChange(team);
-    // }
+      // second game
+      else if (res && res.team1)
+      {
+        res?.team1.players.forEach((p)=>{
+          const sockets = this.usersStatusService.getUserSession(p.id);
+          sockets?.sockets.forEach((s:string) =>{
+            this.server.to(s).emit('matchmaking:match-found', {
+            roomId: res.roomId,
+          });
+          })
+        })
+      }
+      else if (!res)
+      {
+        this.handleTeamChange(team);
+      }
+
   }
 
   @SubscribeMessage('matchmaking:cancel-matchmaking')

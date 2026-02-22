@@ -47,13 +47,17 @@ interface ExplodingkittensGame {
   currentTurnIndex: number;
 }
 
-interface PlayerClient extends Omit<Player, 'hand'> {
+interface PlayerClient extends Omit<Player, 'hand' > {
   hand_count: number;
+}
+
+type Pretty<T> = {
+    [k in keyof T] : T[k]
 }
 
 interface ExplodingkittensGameClient {
   player: Player;
-  opponents: PlayerClient[];
+  opponents: Pretty<PlayerClient>[];
   deck: number;
   discard: Card[];
   status: 'waiting' | 'start' | 'ongoing' | 'ended';
@@ -98,14 +102,18 @@ export class ExplodingkittensroomsService {
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
     {
         const players_data = players.map((p) => this.initPlayerData(p));
-        this.game.id = roomId;
-        this.game.Players = players_data;
-        this.game.deck= [];
-        this.game.discard= [];
-        this.game.status= 'waiting';
-        this.game.idCounter= 0;
-        this.game.turnOrder= [];
-        this.game.currentTurnIndex= 0;
+        console.log("here:", roomId, players);
+        this.game = {
+            id: roomId,
+            Players: players_data,
+            deck: [],
+            discard: [],
+            status: 'waiting',
+            active_card: undefined,
+            idCounter: 0,
+            turnOrder: [],
+            currentTurnIndex: 0,
+        };
     }
 
     // function to start the game
@@ -120,6 +128,32 @@ export class ExplodingkittensroomsService {
         this.determinePlayOrder(game);
         this.setCurrentPlayer(game);
         game.status = 'ongoing';
+    }
+
+    public getGameData(clientId: Player['id'])
+    {
+        const game = this.game;
+        if (game.Players.length <= 0) throw new Error('Not enough players');
+        const gameDataClient:ExplodingkittensGameClient = {
+            status: game.status,
+            deck: this.game.deck.length,
+            discard: this.game.discard,
+            player: this.game.Players.find((p) => p.id === clientId)!,
+            opponents: this.game.Players
+            .filter((p) => p.id === clientId)
+            .map((p)=>{
+                return {
+                    hand_count:p.hand.length,
+                    id: p.id,
+                    name: p.name,
+                    isAlive: p.isAlive,
+                    isTurn: p.isTurn,
+                    draw_count: p.draw_count,
+                    status: p.status,
+                };
+            })
+        }
+        return gameDataClient;
     }
 
     public getRoomPlayers()

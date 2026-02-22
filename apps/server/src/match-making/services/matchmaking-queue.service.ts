@@ -97,7 +97,6 @@ export class MatchmakingQueueService {
         this.removeFromWaitingQueue(team2.id);
         result.team2 = team2;
       }
-      // CREATE new rooms
       if (result && result.team1 && result.team2) 
       {
         const team1PlayerIds = result.team1.players.map((p) => ({id: p.id, username: p.username}));
@@ -117,14 +116,11 @@ export class MatchmakingQueueService {
       else (result && result.team1)
       {
         console.log("CREATE new rooms for card game");
-        // ExplodingkittensroomsService
-        console.log("result:", result.team1.players);
         const team1PlayerIds:User[] = result.team1.players.map((p) => ({id: p.id, name: p.username}));
         console.log("team:", team1PlayerIds);
-        // const roomAssignment = this.secondGameService.createRoom(team1PlayerIds)
-        // result.roomId = roomAssignment.toString();
+        const roomAssignment = this.secondGameService.createRoom(team1PlayerIds)
+        result.roomId = roomAssignment.toString();
       }
-      // console.log('result:', result);
       return result;
     }
     catch(e: unknown)
