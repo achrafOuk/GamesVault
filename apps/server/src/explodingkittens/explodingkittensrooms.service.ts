@@ -36,7 +36,8 @@ export class ExplodingkittensroomsService {
         game.deck = this.shuffle(game.deck);
         game.Players = this.giveDefuseCards(game.Players, game.idCounter);
         game.Players = this.dealInitialCards(game.deck, game.Players);
-        game.deck = this.insertExplodingKittens(game.deck, game.Players, game.idCounter);
+        console.log("id count:", game.idCounter);
+        game.deck = this.insertExplodingKittens(game.deck, game.Players, game.deck.length);
         this.determinePlayOrder(game);
         this.setCurrentPlayer(game);
         game.status = 'ongoing';
@@ -46,9 +47,7 @@ export class ExplodingkittensroomsService {
     {
         const game = this.game;
         if (game.Players.length <= 0) throw new Error('Not enough players');
-        console.log("client id", clientId, "current turn:", game.turnOrder[game.currentTurnIndex]);
-        // const gameDataClient:ExplodingkittensGameClient = {
-        const gameDataClient = {
+        const gameDataClient:ExplodingkittensGameClient = {
             status: game.status,
             deck: this.game.deck.length,
             discard: this.game.discard,
@@ -66,7 +65,6 @@ export class ExplodingkittensroomsService {
                     status: game.turnOrder[game.currentTurnIndex] === p.id ? 'thinking' : 'waiting',
                 };
             }),
-            turns: game.turnOrder,
         }
         gameDataClient.player = {
             ...gameDataClient.player, 
@@ -135,7 +133,7 @@ export class ExplodingkittensroomsService {
     private buildDeck(): Card[] {
         const deck: Card[] = [];
         const add = (name: CardType, count: number) => {
-        for (let i = 0; i < count; i++) deck.push({ id: deck.length, ...CARDS_ASSETS[name] });
+            for (let i = 0; i < count; i++) deck.push({ id: deck.length, ...CARDS_ASSETS[name] });
         };
         add('defuse', 6);
         add('attack', 4);
@@ -182,11 +180,9 @@ export class ExplodingkittensroomsService {
 
         if (!this.isPlayerInRoom(playerId))
         {
-            console.error('error');
             return ;
         }
         // console.log("is player turn:", room.turnOrder[room.currentTurnIndex] === playerId);
-        console.log("turn:", typeof this.game.turnOrder[this.game.currentTurnIndex], "player id:", typeof playerId);
         return this.game.turnOrder[this.game.currentTurnIndex] === playerId;
     }
 
@@ -278,7 +274,7 @@ export class ExplodingkittensroomsService {
             return 'you are not in the room';
         }
 
-        console.log("move:", move.action === "end_turn" ? "end turn" : "play card");
+        // console.log("move:", move.action === "end_turn" ? "end turn" : "play card");
         if (!this.isPlayerTurn(player.id)) 
         {
             return 'you are allowed to play this move';
@@ -334,7 +330,6 @@ export class ExplodingkittensroomsService {
         }
         else if (move.action === "end_turn")
         {
-            console.log("end turn:", move.action, "player id:", playerId);
             this.drawCard(player);
             this.nextTurn();
             player.status = 'waiting';
