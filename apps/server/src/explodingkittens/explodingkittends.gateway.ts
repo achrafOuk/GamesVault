@@ -41,26 +41,37 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const user = client.data.user;
     if (!user) 
     {
-      console.log('user:', user);
+      // console.log('user:', user);
       return;
     }
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
-    console.log("room in ek:", roomId);
+    // console.log("room in ek:", roomId);
     if (roomId === undefined)
     {
       client.emit("game:error", {error: "room does not exists"})
-      console.log("game:error", {error: "room does not exists"});
+      // console.log("game:error", {error: "room does not exists"});
       client.disconnect();
       return;
     }
+    await this.userSessionService.handleUserConnect(client);
     const gameData = this.gameService.getRoom(roomId).getGameData(client.data.user.id);
     client.join(`roomId-${roomId}`);
-    console.log("handle connection")
     client.emit('game:init', gameData)
-    console.log('game data:', gameData);
+    //console.log('game data:', gameData);
   }
 
-  handleDisconnect(client: Socket) {
+  async handleDisconnect(client: Socket) {
+     if (client.data.user == null) {
+      return;
+    }
+    await this.userSessionService.handleUserDisconnect(client);
+    const userId = client.data.user.id;
+    
+    const roomId = this.gameService.getPlayerRoom(parseInt(client.data.user.id));
+    const room = [...client.rooms].filter((r) => r.startsWith(`roomId-${roomId}`));
+    if (room && room.length > 0) {
+      client.leave(room[0]);
+    }
   }
 
   @SubscribeMessage('game:play')
@@ -69,11 +80,11 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const user = client.data.user;
     if (!user) 
     {
-      console.log('user:', user);
+      //console.log('user:', user);
       return;
     }
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
-    console.log("room in ek:", roomId);
+    // console.log("room in ek:", roomId);
     if (roomId === undefined)
     {
       client.emit("game:error", {error: "room does not exists"})
@@ -90,10 +101,11 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     // get the hand of the player
     if (move.action === "end_turn")
     {
-      const gameData = room.getGameData(user.id);
+      console.log("send update");
       players.forEach((player) => {
           const playerData = room.getGameData(player.id);
           const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+          console.log("sockets:", sockets?.size);
           sockets?.forEach((socketId:string) => {
             this.server.to(socketId).emit("game:update", playerData);
           });

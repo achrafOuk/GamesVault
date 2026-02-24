@@ -129,7 +129,7 @@ export default function ExplotionKittens()
       });
 
       socket.current.on("game:init", (data:any) =>{
-          console.log(data.player);
+          console.log('init:',data);
           setOpponents(data.opponents);
           setGameState(data.status);
           setDeck(data.deck);
@@ -143,11 +143,18 @@ export default function ExplotionKittens()
           console.log(data);
       })
 
-      socket.current.on("game:update", (data:string) =>{
-          console.log(data);
+      socket.current.on("game:update", (data:any) =>{
+          console.log('update:',data);
+          setOpponents(data.opponents);
+          setGameState(data.status);
+          setDeck(data.deck);
+          setIsPlayerTurn(data.player.isTurn);
+          setPlayer(data.player);
+          setDiscard(data.discard);
       })
 
       return () => {
+        socket.current?.off("game:update")
         socket.current?.off("game:init")
         socket.current?.disconnect();
       };
@@ -155,6 +162,7 @@ export default function ExplotionKittens()
 
   const handleEndTurn = () => {
     if (!socket.current) return;
+    console.log("end turn");
     socket.current.emit("game:play", { action: "end_turn" });
   }
 

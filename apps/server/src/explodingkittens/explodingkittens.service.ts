@@ -16,10 +16,8 @@ export class ExplodingkittensService {
     public createRoom(players:User[])
     {
         const roomId = this.rooms.size + 1;
-        console.log('players:', players);
         const new_room = new ExplodingkittensroomsService(roomId, players);
         this.rooms.set(roomId, new_room);
-        console.log('create room:', roomId)
         return roomId;
     }
 
@@ -44,7 +42,7 @@ export class ExplodingkittensService {
     {
         for (const [roomId, room] of this.rooms)
         {
-            console.log('players:', room.getRoomPlayers())
+            // console.log('players:', room.getRoomPlayers())
             const isPlayerRoom = room.getRoomPlayers().findIndex((player) => player.id === playerId);
             if (isPlayerRoom !== -1)
             {
