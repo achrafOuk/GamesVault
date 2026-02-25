@@ -100,7 +100,6 @@ export interface RoomAssignment {
 export enum PowerupType {
   SPEED = 'SPEED',
   POWER_SHOT = 'POWER_SHOT',
-  SHIELD = 'SHIELD',
 }
 
 export interface Powerup {

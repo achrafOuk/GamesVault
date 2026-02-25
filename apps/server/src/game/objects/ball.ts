@@ -19,7 +19,7 @@ export class Ball {
   velocity!: { x: number; y: number; };
   friction!: number;
   d!: { x: number; y: number; };
-  status!: 'owned' | 'kicked' | 'started';
+  status!: 'owned' | 'kicked' | 'started' | 'power_kicked';
   radius!: number;
   angle!: number;
   ownerId!: number | null;

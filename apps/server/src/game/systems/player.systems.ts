@@ -1,20 +1,23 @@
 import { clampPlayerToField } from '../extra/clamps';
 import { MOVE_SPEED, TURN_SPEED } from '../constants/game';
-import { PlayerInput } from '@ft_transcendence/shared';
+import { PlayerEffect, PlayerInput } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
-export function applyPlayerInputSystem(player: Player, input: PlayerInput) {
+export function applyPlayerInputSystem(player: Player, input: PlayerInput, effects: PlayerEffect[] | null) {
+  const has_speed_boost = effects?.some((effect) => effect.type === 'SPEED');
+  const speed_multiplier = has_speed_boost ? 1.5 : 1.0;
+  
   if (input.turn_left) player.angle -= TURN_SPEED;
   if (input.turn_right) player.angle += TURN_SPEED;
 
   if (input.up)
-    player.position.y -= MOVE_SPEED;
+    player.position.y -= MOVE_SPEED * speed_multiplier;
   if (input.down)
-    player.position.y += MOVE_SPEED;
+    player.position.y += MOVE_SPEED * speed_multiplier;
   if (input.right)
-    player.position.x += MOVE_SPEED;
+    player.position.x += MOVE_SPEED * speed_multiplier;
   if (input.left)
-    player.position.x -= MOVE_SPEED;
+    player.position.x -= MOVE_SPEED * speed_multiplier;
   // min: player radius | max: 100% - player radius
   clampPlayerToField(player);
 }

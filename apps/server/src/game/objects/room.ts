@@ -149,8 +149,9 @@ export class Room {
     input: PlayerInput | undefined,
   ) {
     if (!input) return;
-    applyPlayerInputSystem(player, input);
-    applyPlayerBallInteractions(player_id, input, this.ball);
+    const effects = this.playerEffects.get(player_id) || null;
+    applyPlayerInputSystem(player, input, effects);
+    applyPlayerBallInteractions(player_id, input, this.ball, effects);
   }
 
   private recordGoal(scoringTeamKey: 'A' | 'B') {

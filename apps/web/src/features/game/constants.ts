@@ -18,15 +18,7 @@ export const ASSETS: AssetDescriptor[] = [
 	},
 	{
 		name: "powerup_SPEED",
-		path: "/game_1_imgs/powerups/powershot.png",
-	},
-	{
-		name: "powerup_SHIELD",
-		path: "/game_1_imgs/powerups/powershot.png",
-	},
-	{
-		name: "powershot",
-		path: "/game_1_imgs/powerups/powershot.png",
+		path: "/game_1_imgs/powerups/speed.png",
 	},
 ]
 	.concat(
