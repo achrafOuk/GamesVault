@@ -75,16 +75,15 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
   }
 
   @SubscribeMessage('game:play')
+  // TODO: handle input validation
   handleUserInput(client: Socket, move: MakeMove)
   {
     const user = client.data.user;
     if (!user) 
     {
-      //console.log('user:', user);
       return;
     }
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
-    // console.log("room in ek:", roomId);
     if (roomId === undefined)
     {
       client.emit("game:error", {error: "room does not exists"})
@@ -93,28 +92,26 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
     const room = this.gameService.getRoom(roomId);
     const players = room.getPlayers();
+    console.log("move:", move);
     const gameData = room.hanlePlayerMovement(move, user.id);
     if (typeof gameData === "string")
     {
       return client.emit("game:error", {error: gameData});
     }
-    // get the hand of the player
-    if (move.action === "end_turn")
+    if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future")
     {
-      console.log("send update");
-      players.forEach((player) => {
-          const playerData = room.getGameData(player.id);
-          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
-          console.log("sockets:", sockets?.size);
-          sockets?.forEach((socketId:string) => {
-            this.server.to(socketId).emit("game:update", playerData);
-          });
-      });
+      // display 3 cards to the player
+      client.emit("game:see_future", gameData.cards);
     }
-    else if (move.action === "play_card")
-    {
+    // update the game data for all players
+    players.forEach((player) => {
+        const playerData = room.getGameData(player.id);
+        const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+        sockets?.forEach((socketId:string) => {
+          this.server.to(socketId).emit("game:update", playerData);
+        });
+    });
 
-    }
   }
   
 }

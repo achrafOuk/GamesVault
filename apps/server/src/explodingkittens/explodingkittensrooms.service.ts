@@ -36,7 +36,7 @@ export class ExplodingkittensroomsService {
         game.deck = this.shuffle(game.deck);
         game.Players = this.giveDefuseCards(game.Players, game.idCounter);
         game.Players = this.dealInitialCards(game.deck, game.Players);
-        console.log("id count:", game.idCounter);
+        // console.log("id count:", game.idCounter);
         game.deck = this.insertExplodingKittens(game.deck, game.Players, game.deck.length);
         this.determinePlayOrder(game);
         this.setCurrentPlayer(game);
@@ -204,6 +204,7 @@ export class ExplodingkittensroomsService {
 
     private validatePlayedCards(player: Player, selectedCards: Card[]) {
         // Must play 1–3 cards
+        // console.log("validate played cards", selectedCards);
         if (selectedCards.length < 1 || selectedCards.length > 3) {
             return false;
         }
@@ -250,9 +251,13 @@ export class ExplodingkittensroomsService {
     private resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {
         const resolved: Card[] = [];
         for (const id of ids) {
-        const card = player.hand.find((c) => c.id === id);
-        if (!card) return null;
-        resolved.push(card);
+            const card = player.hand.find((c) => c.id === id);
+            if (!card)
+            {
+                console.log("missing card:", id);
+                return null;
+            }
+            resolved.push(card);
         }
         return resolved;
     }
@@ -281,13 +286,11 @@ export class ExplodingkittensroomsService {
         }
         if (move.action === "play_card")
         {
-            const cardIds: number[] = move.selected_card
-            .map((c:any) => c.id)
-            .filter((id): id is number => id !== undefined);
-            const cards = this.resolveCardsFromHand(
-                player!,
-                cardIds,
-            );
+            const cardIds: number[] = move.selected_card as number[];
+            console.log("selected cards:", cardIds);
+            // console.log("player hand:", player.hand);
+            const cards = this.resolveCardsFromHand( player!, cardIds,);
+            console.log("resolved cards:", cards);
             if (!cards)
             {
                 return "you cannot play card(s) you don't have"
@@ -307,21 +310,24 @@ export class ExplodingkittensroomsService {
                 if (idx !== -1) {
                     const [removed] = player.hand.splice(idx, 1);
                     this.game.discard.push(removed);
+                    console.log("discard pile:", this.game.discard);
                 }
             }
             if (cards.length === 1)
             {
                 if (cards[0].name === "skip")
                 {
-                    return this.skipTurn(player);
+                    this.skipTurn(player);
+                    return {action: "skip"};
                 }
                 else if (cards[0].name === "see-future")
                 {
-                    return this.seeTheFuture();
+                    return {action: "see_future", cards: this.seeTheFuture()};
                 }
                 else if (cards[0].name === "shuffle")
                 {
-                    return this.shuffle(this.game.deck);
+                    this.shuffle(this.game.deck);
+                    return {action: "shuffle"};
                 }
             }
             // todo: handle the cards that need to select another player

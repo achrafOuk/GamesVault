@@ -2,6 +2,7 @@
 
 import { Button } from "@/components/atoms/button";
 import GlobalLayout from "@/components/layouts/global-layout";
+import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
@@ -110,7 +111,6 @@ export default function ExplotionKittens()
     const [player, setPlayer] = useState<Player | null>(null);
     const [selectedCard, SelectCard] = useState<tCard[]>([]);
     const [discard, setDiscard] = useState<tCard[]>([]);
-    const [isConnected, setIsConnected] = useState(false);
 
   useEffect(() => {
       socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -128,6 +128,7 @@ export default function ExplotionKittens()
         console.log('Connected:', socket.current?.id);
       });
 
+      console.log("discard:", discard);
       socket.current.on("game:init", (data:any) =>{
           console.log('init:',data);
           setOpponents(data.opponents);
@@ -135,8 +136,7 @@ export default function ExplotionKittens()
           setDeck(data.deck);
           setIsPlayerTurn(data.player.isTurn);
           setPlayer(data.player);
-          setDiscard(data.discard);
-          setIsConnected(true);
+          setDiscard(() => data.discard);
       })
 
       socket.current.on("game:error", (data:string) =>{
@@ -166,6 +166,13 @@ export default function ExplotionKittens()
     socket.current.emit("game:play", { action: "end_turn" });
   }
 
+  const handlePlayCard = () => {
+    if (!socket.current) return;
+    console.log("play card", selectedCard);
+    socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) }
+    );
+  }
+
   return (
      <GlobalLayout>
       <div className="flex h-fit w-full flex-col-reverse justify-center gap-15 bg-red-300 p-10">
@@ -176,7 +183,10 @@ export default function ExplotionKittens()
         {
           isPlayerTurn ? (
           <div className="flex gap-6">
-            <Button variant="primary">Play</Button>
+            <Button 
+            variant="primary"
+            onClick={handlePlayCard}
+            >Play</Button>
             <Button variant="primary" 
             onClick={handleEndTurn}
             >End turn</Button>
@@ -198,13 +208,24 @@ export default function ExplotionKittens()
 
         {/* DECK / DISCARD */}
         <div className="flex justify-center gap-5">
-          <div className="flex flex-col items-center">
+          <div className=" w-[149px] h-[208px] flex flex-col items-center justify-center">
             <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
             <div>{deck} left</div>
           </div>
 
-          <div className="bg-gray-700 w-[149px] h-[208px] flex items-center justify-center">
-            Discard
+          <div className={cn(" w-[149px] h-[208px] flex flex-col items-center justify-center", discard.length === 0 ? "bg-gray-700" : "")}>
+            <div className="flex flex-col items-center">
+              {
+
+                discard.length > 0 ? (
+
+                    <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]} selectedCards={[]} />
+                ) : (
+                  <div> discard</div>
+                )
+              }
+              <div>{discard.length} discarded</div>
+            </div>
           </div>
         </div>
 
