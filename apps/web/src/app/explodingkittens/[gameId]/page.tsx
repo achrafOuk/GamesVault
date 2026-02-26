@@ -1,6 +1,7 @@
 'use client'
 
 import { Button } from "@/components/atoms/button";
+import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
 import GlobalLayout from "@/components/layouts/global-layout";
 import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
@@ -50,9 +51,9 @@ interface OpponentProfilesProps {
 function Card({ card, selectCard, selectedCards }: {
   card: tCard;
   selectCard?: React.Dispatch<React.SetStateAction<tCard[]>>;
-  selectedCards: tCard[];
+  selectedCards?: tCard[];
 }) {
-  const isSelected = selectedCards.some(c => c.id === card.id);
+  const isSelected = selectedCards?.some(c => c.id === card.id);
 
   const handleClick = () => {
     if (!selectCard) return;
@@ -98,6 +99,27 @@ function OpponentProfiles({ opponents }: OpponentProfilesProps) {
     );
 }
 
+function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpen: boolean, setIsOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
+  return (
+    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+      <DialogBody>
+        <div className="text-center">See the next top 3 cards from the deck</div>
+        <div className="flex gap-4">
+          {cards.map((card, index) => (
+            <div className="flex flex-col items-center justify-center" key={card.id}>
+              <Card key={card.id} card={card} selectedCards={[]} />
+              <div className="text-xl">{index + 1}</div>
+            </div>
+          ))}
+        </div>
+        <Button className="justify-center" variant="primary" onClick={() => setIsOpen(false)}>
+          close
+        </Button>
+      </DialogBody>
+    </Dialog>
+  )
+}
+
 export default function ExplotionKittens()
 {
     const param = useParams();
@@ -111,71 +133,83 @@ export default function ExplotionKittens()
     const [player, setPlayer] = useState<Player | null>(null);
     const [selectedCard, SelectCard] = useState<tCard[]>([]);
     const [discard, setDiscard] = useState<tCard[]>([]);
+    const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
+    const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
+    console.log("selectedCard:", selectedCard);
 
-  useEffect(() => {
-      socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
-      if (!socket.current)
-      {
-          console.log('socket is not connected');
-          return ;
-      }
-      else
-      {
-          console.log('socket is connected');
-      }
+    useEffect(() => {
+        socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
+        if (!socket.current)
+        {
+            console.log('socket is not connected');
+            return ;
+        }
+        else
+        {
+            console.log('socket is connected');
+        }
 
-      socket.current.on('connect', () => {
-        console.log('Connected:', socket.current?.id);
-      });
+        socket.current.on('connect', () => {
+          console.log('Connected:', socket.current?.id);
+        });
 
-      console.log("discard:", discard);
-      socket.current.on("game:init", (data:any) =>{
-          console.log('init:',data);
-          setOpponents(data.opponents);
-          setGameState(data.status);
-          setDeck(data.deck);
-          setIsPlayerTurn(data.player.isTurn);
-          setPlayer(data.player);
-          setDiscard(() => data.discard);
-      })
+        socket.current.on("game:init", (data:any) =>{
+            console.log('init:',data);
+            setOpponents(data.opponents);
+            setGameState(data.status);
+            setDeck(data.deck);
+            setIsPlayerTurn(data.player.isTurn);
+            setPlayer(data.player);
+            setDiscard(() => data.discard);
+        })
 
-      socket.current.on("game:error", (data:string) =>{
-          console.log(data);
-      })
+        socket.current.on("game:error", (data:string) =>{
+            console.log(data);
+        })
+        socket.current.on("game:see_future", (data:tCard[]) =>{
+          setIsSeeTheFutureOpen(true);
+          setSeeTheFutureCards(data);
+        })
 
-      socket.current.on("game:update", (data:any) =>{
-          console.log('update:',data);
-          setOpponents(data.opponents);
-          setGameState(data.status);
-          setDeck(data.deck);
-          setIsPlayerTurn(data.player.isTurn);
-          setPlayer(data.player);
-          setDiscard(data.discard);
-      })
+        socket.current.on("game:update", (data:any) =>{
+            console.log('update:',data);
+            setOpponents(data.opponents);
+            setGameState(data.status);
+            setDeck(data.deck);
+            setIsPlayerTurn(data.player.isTurn);
+            setPlayer(data.player);
+            setDiscard(data.discard);
+        })
 
-      return () => {
-        socket.current?.off("game:update")
-        socket.current?.off("game:init")
-        socket.current?.disconnect();
-      };
-  }, []);
+        return () => {
+          socket.current?.off("game:update")
+          socket.current?.off("game:init")
+          socket.current?.disconnect();
+        };
+    }, []);
 
   const handleEndTurn = () => {
     if (!socket.current) return;
     console.log("end turn");
     socket.current.emit("game:play", { action: "end_turn" });
+    SelectCard([]);
   }
 
   const handlePlayCard = () => {
     if (!socket.current) return;
-    console.log("play card", selectedCard);
     socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) }
     );
+    SelectCard([]);
   }
 
   return (
      <GlobalLayout>
       <div className="flex h-fit w-full flex-col-reverse justify-center gap-15 bg-red-300 p-10">
+        <SeeTheFutureCards
+          cards={seeTheFutureCards}
+          isOpen={isSeeTheFutureOpen}
+          setIsOpen={setIsSeeTheFutureOpen}
+        />
         {/* PLAYER HAND */}
         <div className="flex flex-col items-center gap-1.5">
           <div className="text-2xl font-bold">{player?.name}'s hand</div>
@@ -219,7 +253,7 @@ export default function ExplotionKittens()
 
                 discard.length > 0 ? (
 
-                    <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]} selectedCards={[]} />
+                    <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]}  />
                 ) : (
                   <div> discard</div>
                 )

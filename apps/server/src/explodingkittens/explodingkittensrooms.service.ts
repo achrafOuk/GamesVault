@@ -251,6 +251,7 @@ export class ExplodingkittensroomsService {
     private resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {
         const resolved: Card[] = [];
         for (const id of ids) {
+            console.log("id:", typeof id, typeof  player.hand[0].id);
             const card = player.hand.find((c) => c.id === id);
             if (!card)
             {
@@ -298,7 +299,7 @@ export class ExplodingkittensroomsService {
             // Validate combo rules: 1–3 same cards
             if (!this.validatePlayedCards(player!, cards)) 
             {
-                return 'invalid combo rules: select 1 to 3  of the same cards '
+                return 'invalid combo rules: select 1 to 3  of the same cards'
             }
             if (cards.length === 1)
             {
