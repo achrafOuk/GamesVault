@@ -206,12 +206,20 @@ export class ExplodingkittensroomsService {
         // Must play 1–3 cards
         // console.log("validate played cards", selectedCards);
         if (selectedCards.length < 1 || selectedCards.length > 3) {
-            return false;
+            return {error: "you must select 1 to 3 cards"};
         }
         // All cards must be the same type
         const cardName = selectedCards[0].name;
         if (!selectedCards.every((c) => c.name === cardName)) {
-            return false;
+            return {error: "All cards must be the same type"};
+        }
+
+        if (selectedCards.length === 1)
+        {
+            if (selectedCards[0].name.includes('cat')) return {error:'you cannot select one of this card'};
+            else if (selectedCards[0].name === "nope") return {error: "you cannot select nope card"};
+            else if (selectedCards[0].name === "defuse") return {error: "you cannot select defuse card"};
+            else if (selectedCards[0].name === "exploding-kitten") return {error: "you cannot select exploding kitten card"};
         }
         // Count how many of that card the player has
         const ownedCount = player.hand.filter( (c) => c.name === cardName,).length;
@@ -277,35 +285,32 @@ export class ExplodingkittensroomsService {
         const player = this.game.Players.find((p) => p.id === playerId);
         if (!player) 
         {
-            return 'you are not in the room';
+            return {error: 'you are not in the room'};
         }
 
         // console.log("move:", move.action === "end_turn" ? "end turn" : "play card");
         if (!this.isPlayerTurn(player.id)) 
         {
-            return 'you are allowed to play this move';
+            return {error: 'it is not your turn to play'};
         }
         if (move.action === "play_card")
         {
             const cardIds: number[] = move.selected_card as number[];
-            console.log("selected cards:", cardIds);
-            // console.log("player hand:", player.hand);
+            // resolve the cards from the hand
             const cards = this.resolveCardsFromHand( player!, cardIds,);
             console.log("resolved cards:", cards);
             if (!cards)
             {
-                return "you cannot play card(s) you don't have"
+                return {error: "you cannot play card(s) you don't have"};
             }
-            // Validate combo rules: 1–3 same cards
-            if (!this.validatePlayedCards(player!, cards)) 
+            // Validate the selected cards
+            const validateSelectedCards = this.validatePlayedCards(player!, cards);
+            if (typeof validateSelectedCards !== "boolean") 
             {
-                return 'invalid combo rules: select 1 to 3  of the same cards'
+                return validateSelectedCards.error;
             }
-            if (cards.length === 1)
-            {
-                if (cards[0].name.includes('cat')) return 'you cannot select one of this card';
-            }
-            // discard card from hand into the discard
+            
+            // discard cards from hand into the discard
             for (const card of cards) {
                 const idx = player.hand.findIndex((c) => c.id === card.id);
                 if (idx !== -1) {
