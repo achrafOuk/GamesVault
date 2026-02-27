@@ -5,7 +5,7 @@ import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
 import GlobalLayout from "@/components/layouts/global-layout";
 import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
 
 
@@ -120,6 +120,32 @@ function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpe
   )
 }
 
+function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[] }) {
+  return (
+    <div className="flex justify-center gap-5">
+        <div className=" w-[149px] h-[208px] flex flex-col items-center justify-center">
+          <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
+          <div>{deck} left</div>
+        </div>
+
+        <div className={cn(" w-[149px] h-[208px] flex flex-col items-center justify-center", discard.length === 0 ? "bg-gray-700" : "")}>
+          <div className="flex flex-col items-center">
+            {
+
+              discard.length > 0 ? (
+
+                  <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]}  />
+              ) : (
+                <div> discard</div>
+              )
+            }
+            <div>{discard.length} discarded</div>
+          </div>
+        </div>
+  </div>
+  )
+}
+
 export default function ExplotionKittens()
 {
     const param = useParams();
@@ -135,6 +161,8 @@ export default function ExplotionKittens()
     const [discard, setDiscard] = useState<tCard[]>([]);
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
+    const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
+    const [action, setAction] = useState<"attack" | "favor" | null>(null);
     console.log("selectedCard:", selectedCard);
 
     useEffect(() => {
@@ -181,6 +209,11 @@ export default function ExplotionKittens()
             setDiscard(data.discard);
         })
 
+        socket.current.on("game:select_player", (data:any) =>{
+          setCanSelectPlayer(true);
+          setAction(data.action);
+        })
+
         return () => {
           socket.current?.off("game:update")
           socket.current?.off("game:init")
@@ -202,14 +235,47 @@ export default function ExplotionKittens()
     SelectCard([]);
   }
 
+  const handleSelectPlayer = (playerId: number) => 
+  {
+    if (!socket.current) return;
+    socket.current.emit("game:select_player", playerId);
+    setCanSelectPlayer(false);
+    setAction(null);
+  }
+
   return (
      <GlobalLayout>
-      <div className="flex h-fit w-full flex-col-reverse justify-center gap-15 bg-red-300 p-10">
+      <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10">
         <SeeTheFutureCards
           cards={seeTheFutureCards}
           isOpen={isSeeTheFutureOpen}
           setIsOpen={setIsSeeTheFutureOpen}
         />
+
+        {
+          canSelectPlayer && (
+            <div className="flex justify-center bg-red-600">
+              <div>
+                <div>Select a player to active {action} card</div>
+                <div>
+                  {opponents.map((opponent) => (
+                      <Fragment key={opponent.id}>
+                      {/* <div key={opponent.id}>{opponent.name}</div> */}
+                      <Button variant="primary" onClick={() => handleSelectPlayer(opponent.id)}>
+                        Select  {opponent.name}
+                        </Button>
+                    </Fragment>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )
+        }
+
+        {/* OPPONENTS */}
+        <OpponentProfiles opponents={opponents} />
+        <DeckAndDiscardCards deck={deck} discard={discard} />
+
         {/* PLAYER HAND */}
         <div className="flex flex-col items-center gap-1.5">
           <div className="text-2xl font-bold">{player?.name}'s hand</div>
@@ -241,7 +307,7 @@ export default function ExplotionKittens()
         </div>
 
         {/* DECK / DISCARD */}
-        <div className="flex justify-center gap-5">
+        {/* <div className="flex justify-center gap-5">
           <div className=" w-[149px] h-[208px] flex flex-col items-center justify-center">
             <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
             <div>{deck} left</div>
@@ -261,10 +327,8 @@ export default function ExplotionKittens()
               <div>{discard.length} discarded</div>
             </div>
           </div>
-        </div>
+        </div> */}
 
-        {/* OPPONENTS */}
-        <OpponentProfiles opponents={opponents} />
       </div>
     </GlobalLayout>
   )

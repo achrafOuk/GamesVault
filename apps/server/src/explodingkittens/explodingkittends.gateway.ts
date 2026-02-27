@@ -12,7 +12,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { ExplodingkittensService } from './explodingkittens.service';
 import { WsGuardGuard } from 'src/auth/guards/ws-guard.guard';
-import type { MakeMove } from './interfaces/game';
+import type { MakeMove, Player } from './interfaces/game';
 import { UsersSessionService } from 'src/users/users-session.service';
 // import * as game from './interfaces/game';
 
@@ -74,6 +74,33 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
   }
 
+  @SubscribeMessage('game:select_player')
+  handleSelectPlayer(client: Socket, selectedPlayerId: Player['id'])
+  {
+      const user = client.data.user;
+      if (!user) 
+      {
+        return;
+      }
+      const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
+      if (roomId === undefined)
+      {
+        client.emit("game:error", {error: "room does not exists"})
+        client.disconnect();
+        return;
+      }
+      this.gameService.getRoom(roomId).selectPlayer(user.id, selectedPlayerId);
+      const room = this.gameService.getRoom(roomId);
+      const players = room.getPlayers();
+      players.forEach((player) => {
+          const playerData = room.getGameData(player.id);
+          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+          sockets?.forEach((socketId:string) => {
+            this.server.to(socketId).emit("game:update", playerData);
+          });
+      });
+  }
+
   @SubscribeMessage('game:play')
   // TODO: handle input validation
   handleUserInput(client: Socket, move: MakeMove)
@@ -92,11 +119,16 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
     const room = this.gameService.getRoom(roomId);
     const players = room.getPlayers();
-    console.log("move:", move);
     const gameData = room.hanlePlayerMovement(move, user.id);
-    if (typeof gameData === "string")
+    if (typeof gameData === "object" && "error" in gameData)
     {
       return client.emit("game:error", {error: gameData});
+      return;
+    }
+    if (move.action === "play_card" && typeof gameData === "object" && (gameData.action === "attack" || gameData.action === "favor"))
+    {
+      const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
+      client.emit("game:select_player", {players:otherPlayers, action: gameData.action});
     }
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future")
     {

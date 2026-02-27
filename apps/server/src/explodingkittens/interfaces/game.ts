@@ -82,4 +82,4 @@ export type MakeMove = |
 } | 
 {
   "action": "end_turn",
-}
+} 

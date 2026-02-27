@@ -3,7 +3,6 @@ import { Card, CARDS_ASSETS, CardType, ExplodingkittensGame, ExplodingkittensGam
 
 
 // class that handle the game logic of each room, and store the game data
-// @Injectable()
 export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
 
@@ -252,8 +251,10 @@ export class ExplodingkittensroomsService {
         // the attacker skip its turn and does not draw a card
         const attacker = this.game.Players.find((p) => p.id === attackerId);
         const attacked = this.game.Players.find((p) => p.id === attackedId);
+        this.nextTurn();
         attacker!.draw_count = 0;
         attacked!.draw_count *= 2;
+        this.drawCard(attacked!);
     }
 
     private resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {
@@ -271,6 +272,83 @@ export class ExplodingkittensroomsService {
         return resolved;
     }
 
+    private discardCards(player: Player, cards: Card[])
+    {
+        for (const card of cards) {
+            const idx = player.hand.findIndex((c) => c.id === card.id);
+            if (idx !== -1) {
+                const [removed] = player.hand.splice(idx, 1);
+                this.game.discard.push(removed);
+            }
+        }
+    }
+
+    private handleOneCardEffect(card: Card, player: Player)
+    {
+        if (card.name === "skip")
+        {
+            this.skipTurn(player);
+            return {action: "skip"};
+        }
+        else if (card.name === "see-future")
+        {
+            return {action: "see_future", cards: this.seeTheFuture()};
+        }
+        else if (card.name === "shuffle")
+        {
+            this.shuffle(this.game.deck);
+            return {action: "shuffle"};
+        }
+        else if (card.name === "attack")
+        {
+            this.game.active_card = card;
+            return {action: "attack"};
+        }
+        else if (card.name === "favor")
+        {
+            this.game.active_card = card;
+            return {action: "favor"};
+        }
+        else if (card.name === "nope")
+        {
+            // TODO: to implement
+        }
+    }
+
+
+    public selectPlayer(attackerPlayerId: Player['id'], attackedPlayerId: Player['id'])
+    {
+        const attacker = this.game.Players.find((p) => p.id === attackerPlayerId);
+        if (!attacker) 
+        {
+            return {error: 'you are not in the room'};
+        }
+        const attacked = this.game.Players.find((p) => p.id === attackedPlayerId);
+        if (!attacked)
+        {
+            return {error: 'the player you are trying to attack is not in the room'};
+        }
+        if (!this.isPlayerTurn(attacker.id)) 
+        {
+            return {error: 'it is not your turn to play'};
+        }
+        if (this.game.active_card === undefined)
+        {
+            return {error: 'no active card to select a player to active'};
+        }
+        if (this.game.active_card?.name === "attack")
+        {
+            this.attack_player(attacker.id, attacked.id);
+            return true;
+        }
+    }
+
+    public getOtherPlayersInTheRoom(playerId: Player['id'])
+    {
+        // get other players in the room except the player itself
+        return this.game.Players.filter((p) => p.id !== playerId);
+    }
+
     public hanlePlayerMovement(move:MakeMove,playerId: Player['id'])
     {
         // TODO: need to implement those in this order:
@@ -281,6 +359,7 @@ export class ExplodingkittensroomsService {
         // 1 - favor: One player must give you a card of their choice. 
         // 2 of a kind: player get one random card from a choosen player
         // 3 of a kind: player name a card and get it
+        // handle explotion kittens draw and draw and defuse
         // nope (need to handle multiple nopes)
         const player = this.game.Players.find((p) => p.id === playerId);
         if (!player) 
@@ -311,32 +390,12 @@ export class ExplodingkittensroomsService {
             }
             
             // discard cards from hand into the discard
-            for (const card of cards) {
-                const idx = player.hand.findIndex((c) => c.id === card.id);
-                if (idx !== -1) {
-                    const [removed] = player.hand.splice(idx, 1);
-                    this.game.discard.push(removed);
-                    console.log("discard pile:", this.game.discard);
-                }
-            }
+            this.discardCards(player, cards);
             if (cards.length === 1)
             {
-                if (cards[0].name === "skip")
-                {
-                    this.skipTurn(player);
-                    return {action: "skip"};
-                }
-                else if (cards[0].name === "see-future")
-                {
-                    return {action: "see_future", cards: this.seeTheFuture()};
-                }
-                else if (cards[0].name === "shuffle")
-                {
-                    this.shuffle(this.game.deck);
-                    return {action: "shuffle"};
-                }
+                return this.handleOneCardEffect(cards[0], player);
+                // todo: handle the cards that need to select another player (favor, attack)
             }
-            // todo: handle the cards that need to select another player
             player.status = 'playing';
             return true;
         }
