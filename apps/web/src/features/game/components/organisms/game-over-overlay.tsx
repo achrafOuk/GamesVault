@@ -16,8 +16,8 @@ interface GameOverOverlayProps {
 export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 	results,
 }) => {
-	const mvp_result = results.players_stats.find(
-		(stat) => stat.id === results.mvp,
+	const mvp_result = results.playerStats.find(
+		(stat) => stat.userId === results.mvpUserId,
 	)!;
 	return (
 		<div
@@ -32,14 +32,14 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 				<div className="flex flex-col gap-2 text-blue-400">
 					<p className="text-xs">Blue Team</p>
 					<div className="border-2 border-blue-400 p-6">
-						<p>{results.result.blue}</p>
+						<p>{results.blueScore}</p>
 					</div>
 				</div>
 				<p>:</p>
 				<div className="flex flex-col gap-2 text-red-500">
 					<p className="text-xs">Red Team</p>
 					<div className="border-2 border-red-500 p-6">
-						<p>{results.result.red}</p>
+						<p>{results.redScore}</p>
 					</div>
 				</div>
 			</div>
@@ -51,8 +51,9 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 					<p className="text-[6px] text-amber-400 uppercase">Match MVP</p>
 					<p>
 						{
-							results.players.find((player) => player.id === results.mvp)
-								?.nickname
+							results.playerStats.find(
+								(stat) => stat.userId === results.mvpUserId,
+							)?.nickname
 						}
 					</p>
 				</div>
@@ -64,28 +65,20 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 					</ul>
 				</div>
 			</div>
-			{results.players
-				?.filter((player) => player.id !== results.mvp)
-				.map((player, index) => (
+			{results.playerStats
+				?.filter((stat) => stat.userId !== results.mvpUserId)
+				.map((stat, index) => (
 					<div
-						key={player.id}
+						key={stat.userId}
 						className="flex w-[60%] gap-2 border-2 border-gray-400 border-dashed bg-amber-400/10 p-2 text-gray-200"
 					>
 						<div className="flex w-full items-center gap-2 text-[8px]">
 							<div className="flex h-6 w-6 bg-red-500/80">
 								<p className="m-auto">{index + 1}</p>
 							</div>
-							<p>{player.nickname}</p>
-							<p className="ml-auto">
-								G{" "}
-								{results.players_stats.find((stat) => stat.id === player.id)
-									?.goals || 0}
-							</p>
-							<p>
-								A{" "}
-								{results.players_stats.find((stat) => stat.id === player.id)
-									?.assists || 0}
-							</p>
+							<p>{stat.nickname}</p>
+							<p className="ml-auto">G {stat.goals}</p>
+							<p>A {stat.assists}</p>
 						</div>
 					</div>
 				))}

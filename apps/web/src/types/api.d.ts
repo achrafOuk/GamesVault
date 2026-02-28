@@ -378,6 +378,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/game/stats/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getUserStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/history/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getUserMatchHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/{matchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getMatchDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -452,6 +500,34 @@ export interface components {
         };
         TeamConfigBodyDto: {
             config: components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+        };
+        UserStatsDto: {
+            totalGoals: number;
+            totalAssists: number;
+            totalMatches: number;
+            wins: number;
+            mvpCount: number;
+        };
+        PlayerMatchStatsDto: {
+            id: number;
+            userId: number;
+            nickname: string;
+            /** @enum {string} */
+            team: "red" | "blue";
+            goals: number;
+            assists: number;
+        };
+        MatchDto: {
+            id: number;
+            /** @enum {string} */
+            winner: "red" | "blue" | "draw";
+            blueScore: number;
+            redScore: number;
+            duration: number;
+            mvpUserId?: number | null;
+            /** Format: date-time */
+            playedAt: string;
+            playerStats: components["schemas"]["PlayerMatchStatsDto"][];
         };
     };
     responses: never;
@@ -1072,6 +1148,89 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
                 };
+            };
+        };
+    };
+    GameController_getUserStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStatsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_getUserMatchHistory: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDto"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_getMatchDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

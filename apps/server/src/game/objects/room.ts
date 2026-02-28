@@ -20,7 +20,7 @@ import {
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
-import { MatchResult, MatchWinner, PlayerData, PlayerInput, PlayerStats, Powerup, PlayerEffect } from '@ft_transcendence/shared';
+import { MatchResult, MatchWinner, PlayerInput, PlayerMatchStats, Powerup, PlayerEffect } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
 export class Room {
@@ -36,7 +36,7 @@ export class Room {
   private matchDurationMinutes: number;
   private matchClockScale: number;
   private matchTotalSeconds: number;
-  private playerStats: Map<number, PlayerStats>;
+  private playerStats: Map<number, PlayerMatchStats>;
   private powerupIdCounter: number;
   private lastPowerupSpawnTick: number;
   interval: NodeJS.Timeout;
@@ -123,8 +123,16 @@ export class Room {
 
     const team = teamKey === 'A' ? this.teams.A : this.teams.B;
     const player = new Player(room_id, team.id, type, team.size(), nickname);
+    const teamColor = teamKey === 'A' ? 'blue' : 'red';
+    
     this.players.set(player_id, player);
-    this.playerStats.set(player_id, { id: player_id, goals: 0, assists: 0 });
+    this.playerStats.set(player_id, {
+      userId: player_id,
+      nickname,
+      team: teamColor,
+      goals: 0,
+      assists: 0,
+    });
 
     team.addPlayer(player_id);
     player.spawn(team.id === '1' ? 'left' : 'right');
@@ -172,42 +180,32 @@ export class Room {
   }
 
   getMatchResult(): MatchResult {
-    const players_stats: PlayerStats[] = [];
-    const players_infos: PlayerData[] = [];
-    let index = 0;
-    for (const [playerId, stats] of this.playerStats) {
-      players_stats[index] = stats;
-      index++;
-    }
-    index = 0;
-    for (const [playerId, player] of this.players) {
-      players_infos[index] = {...player, id: playerId};
-      index++;
-    }
+    const playerStats: PlayerMatchStats[] = Array.from(this.playerStats.values());
 
-    const red = this.teams.B.getGoals();
-    const blue = this.teams.A.getGoals();
+    const redScore = this.teams.B.getGoals();
+    const blueScore = this.teams.A.getGoals();
+    
     let winner: MatchWinner = 'draw';
-    if (red > blue) winner = 'red';
-    if (blue > red) winner = 'blue';
+    if (redScore > blueScore) winner = 'red';
+    if (blueScore > redScore) winner = 'blue';
 
-    let mvp: number = 0;
+    let mvpUserId: number | null = null;
     let bestScore = -1;
     for (const [playerId, stats] of this.playerStats) {
       const score = stats.goals * 2 + stats.assists;
       if (score > bestScore) {
         bestScore = score;
-        mvp = playerId;
+        mvpUserId = playerId;
       }
     }
     
     return {
-      players_stats,
-      players: players_infos,
-      mvp,
       winner,
-      time: this.getTime(),
-      result: { red, blue },
+      blueScore,
+      redScore,
+      duration: this.getTime(),
+      mvpUserId,
+      playerStats,
     };
   }
 

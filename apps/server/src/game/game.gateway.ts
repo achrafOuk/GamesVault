@@ -13,6 +13,7 @@ import { Logger, UseGuards } from '@nestjs/common';
 import { GameService } from './game.service';
 import { AuthService } from '../auth/auth.service';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from '../auth/guards/ws-jwt-auth.guard';
+import { Snapshot } from '@ft_transcendence/shared';
 
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
@@ -73,15 +74,16 @@ export class GameGateway
   }
 
   @SubscribeMessage('get-snapshot')
-  handleGetSnapshot(
+  async handleGetSnapshot(
     @MessageBody() body: { room_id: string },
     @ConnectedSocket() client: Socket,
-  ): any {
+  ): Promise<Snapshot | null> {
       if (!client.data.user) {
-        return;
+        return null;
     }
     const snapshot = this.gameService.getSnapshot(body.room_id);
     if (snapshot.matchResult) {
+      await this.gameService.saveMatchResult(snapshot.matchResult);
       client.emit('match_results', snapshot.matchResult);
     }
     return snapshot;

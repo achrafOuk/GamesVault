@@ -18,12 +18,22 @@ export default function GamePage() {
 	const initRef = useRef(false);
 	const { data: me } = useQuery($api.queryOptions("get", "/auth/me"));
 	const [results, setResults] = useState<MatchResults | null>(null);
+	const match = useQuery(
+		$api.queryOptions("get", "/game/{matchId}", {
+			params: {
+				path: {
+					matchId: 0,
+				},
+			},
+		}),
+	);
 
 	useEffect(() => {
-		if (!roomId || !me?.id || initRef.current) return;
+		if (!roomId || !me?.id || initRef.current || match.data || match.isLoading)
+			return;
 		initRef.current = true;
 		main(roomId, me.id, setResults);
-	}, [roomId, me?.id]);
+	}, [roomId, me?.id, match.data, match.isLoading]);
 
 	return (
 		<GlobalLayout>

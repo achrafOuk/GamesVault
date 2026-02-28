@@ -39,8 +39,10 @@ export interface PlayerData {
   squad_num?: number;
 }
 
-export interface PlayerStats {
-  id: number;
+export interface PlayerMatchStats {
+  userId: number;
+  nickname: string;
+  team: 'red' | 'blue';
   goals: number;
   assists: number;
 }
@@ -63,15 +65,12 @@ export const formatMatchTime = (seconds: number): string => {
 export type MatchWinner = 'red' | 'blue' | 'draw';
 
 export interface MatchResult {
-  players_stats: PlayerStats[];
-  players: PlayerData[];
-  mvp: number;
   winner: MatchWinner;
-  time: number;
-  result: {
-    red: number;
-    blue: number;
-  };
+  blueScore: number;
+  redScore: number;
+  duration: number;
+  mvpUserId: number | null;
+  playerStats: PlayerMatchStats[];
 }
 
 export interface Snapshot {
