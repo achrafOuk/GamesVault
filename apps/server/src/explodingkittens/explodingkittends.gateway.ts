@@ -74,6 +74,9 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
   }
 
+  
+
+  // event that handle the player select player for (favor, 2 of a kind, 3 of a kind)
   @SubscribeMessage('game:select_player')
   handleSelectPlayer(client: Socket, selectedPlayerId: Player['id'])
   {
@@ -82,6 +85,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       {
         return;
       }
+      console.log("ask for favor card");
       const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
       if (roomId === undefined)
       {
@@ -89,16 +93,28 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
         client.disconnect();
         return;
       }
-      this.gameService.getRoom(roomId).selectPlayer(user.id, selectedPlayerId);
+      const gameData = this.gameService.getRoom(roomId).selectPlayer(user.id, selectedPlayerId );
+      console.log("ask for favor card 1");
+      if (typeof gameData === "object" && "error" in gameData)
+      {
+        return client.emit("game:error", {error: gameData});
+      }
       const room = this.gameService.getRoom(roomId);
-      const players = room.getPlayers();
-      players.forEach((player) => {
-          const playerData = room.getGameData(player.id);
-          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+      const activeCardData = room.getActiveCardData();
+
+      console.log("ask for favor card 2");
+      if (activeCardData.selected_card_name === "favor")
+      {
+        const requesterPlayer = room.getRoomPlayers().find((p) => p.id === user.id)!;
+          const sockets = this.userSessionService.getUserSession(selectedPlayerId)?.sockets;
           sockets?.forEach((socketId:string) => {
-            this.server.to(socketId).emit("game:update", playerData);
+            this.server.to(socketId).emit("game:select_give_card", {requesterPlayer: requesterPlayer.name});
           });
-      });
+          const requesetSockets = this.userSessionService.getUserSession(requesterPlayer.id)?.sockets;
+          requesetSockets?.forEach((socketId:string) => {
+            this.server.to(socketId).emit("game:wait_for_favor_card");
+          });
+      }
   }
 
   @SubscribeMessage('game:play')
@@ -133,7 +149,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future")
     {
       // display 3 cards to the player
-      client.emit("game:see_future", gameData.cards);
+      return client.emit("game:see_future", gameData.cards);
     }
     // update the game data for all players
     players.forEach((player) => {

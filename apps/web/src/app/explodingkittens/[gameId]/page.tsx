@@ -147,7 +147,7 @@ function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[]
 }
 
 function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }: 
-  { isPlayerTurn: boolean, action: "attack" | "favor" | null, handlePlayCard: () => void, handleEndTurn: () => void })
+  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | null, handlePlayCard: () => void, handleEndTurn: () => void })
 {
   if (!isPlayerTurn)
   {
@@ -161,6 +161,12 @@ function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }:
         <Button variant="primary" onClick={handleEndTurn}>End turn</Button>
       </div>
     );
+  }
+  if (action === "favor")
+  {
+    return (
+      <div>wait for the other player to select a card</div>
+    )
   }
   return ( <></>);
 
@@ -182,7 +188,7 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"favor" | null>(null);
+    const [action, setAction] = useState<"give_card" | "favor" | null>(null);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -213,6 +219,7 @@ export default function ExplotionKittens()
         socket.current.on("game:error", (data:string) =>{
             console.log(data);
         })
+
         socket.current.on("game:see_future", (data:tCard[]) =>{
           setIsSeeTheFutureOpen(true);
           setSeeTheFutureCards(data);
@@ -231,6 +238,14 @@ export default function ExplotionKittens()
         socket.current.on("game:select_player", (data:any) =>{
           setCanSelectPlayer(true);
           setAction(data.action);
+        })
+
+        socket.current.on("game:wait_for_favor_card", (data:any) =>{
+          setAction("favor");
+        })
+
+        socket.current.on("game:select_give_card", (data:any) =>{
+          setAction("give_card");
         })
 
         return () => {
@@ -252,6 +267,13 @@ export default function ExplotionKittens()
     socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) }
     );
     SelectCard([]);
+  }
+
+  const handleSelectCardToGive = () => {
+    if (!socket.current) return;
+    socket.current.emit("game:select_card_to_give", { card_id: selectedCard.map((card) => card.id)[0] });
+    setCanSelectPlayer(false);
+    setAction(null);
   }
 
   const handleSelectPlayer = (playerId: number) => 
@@ -314,6 +336,18 @@ export default function ExplotionKittens()
           </div>
           ) : <>Please wait your turn</>
         } */}
+        { action === "give_card" && (
+          <div className="flex justify-center ">
+            <Button 
+            variant="primary"
+            onClick={handlePlayCard}
+            >Play</Button>
+            <Button variant="primary" 
+            onClick={handleSelectCardToGive}
+            >select card to give</Button>
+          </div>
+        )}
+
 
           <div className="flex gap-4">
             {player?.hand.map((card) => (

@@ -32,6 +32,13 @@ export interface Player {
   // TODO: add time limiter for each player
 }
 
+// need to export this so ts can infer it in the class, weird
+export interface ActiveCardData {
+  selector_player_id: Player['id'] | undefined;
+  selected_player_id: Player['id'] | undefined;
+  selected_card_name: CardType | undefined;
+}
+
 export interface ExplodingkittensGame {
   id: number;
   Players: Player[];
@@ -39,7 +46,7 @@ export interface ExplodingkittensGame {
   discard: Card[];
   status: 'waiting' | 'ongoing' | 'ended';
   // handle the current active card (attack, favor, 2 of kind, 3 of kind)
-  active_card: Card | undefined;
+  active_card_data : ActiveCardData,
   idCounter: number; // id used to give to cards
   turnOrder: number[];
   currentTurnIndex: number;
@@ -82,4 +89,13 @@ export type MakeMove = |
 } | 
 {
   "action": "end_turn",
-} 
+}  | {
+  action: "play_card";
+  selected_card: Card['id'][];
+  selected_player_id?: Player['id'];  // For favor, 2-of-kind, 3-of-kind
+  selected_card_name?: CardType;     // For 3-of-kind: which card to request
+  selected_card_id?: number;          // For favor: which card target gives you
+}
+| { action: "play_nope"; card_id: number }  // Out-of-turn Nope
+| { action: "defuse"; placement: "top" | "bottom" | number }  // Where to put EK
+| { action: "select_card_to_give"; card_id: number }  // Target's response to Favor

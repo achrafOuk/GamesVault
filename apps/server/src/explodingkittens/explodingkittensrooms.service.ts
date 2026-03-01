@@ -19,12 +19,20 @@ export class ExplodingkittensroomsService {
             deck: [],
             discard: [],
             status: 'waiting',
-            active_card: undefined,
+            active_card_data: {
+                selector_player_id: undefined, 
+                selected_player_id: undefined, 
+                selected_card_name: undefined},
             idCounter: 0,
             turnOrder: [],
             currentTurnIndex: 0,
         };
         this.loadGameAssets();
+    }
+
+    public getActiveCardData()
+    {
+        return this.game.active_card_data;
     }
 
     // function to start the game
@@ -302,15 +310,38 @@ export class ExplodingkittensroomsService {
         }
         else if (card.name === "attack")
         {
-            this.game.active_card = card;
             return this.attack_player(player.id);
         }
         else if (card.name === "favor")
         {
-            this.game.active_card = card;
+            this.game.active_card_data = {selector_player_id: player.id, selected_player_id: undefined, selected_card_name: card.name};
             return {action: "favor"};
         }
         else if (card.name === "nope")
+        {
+            // TODO: to implement
+        }
+    }
+
+    // private favorCard(playerId: Player['id'], selectedPlayerId: Player['id'])
+    // {
+    //     const player = this.game.Players.find((p) => p.id === playerId);
+    //     const selectedPlayer = this.game.Players.find((p) => p.id === selectedPlayerId);
+
+    // }
+
+    private hanldeGiveFavorCard(player: Player, selectedCardId: Card['id']) 
+    {
+        // TODO: handle protection: check if the player is the selector player and see if the selected card is the same as the active card
+        const requesterPlayer = this.game.Players.find((p) => p.id === this.game.active_card_data.selector_player_id);
+        const selectedCard = player?.hand.find((c) => c.id === selectedCardId)!;
+        player.hand = player.hand.filter((c) => c.id !== selectedCardId);
+        requesterPlayer?.hand.push(selectedCard);
+    }
+
+    private handleMultipleCardsEffect(cards: Card[], player: Player)
+    {
+        if (cards.length === 2)
         {
             // TODO: to implement
         }
@@ -333,15 +364,11 @@ export class ExplodingkittensroomsService {
         {
             return {error: 'it is not your turn to play'};
         }
-        if (this.game.active_card === undefined)
+        if (this.game.active_card_data.selected_card_name === undefined)
         {
             return {error: 'no active card to select a player to active'};
         }
-        // if (this.game.active_card?.name === "attack")
-        // {
-        //     this.attack_player(attacker.id);
-        //     return true;
-        // }
+        this.game.active_card_data = {selector_player_id: attacker.id, selected_player_id: attacked.id, selected_card_name: this.game.active_card_data.selected_card_name};
     }
 
     public getOtherPlayersInTheRoom(playerId: Player['id'])
@@ -358,7 +385,7 @@ export class ExplodingkittensroomsService {
         // 1 - see the future: send 3 top cards (done)
         // attack (): player will skip draw phase and can selects another that must draw 2 cards (done)
         // 1 - favor: One player must give you a card of their choice. 
-        // 2 of a kind: player get one random card from a choosen player
+        //  2 of a kind: player get one random card from a choosen player 
         // 3 of a kind: player name a card and get it
         // handle explotion kittens draw and draw and defuse
         // nope (need to handle multiple nopes)
@@ -374,7 +401,17 @@ export class ExplodingkittensroomsService {
             return {error: 'it is not your turn to play'};
         }
         // check if the move is valid
-        console.log("player status:", player.status);
+        // console.log("player status:", player.status);
+        // if (move.action === "select_card_to_give")
+        // {
+        //     const cardId: number = move.card_id as number;
+        //     const cards = this.resolveCardsFromHand( player!, [cardId]);
+        //     if (!cards)
+        //     {
+        //         return {error: "you cannot give a card you don't have"};
+        //     }
+        //     return this.hanldeGiveFavorCard(player!, cardId);
+        // }
         if ((move.action === "play_card" && player.status !== "thinking") || (move.action === "end_turn" && player.status !== "thinking"))
         {
             return {error: 'you cannot do this move right now'};
@@ -401,10 +438,9 @@ export class ExplodingkittensroomsService {
             if (cards.length === 1)
             {
                 return this.handleOneCardEffect(cards[0], player);
-                // todo: handle the cards that need to select another player (favor)
             }
+            
             // todo: handle combo cards (2 of a kind, 3 of a kind)
-            //player.status = 'playing';
             return true;
         }
         else if (move.action === "end_turn")
