@@ -125,7 +125,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return client.emit("game:error", {error: gameData});
       return;
     }
-    if (move.action === "play_card" && typeof gameData === "object" && (gameData.action === "attack" || gameData.action === "favor"))
+    if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "favor")
     {
       const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
       client.emit("game:select_player", {players:otherPlayers, action: gameData.action});

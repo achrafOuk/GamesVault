@@ -146,6 +146,26 @@ function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[]
   )
 }
 
+function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }: 
+  { isPlayerTurn: boolean, action: "attack" | "favor" | null, handlePlayCard: () => void, handleEndTurn: () => void })
+{
+  if (!isPlayerTurn)
+  {
+    return (<div>Please wait your turn</div>);
+  }
+  if (action == null)
+  {
+    return (
+      <div className="flex gap-6">
+        <Button variant="primary" onClick={handlePlayCard}>Play</Button>
+        <Button variant="primary" onClick={handleEndTurn}>End turn</Button>
+      </div>
+    );
+  }
+  return ( <></>);
+
+}
+
 export default function ExplotionKittens()
 {
     const param = useParams();
@@ -162,8 +182,7 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"attack" | "favor" | null>(null);
-    console.log("selectedCard:", selectedCard);
+    const [action, setAction] = useState<"favor" | null>(null);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -258,7 +277,7 @@ export default function ExplotionKittens()
               <div>
                 <div>Select a player to active {action} card</div>
                 <div>
-                  {opponents.map((opponent) => (
+                  {opponents.filter((opponent) => opponent.isAlive).map((opponent) => (
                       <Fragment key={opponent.id}>
                       {/* <div key={opponent.id}>{opponent.name}</div> */}
                       <Button variant="primary" onClick={() => handleSelectPlayer(opponent.id)}>
@@ -280,8 +299,10 @@ export default function ExplotionKittens()
         <div className="flex flex-col items-center gap-1.5">
           <div className="text-2xl font-bold">{player?.name}'s hand</div>
 
-        {
-          isPlayerTurn ? (
+        <ActionButtons isPlayerTurn={isPlayerTurn} action={action} handlePlayCard={handlePlayCard} handleEndTurn={handleEndTurn} />
+
+        {/* {
+          (isPlayerTurn && action == null) ? (
           <div className="flex gap-6">
             <Button 
             variant="primary"
@@ -292,7 +313,7 @@ export default function ExplotionKittens()
             >End turn</Button>
           </div>
           ) : <>Please wait your turn</>
-        }
+        } */}
 
           <div className="flex gap-4">
             {player?.hand.map((card) => (
@@ -306,28 +327,7 @@ export default function ExplotionKittens()
           </div>
         </div>
 
-        {/* DECK / DISCARD */}
-        {/* <div className="flex justify-center gap-5">
-          <div className=" w-[149px] h-[208px] flex flex-col items-center justify-center">
-            <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
-            <div>{deck} left</div>
-          </div>
-
-          <div className={cn(" w-[149px] h-[208px] flex flex-col items-center justify-center", discard.length === 0 ? "bg-gray-700" : "")}>
-            <div className="flex flex-col items-center">
-              {
-
-                discard.length > 0 ? (
-
-                    <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]}  />
-                ) : (
-                  <div> discard</div>
-                )
-              }
-              <div>{discard.length} discarded</div>
-            </div>
-          </div>
-        </div> */}
+        
 
       </div>
     </GlobalLayout>

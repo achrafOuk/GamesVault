@@ -124,8 +124,9 @@ export class ExplodingkittensroomsService {
 
     private setCurrentPlayer(game: ExplodingkittensGame) {
         game.Players = game.Players.map((p) => ({
-        ...p,
-        isTurn: p.id === game.turnOrder[game.currentTurnIndex],
+            ...p,
+            isTurn: p.id === game.turnOrder[game.currentTurnIndex],
+            status: p.id === game.turnOrder[game.currentTurnIndex] ? 'thinking' : 'waiting',
         }));
     }
 
@@ -149,14 +150,15 @@ export class ExplodingkittensroomsService {
         return deck;
     }
 
-    private nextTurn() {
+
+    private nextTurn(currentPlayerDrawCount: number = 1, nextPlayerDrawCount: number = 1) {
         const game = this.game;
         const totalPlayers = game.turnOrder.length;
         const currentPlayerId = game.turnOrder[game.currentTurnIndex];
         const currentPlayer = game.Players.find((p) => p.id === currentPlayerId);
         if (currentPlayer?.draw_count != null)
         {
-            currentPlayer.draw_count = 1;
+            currentPlayer.draw_count = currentPlayerDrawCount;
         }
         do {
             game.currentTurnIndex = (game.currentTurnIndex + 1) % totalPlayers;
@@ -164,9 +166,10 @@ export class ExplodingkittensroomsService {
             const nextPlayer = game.Players.find((p) => p.id === nextPlayerId);
             if (nextPlayer?.isAlive) 
             {
-                nextPlayer.draw_count = 1;
+                nextPlayer.draw_count = nextPlayerDrawCount;
                 break;
             }
+            game.currentTurnIndex += 1;
         } while (true);
         this.setCurrentPlayer(game);
     }
@@ -246,15 +249,13 @@ export class ExplodingkittensroomsService {
         return this.game.deck.slice(0, 3);
     }
 
-    private attack_player(attackerId: Player['id'], attackedId: Player['id'])
+    private attack_player(attackerId: Player['id'])
     {
-        // the attacker skip its turn and does not draw a card
+        // the attacker skip its turn and does not draw a card and the next player draw 2 cards
         const attacker = this.game.Players.find((p) => p.id === attackerId);
-        const attacked = this.game.Players.find((p) => p.id === attackedId);
-        this.nextTurn();
+        const game = this.game;
+        this.nextTurn(0, 2);
         attacker!.draw_count = 0;
-        attacked!.draw_count *= 2;
-        this.drawCard(attacked!);
     }
 
     private resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {
@@ -302,7 +303,7 @@ export class ExplodingkittensroomsService {
         else if (card.name === "attack")
         {
             this.game.active_card = card;
-            return {action: "attack"};
+            return this.attack_player(player.id);
         }
         else if (card.name === "favor")
         {
@@ -336,11 +337,11 @@ export class ExplodingkittensroomsService {
         {
             return {error: 'no active card to select a player to active'};
         }
-        if (this.game.active_card?.name === "attack")
-        {
-            this.attack_player(attacker.id, attacked.id);
-            return true;
-        }
+        // if (this.game.active_card?.name === "attack")
+        // {
+        //     this.attack_player(attacker.id);
+        //     return true;
+        // }
     }
 
     public getOtherPlayersInTheRoom(playerId: Player['id'])
@@ -372,6 +373,12 @@ export class ExplodingkittensroomsService {
         {
             return {error: 'it is not your turn to play'};
         }
+        // check if the move is valid
+        console.log("player status:", player.status);
+        if ((move.action === "play_card" && player.status !== "thinking") || (move.action === "end_turn" && player.status !== "thinking"))
+        {
+            return {error: 'you cannot do this move right now'};
+        }
         if (move.action === "play_card")
         {
             const cardIds: number[] = move.selected_card as number[];
@@ -394,9 +401,10 @@ export class ExplodingkittensroomsService {
             if (cards.length === 1)
             {
                 return this.handleOneCardEffect(cards[0], player);
-                // todo: handle the cards that need to select another player (favor, attack)
+                // todo: handle the cards that need to select another player (favor)
             }
-            player.status = 'playing';
+            // todo: handle combo cards (2 of a kind, 3 of a kind)
+            //player.status = 'playing';
             return true;
         }
         else if (move.action === "end_turn")
