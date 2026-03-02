@@ -248,6 +248,11 @@ export default function ExplotionKittens()
           setAction("give_card");
         })
 
+        socket.current.on("game:resolved_favor_card", (data:any) =>{
+          console.log("resolved favor card");
+          setAction(null);
+        })
+
         return () => {
           socket.current?.off("game:update")
           socket.current?.off("game:init")
@@ -271,7 +276,8 @@ export default function ExplotionKittens()
 
   const handleSelectCardToGive = () => {
     if (!socket.current) return;
-    socket.current.emit("game:select_card_to_give", { card_id: selectedCard.map((card) => card.id)[0] });
+    socket.current.emit("game:play", { action: "select_card_to_give", card_id: selectedCard.map((card) => card.id)[0] });
+    console.log("select card to give");
     setCanSelectPlayer(false);
     setAction(null);
   }

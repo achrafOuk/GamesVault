@@ -41,15 +41,15 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const user = client.data.user;
     if (!user) 
     {
-      // console.log('user:', user);
       return;
     }
+    //console.log("create room for user:", user.id);
+    // TODO: Need to FIX that the id of the room is not the the one exists in the url in frontend
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
     // console.log("room in ek:", roomId);
     if (roomId === undefined)
     {
       client.emit("game:error", {error: "room does not exists"})
-      // console.log("game:error", {error: "room does not exists"});
       client.disconnect();
       return;
     }
@@ -57,7 +57,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const gameData = this.gameService.getRoom(roomId).getGameData(client.data.user.id);
     client.join(`roomId-${roomId}`);
     client.emit('game:init', gameData)
-    //console.log('game data:', gameData);
   }
 
   async handleDisconnect(client: Socket) {
@@ -73,7 +72,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       client.leave(room[0]);
     }
   }
-
   
 
   // event that handle the player select player for (favor, 2 of a kind, 3 of a kind)
@@ -126,6 +124,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     {
       return;
     }
+
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
     if (roomId === undefined)
     {
@@ -141,16 +140,29 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return client.emit("game:error", {error: gameData});
       return;
     }
+    if (typeof gameData === "object" && "action" in gameData && gameData.action === "resolved_favor_card")
+    {
+
+      console.log("resolved favor card in gateway");
+      const requestData = room.getActiveCardData();
+      const requesterPlayer = requestData.selector_player_id!;
+      const sockets = this.userSessionService.getUserSession(requesterPlayer)?.sockets;
+        sockets?.forEach((socketId:string) => {
+          this.server.to(socketId).emit("game:resolved_favor_card");
+        });
+
+    }
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "favor")
     {
       const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
       client.emit("game:select_player", {players:otherPlayers, action: gameData.action});
     }
-    if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future")
+    if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future" && "cards" in gameData)
     {
       // display 3 cards to the player
-      return client.emit("game:see_future", gameData.cards);
+      client.emit("game:see_future", gameData.cards);
     }
+
     // update the game data for all players
     players.forEach((player) => {
         const playerData = room.getGameData(player.id);

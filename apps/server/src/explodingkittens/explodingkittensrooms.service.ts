@@ -146,7 +146,8 @@ export class ExplodingkittensroomsService {
         add('defuse', 6);
         add('attack', 4);
         add('skip', 4);
-        add('favor', 4);
+        //add('favor', 4);
+        add('favor', 40);
         add('shuffle', 4);
         add('see-future', 5);
         add('nope', 5);
@@ -384,17 +385,40 @@ export class ExplodingkittensroomsService {
         /// 1 - skip: player does not draw any card in their turn (done)
         // 1 - see the future: send 3 top cards (done)
         // attack (): player will skip draw phase and can selects another that must draw 2 cards (done)
-        // 1 - favor: One player must give you a card of their choice. 
+        // 1 - favor: One player must give you a card of their choice.  
+        /**
+         * 
+         * need to refactor this code to make it more readable and maintainable
+         * need to fix some bugs:
+         *  sometime the backend return error, the effect of the favor card is not applied to the player
+         * need to save the select phase in the player data so I can know when the player is selecting a player to give a card
+         * the player does not get a new room whe n quiting a game, but instead it return to the same room 
+         */
         //  2 of a kind: player get one random card from a choosen player 
         // 3 of a kind: player name a card and get it
         // handle explotion kittens draw and draw and defuse
         // nope (need to handle multiple nopes)
         const player = this.game.Players.find((p) => p.id === playerId);
+        if (move.action === "select_card_to_give" && this.game.active_card_data.selected_player_id === playerId)
+        {
+            const cardId: number = move.card_id as number;
+            const cards = this.resolveCardsFromHand( player!, [cardId]);
+            if (!cards)
+            {
+                return {error: "you cannot give a card you don't have"};
+            }
+            this.hanldeGiveFavorCard(player!, cardId);
+            console.log("resolved favor card");
+            return {action: "resolved_favor_card"};
+        }
+        else if (move.action === "select_card_to_give" && this.game.active_card_data.selected_player_id !== playerId)
+        {
+            return {error: 'it is not your turn to give a card'};
+        }
         if (!player) 
         {
             return {error: 'you are not in the room'};
         }
-
         // console.log("move:", move.action === "end_turn" ? "end turn" : "play card");
         if (!this.isPlayerTurn(player.id)) 
         {
@@ -402,16 +426,7 @@ export class ExplodingkittensroomsService {
         }
         // check if the move is valid
         // console.log("player status:", player.status);
-        // if (move.action === "select_card_to_give")
-        // {
-        //     const cardId: number = move.card_id as number;
-        //     const cards = this.resolveCardsFromHand( player!, [cardId]);
-        //     if (!cards)
-        //     {
-        //         return {error: "you cannot give a card you don't have"};
-        //     }
-        //     return this.hanldeGiveFavorCard(player!, cardId);
-        // }
+        
         if ((move.action === "play_card" && player.status !== "thinking") || (move.action === "end_turn" && player.status !== "thinking"))
         {
             return {error: 'you cannot do this move right now'};
@@ -439,7 +454,6 @@ export class ExplodingkittensroomsService {
             {
                 return this.handleOneCardEffect(cards[0], player);
             }
-            
             // todo: handle combo cards (2 of a kind, 3 of a kind)
             return true;
         }
