@@ -32,6 +32,11 @@ export const SideBar: React.FC<{
 			{/** biome-ignore lint/a11y/noStaticElementInteractions: <gg> */}
 			{/** biome-ignore lint/a11y/useKeyWithClickEvents: <gg> */}
 			<div
+				role="overlay"
+				onKeyDown={(k) => {
+					// if (k.key === "b")
+					return k;
+				}}
 				onClick={() =>
 					startTransition(() => {
 						setOpen(false);

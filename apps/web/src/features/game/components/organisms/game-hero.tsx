@@ -33,6 +33,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 				className={"absolute top-0 h-full w-full filter"}
 				alt={""}
 				quality={100}
+				sizes="(max-width: 768px) 100vw, 50vw"
 				fill={true}
 				src={GAMES_METADATA[game].img}
 				style={{ objectFit: "cover" }}

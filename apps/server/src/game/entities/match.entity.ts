@@ -9,6 +9,9 @@ export class Match {
   @Column({ type: 'varchar', length: 20 })
   winner: 'red' | 'blue' | 'draw';
 
+  @Column({ type: 'varchar', unique: true })
+  roomId: string;
+
   @Column({ type: 'int' })
   blueScore: number;
 

@@ -20,7 +20,7 @@ import {
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
-import { MatchResult, MatchWinner, PlayerInput, PlayerMatchStats, Powerup, PlayerEffect } from '@ft_transcendence/shared';
+import { MatchResult, MatchWinner, PlayerInput, PlayerMatchStats, Powerup, PlayerEffect, Snapshot } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
 export class Room {
@@ -42,7 +42,7 @@ export class Room {
   interval: NodeJS.Timeout;
   goalCelebrity: number;
   kickOff: number;
-  status: 'waiting' | 'paused' | 'playing' | 'ended';
+  status: Snapshot['status'];
 
   constructor(matchDurationMinutes = 1) {
     this.tick = 0;

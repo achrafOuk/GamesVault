@@ -1,37 +1,50 @@
+import type { InputManager } from "@/features/game/input/input-manager";
 import type { MatchResults } from "@/features/game/types";
 import { FootBall } from "@/features/game/utils/foot";
 
 export async function main(
 	roomId: string,
 	playerId: number,
+	inputManager: InputManager,
 	onEnd?: (result: MatchResults | null) => void,
 ) {
-	const game = new FootBall(roomId, playerId);
+	const game = new FootBall(roomId, playerId, inputManager);
 	await game.init();
 
-	document.addEventListener("keydown", (e) => {
-		if (["ArrowUp", "ArrowDown", "ArrowRight", "ArrowLeft"].includes(e.key)) {
-			e.preventDefault();
-		}
-		game.setKeys(e.key, true);
-	});
-	document.addEventListener("keyup", (e) => game.setKeys(e.key, false));
+	inputManager.attachKeyboard(document);
+	inputManager.attachGamepad(window);
 
 	const gameContainer = document.getElementById("game") as HTMLElement;
-	new ResizeObserver((entries) => {
+	const resizeObserver = new ResizeObserver((entries) => {
 		game.resize(entries[0].contentRect.width);
-	}).observe(gameContainer);
+	});
+	resizeObserver.observe(gameContainer);
 
 	let frameId: number;
+	let isStopped = false;
+
+	const stop = () => {
+		if (isStopped) return;
+		isStopped = true;
+		cancelAnimationFrame(frameId);
+		resizeObserver.disconnect();
+		inputManager.detachKeyboard(document);
+		inputManager.detachGamepad(window);
+		game.end();
+	};
+
 	const play = () => {
+		if (isStopped) return;
 		game.update();
 		game.draw();
 		if (game.getGameStatus() === "ended") {
-			cancelAnimationFrame(frameId);
+			stop();
 			onEnd?.(game.getResults());
 		} else {
 			frameId = requestAnimationFrame(play);
 		}
 	};
 	play();
+
+	return stop;
 }

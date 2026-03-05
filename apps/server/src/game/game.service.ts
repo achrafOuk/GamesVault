@@ -132,9 +132,10 @@ export class GameService {
    * @param matchResult - The match result from room.getMatchResult()
    * @returns The saved match entity with ID
    */
-  async saveMatchResult(matchResult: MatchResult): Promise<Match> {
+  async saveMatchResult(matchResult: MatchResult, roomId: string): Promise<Match> {
     // Create match entity
     const match = this.matchRepository.create({
+      roomId: roomId,
       winner: matchResult.winner,
       blueScore: matchResult.blueScore,
       redScore: matchResult.redScore,
@@ -150,7 +151,7 @@ export class GameService {
         team: stat.team,
         goals: stat.goals,
         assists: stat.assists,
-        match,
+        matchId: match.id, // This will be set correctly after match is saved due to cascade
       });
     });
 
@@ -222,5 +223,10 @@ export class GameService {
       where: { id: matchId },
       relations: ['playerStats'],
     });
+  }
+
+  async reset() {
+    await this.matchRepository.deleteAll();
+    await this.playerStatsRepository.deleteAll();
   }
 }

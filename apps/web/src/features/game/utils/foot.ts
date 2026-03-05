@@ -1,5 +1,6 @@
 import type { Socket } from "socket.io-client";
 import { ASSETS } from "@/features/game/constants";
+import type { InputManager } from "@/features/game/input/input-manager";
 import type { PlayerInput } from "@/features/game/interfaces/player";
 import type { Snapshot } from "@/features/game/interfaces/snapshot";
 import { AssetsManager } from "@/features/game/render/assets-manger";
@@ -8,7 +9,6 @@ import { Game } from "@/features/game/utils/game";
 import { socketManager } from "@/utils/socket-manager";
 
 export class FootBall extends Game {
-	protected keys: Record<string, boolean>;
 	protected asset: AssetsManager;
 	protected renderer: FootballRenderer;
 	protected snapshot: Snapshot | null;
@@ -17,10 +17,10 @@ export class FootBall extends Game {
 	protected room_id: string;
 	protected player_radius: number;
 	protected results: Snapshot["matchResult"] | null = null;
+	protected inputManager: InputManager;
 
-	constructor(roomId: string, playerId: number) {
+	constructor(roomId: string, playerId: number, inputManager: InputManager) {
 		super();
-		this.keys = {};
 		this.status = "playing";
 		this.socket = socketManager.connect("game");
 		this.asset = new AssetsManager();
@@ -29,10 +29,7 @@ export class FootBall extends Game {
 		this.room_id = roomId;
 		this.snapshot = null;
 		this.player_radius = 0;
-	}
-
-	setKeys(key: string, state: boolean) {
-		this.keys[key] = state;
+		this.inputManager = inputManager;
 	}
 
 	async init() {
@@ -40,16 +37,7 @@ export class FootBall extends Game {
 	}
 
 	update() {
-		const input: PlayerInput = {
-			up: this.keys.w,
-			down: this.keys.s,
-			right: this.keys.d,
-			left: this.keys.a,
-			turn_right: this.keys.ArrowRight,
-			turn_left: this.keys.ArrowLeft,
-			kick: this.keys[" "],
-			pass: false,
-		};
+		const input: PlayerInput = this.inputManager.getInput();
 		socketManager.emit("game", "input", {
 			room_id: this.room_id,
 			input: input,
@@ -84,6 +72,10 @@ export class FootBall extends Game {
 		this.renderer.renderResultBar(this.snapshot);
 		this.renderer.renderGoal(this.snapshot);
 		this.renderer.renderPowerup(this.snapshot);
+	}
+
+	end() {
+		socketManager.disconnect("game");
 	}
 
 	getGameStatus() {

@@ -9,6 +9,9 @@ export class PlayerMatchStats {
   @Column({ type: 'int' })
   userId: number;
 
+  @Column({ type: 'int' })
+  matchId: number;
+
   @Column({ type: 'varchar', length: 100 })
   nickname: string;
 
@@ -24,7 +27,4 @@ export class PlayerMatchStats {
   @ManyToOne(() => Match, (match) => match.playerStats, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'matchId' })
   match: Match;
-
-  @Column({ type: 'int' })
-  matchId: number;
 }

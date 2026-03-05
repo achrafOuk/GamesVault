@@ -82,10 +82,15 @@ export class GameGateway
         return null;
     }
     const snapshot = this.gameService.getSnapshot(body.room_id);
-    if (snapshot.matchResult) {
-      await this.gameService.saveMatchResult(snapshot.matchResult);
-      client.emit('match_results', snapshot.matchResult);
+    try {
+      if (snapshot.matchResult) {
+        await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
+        client.emit('match_results', snapshot.matchResult);
+      }
+    } catch (error) {
+      // this.logger.error(`Error saving match result for room ${body.room_id}:`, error);
     }
+
     return snapshot;
   }
 }

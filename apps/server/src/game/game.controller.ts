@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, NotFoundException } from '@nestjs/common';
+import { Controller, Get, Param, Query, NotFoundException, Delete } from '@nestjs/common';
 import { ApiTags, ApiOkResponse, ApiNotFoundResponse, ApiParam, ApiQuery } from '@nestjs/swagger';
 import { GameService } from './game.service';
 import { MatchDto } from './dto/match.dto';
@@ -48,5 +48,11 @@ export class GameController {
       throw new NotFoundException('Match not found');
     }
     return match;
+  }
+
+  @Delete('reset')
+  @ApiOkResponse({ description: 'Game data reset successfully' })
+  async resetGames() {
+    await this.gameService.reset();
   }
 }

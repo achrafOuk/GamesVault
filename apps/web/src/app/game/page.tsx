@@ -1,5 +1,6 @@
 "use client";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { CirclePercent, Trophy } from "lucide-react";
 import { Pixelify_Sans } from "next/font/google";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
@@ -19,7 +20,6 @@ import { useMatchmaking } from "@/features/game/hooks/use-matchmaking";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
 import { tokenStorage } from "@/lib/token";
 import { $api } from "@/utils/api";
-import { CirclePercent, Trophy } from "lucide-react";
 
 export const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -92,27 +92,37 @@ export default function Game() {
 	// Manage matchmaking state and team data
 	const { isLoading, isError } = useMatchmaking();
 	const { data: me } = $api.useQuery("get", "/auth/me");
+	const gameStats = $api.useQuery(
+		"get",
+		"/game/stats/{userId}",
+		{
+			params: {
+				path: {
+					userId: me?.id || 0,
+				},
+			},
+		},
+		{
+			enabled: !!me,
+		},
+	);
+	const history = $api.useQuery("get", "/game/history/{userId}", {
+		params: {
+			path: {
+				userId: me?.id || 0,
+				limit: 10,
+			},
+		},
+	});
 
 	if (isLoading) {
 		return <Loader />;
 	}
-	if (isError)
-		return (
-			<LoginDialog />
-			// <GlobalLayout>
-			// 	<div className="flex h-full w-full items-center justify-center">
-			// 		<p className="font-medium text-red-500">
-			// 			Failed to load matchmaking data. Please try again later.
-			// 		</p>
-			// 	</div>
-			// </GlobalLayout>
-		);
+	if (isError || !me) return <LoginDialog />;
 	return (
 		<GlobalLayout>
 			<InvitedDialog />
 			<ResumeDialog />
-			{/* <FriendRequestsDialog />
-			<AddFriendDialog /> */}
 			<div
 				className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
 			>
@@ -136,8 +146,8 @@ export default function Game() {
 								alt="my profile image"
 							/>
 							<div className="flex flex-col justify-between">
-								<p className="text-xl">Joe San</p>
-								<p className="text-amber-400 text-sm">joe-san</p>
+								<p className="text-xl">{me?.firstName}</p>
+								<p className="text-amber-400 text-sm">{me?.lastName}</p>
 								<p className={`${tomorrowSans.className} text-primary text-xs`}>
 									lvl 54
 								</p>
@@ -150,17 +160,17 @@ export default function Game() {
 							<p className="text-xl">Analytics</p>
 						</div>
 						<div className={`flex gap-2 ${tomorrowSans.className}`}>
-							<div className="bg-amber-500/80 p-2 flex gap-1 items-center">
+							<div className="flex items-center gap-1 bg-amber-500/80 p-2">
 								<Trophy />
-								<p>25 MVP</p>
+								<p>{`${gameStats.data?.mvpCount || 0} MVP`}</p>
 							</div>
-							<div className="bg-green-500/80 p-2 flex gap-1 items-center">
+							<div className="flex items-center gap-1 bg-green-500/80 p-2">
 								{/* <Tenis /> */}
-								<p>25 GOALS</p>
+								<p>{`${gameStats.data?.totalGoals || 0} GOALS`}</p>
 							</div>
-							<div className="bg-purple-500/80 p-2 flex gap-1 items-center">
+							<div className="flex items-center gap-1 bg-purple-500/80 p-2">
 								<CirclePercent />
-								<p>54%</p>
+								<p>{`${gameStats.data?.totalMatches ? Math.round((gameStats.data.totalGoals / gameStats.data.totalMatches) * 100) : 0}%`}</p>
 							</div>
 						</div>
 						<div className="flex justify-center gap-2 bg-amber-400 p-2 font-semibold text-black uppercase">
@@ -168,9 +178,9 @@ export default function Game() {
 						</div>
 						<div className={`flex gap-1 ${tomorrowSans.className}`}>
 							<div className="flex flex-col gap-1">
-								<div className="w-28 bg-emerald-400 h-28"></div>
+								<div className="h-28 w-28 bg-emerald-400" />
 								<p className="text-sm">Jojo Sans</p>
-								<div className="bg-primary p-2 flex justify-center text-sm">
+								<div className="flex justify-center bg-primary p-2 text-sm">
 									5 Matchs
 								</div>
 							</div>
@@ -179,17 +189,16 @@ export default function Game() {
 							<p className="text-xl">Latest Results</p>
 						</div>
 						<div className="flex flex-col">
-							<div className="flex p-2 gap-2 border border-primary justify-center items-center">
+							<div className="flex items-center justify-center gap-2 border border-primary p-2">
 								<p>jojo</p>
-								<div className="h-10 w-10 bg-red-300"></div>
+								<div className="h-10 w-10 bg-red-300" />
 								<p>3</p>
 								<p>:</p>
 								<p>3</p>
-								<div className="h-10 w-10 bg-green-300"></div>
+								<div className="h-10 w-10 bg-green-300" />
 								<p>jojo</p>
 							</div>
 						</div>
-
 					</div>
 				</div>
 			</div>
