@@ -3,6 +3,9 @@ import { Card, CARDS_ASSETS, CardType, ExplodingkittensGame, ExplodingkittensGam
 
 
 // class that handle the game logic of each room, and store the game data
+
+// TODO:
+// fix that 
 export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
 
@@ -109,7 +112,7 @@ export class ExplodingkittensroomsService {
     private dealInitialCards(deck: Card[], players: Player[]): Player[] {
         for (let round = 0; round < 4; round++) {
         players.forEach((player) => {
-            const card = deck.pop();
+            const card = deck.shift();
             if (card) player.hand.push(card);
         });
         }
@@ -146,8 +149,7 @@ export class ExplodingkittensroomsService {
         add('defuse', 6);
         add('attack', 4);
         add('skip', 4);
-        //add('favor', 4);
-        add('favor', 40);
+        add('favor', 4);
         add('shuffle', 4);
         add('see-future', 5);
         add('nope', 5);
@@ -203,7 +205,7 @@ export class ExplodingkittensroomsService {
         // this won't be empty
         for (let i=0; i < player.draw_count; i++)
         {
-            const card = game.deck.pop();
+            const card = game.deck.shift();
             // this is for the compiler, this wont happend at all
             if (!card) { return ; }
             const p1 = game.Players.find((p:Player) => {
@@ -324,12 +326,6 @@ export class ExplodingkittensroomsService {
         }
     }
 
-    // private favorCard(playerId: Player['id'], selectedPlayerId: Player['id'])
-    // {
-    //     const player = this.game.Players.find((p) => p.id === playerId);
-    //     const selectedPlayer = this.game.Players.find((p) => p.id === selectedPlayerId);
-
-    // }
 
     private hanldeGiveFavorCard(player: Player, selectedCardId: Card['id']) 
     {

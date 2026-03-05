@@ -57,6 +57,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const gameData = this.gameService.getRoom(roomId).getGameData(client.data.user.id);
     client.join(`roomId-${roomId}`);
     client.emit('game:init', gameData)
+    client.emit('random', [ { id: 1 }, { id: 2 }, { id: 3 } ]);
   }
 
   async handleDisconnect(client: Socket) {

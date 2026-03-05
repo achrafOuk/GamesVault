@@ -220,6 +220,12 @@ export default function ExplotionKittens()
             console.log(data);
         })
 
+        socket.current.on("random", (data:any) =>{
+            console.log('random:',data);
+        })
+
+
+
         socket.current.on("game:see_future", (data:tCard[]) =>{
           setIsSeeTheFutureOpen(true);
           setSeeTheFutureCards(data);
@@ -238,6 +244,7 @@ export default function ExplotionKittens()
         socket.current.on("game:select_player", (data:any) =>{
           setCanSelectPlayer(true);
           setAction(data.action);
+          //SelectCard([]);
         })
 
         socket.current.on("game:wait_for_favor_card", (data:any) =>{
@@ -246,11 +253,13 @@ export default function ExplotionKittens()
 
         socket.current.on("game:select_give_card", (data:any) =>{
           setAction("give_card");
+          SelectCard([]);
         })
 
         socket.current.on("game:resolved_favor_card", (data:any) =>{
           console.log("resolved favor card");
           setAction(null);
+          SelectCard([]);
         })
 
         return () => {
