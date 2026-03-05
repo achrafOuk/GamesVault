@@ -57,7 +57,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const gameData = this.gameService.getRoom(roomId).getGameData(client.data.user.id);
     client.join(`roomId-${roomId}`);
     client.emit('game:init', gameData)
-    client.emit('random', [ { id: 1 }, { id: 2 }, { id: 3 } ]);
+    
   }
 
   async handleDisconnect(client: Socket) {
@@ -138,8 +138,11 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const gameData = room.hanlePlayerMovement(move, user.id);
     if (typeof gameData === "object" && "error" in gameData)
     {
-      return client.emit("game:error", {error: gameData});
-      return;
+      if (move.action === "select_card_to_give")
+      {
+        return client.emit("game:favor_card_error", { message: gameData.error });
+      }
+      return client.emit("game:error", { error: gameData.error });
     }
     if (typeof gameData === "object" && "action" in gameData && gameData.action === "resolved_favor_card")
     {

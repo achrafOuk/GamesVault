@@ -381,7 +381,8 @@ export class ExplodingkittensroomsService {
         /// 1 - skip: player does not draw any card in their turn (done)
         // 1 - see the future: send 3 top cards (done)
         // attack (): player will skip draw phase and can selects another that must draw 2 cards (done)
-        // 1 - favor: One player must give you a card of their choice.  
+        // 1 - favor: One player must give you a card of their choice.  (done, need to fix that favor finish the turn when the player
+        // select a player to give a card that does not have, need to handle when player select a player that is not online)
         /**
          * 
          * need to refactor this code to make it more readable and maintainable
@@ -397,7 +398,11 @@ export class ExplodingkittensroomsService {
         const player = this.game.Players.find((p) => p.id === playerId);
         if (move.action === "select_card_to_give" && this.game.active_card_data.selected_player_id === playerId)
         {
-            const cardId: number = move.card_id as number;
+            const cardId = move.card_id;
+            if (cardId == null || typeof cardId !== "number")
+            {
+                return {error: "please select a valid card from your hand"};
+            }
             const cards = this.resolveCardsFromHand( player!, [cardId]);
             if (!cards)
             {

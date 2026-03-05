@@ -189,6 +189,7 @@ export default function ExplotionKittens()
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
     const [action, setAction] = useState<"give_card" | "favor" | null>(null);
+    const [favorError, setFavorError] = useState<string | null>(null);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -216,14 +217,15 @@ export default function ExplotionKittens()
             setDiscard(() => data.discard);
         })
 
-        socket.current.on("game:error", (data:string) =>{
-            console.log(data);
+        socket.current.on("game:error", (data: { error?: string }) =>{
+            const message = typeof data === "object" && data?.error ? data.error : String(data);
+            console.error("Game error:", message);
         })
 
-        socket.current.on("random", (data:any) =>{
-            console.log('random:',data);
+        socket.current.on("game:favor_card_error", (data: { message?: string }) =>{
+            const message = typeof data === "object" && data?.message ? data.message : "Please select a valid card from your hand";
+            setFavorError(message);
         })
-
 
 
         socket.current.on("game:see_future", (data:tCard[]) =>{
@@ -253,21 +255,30 @@ export default function ExplotionKittens()
 
         socket.current.on("game:select_give_card", (data:any) =>{
           setAction("give_card");
+          setFavorError(null);
           SelectCard([]);
         })
 
         socket.current.on("game:resolved_favor_card", (data:any) =>{
           console.log("resolved favor card");
           setAction(null);
+          setFavorError(null);
           SelectCard([]);
         })
 
         return () => {
           socket.current?.off("game:update")
           socket.current?.off("game:init")
+          socket.current?.off("game:favor_card_error")
           socket.current?.disconnect();
         };
     }, []);
+
+    useEffect(() => {
+      if (action === "give_card" && selectedCard.length > 0) {
+        setFavorError(null);
+      }
+    }, [action, selectedCard]);
 
   const handleEndTurn = () => {
     if (!socket.current) return;
@@ -285,10 +296,9 @@ export default function ExplotionKittens()
 
   const handleSelectCardToGive = () => {
     if (!socket.current) return;
-    socket.current.emit("game:play", { action: "select_card_to_give", card_id: selectedCard.map((card) => card.id)[0] });
-    console.log("select card to give");
-    setCanSelectPlayer(false);
-    setAction(null);
+    const cardId = selectedCard[0]?.id;
+    if (cardId == null) return;
+    socket.current.emit("game:play", { action: "select_card_to_give", card_id: cardId });
   }
 
   const handleSelectPlayer = (playerId: number) => 
@@ -352,14 +362,25 @@ export default function ExplotionKittens()
           ) : <>Please wait your turn</>
         } */}
         { action === "give_card" && (
-          <div className="flex justify-center ">
-            <Button 
-            variant="primary"
-            onClick={handlePlayCard}
-            >Play</Button>
-            <Button variant="primary" 
-            onClick={handleSelectCardToGive}
-            >select card to give</Button>
+          <div className="flex flex-col items-center gap-2">
+            {favorError && (
+              <p className="text-red-600 font-medium">{favorError}</p>
+            )}
+            <div className="flex justify-center gap-2">
+              <Button 
+                variant="primary"
+                onClick={handlePlayCard}
+              >
+                Play
+              </Button>
+              <Button 
+                variant="primary" 
+                onClick={handleSelectCardToGive}
+                disabled={selectedCard.length === 0}
+              >
+                Select card to give
+              </Button>
+            </div>
           </div>
         )}
 
