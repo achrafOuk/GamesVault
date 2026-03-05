@@ -5,7 +5,8 @@ import { Card, CARDS_ASSETS, CardType, ExplodingkittensGame, ExplodingkittensGam
 // class that handle the game logic of each room, and store the game data
 
 // TODO:
-// fix that 
+// handle disconnect player from the game, when a player select a player for action (favor, 2 of a kind, 3 of a kind) the game should give random card
+// 
 export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
 
@@ -336,14 +337,50 @@ export class ExplodingkittensroomsService {
         requesterPlayer?.hand.push(selectedCard);
     }
 
-    private handleMultipleCardsEffect(cards: Card[], player: Player)
-    {
-        if (cards.length === 2)
-        {
-            // TODO: to implement
+    private handleMultipleCardsEffect(
+        cards: Card[],
+        player: Player,
+        options?: { selected_player_id?: Player['id']; selected_card_name?: CardType }
+    ) {
+        if (cards.length === 2) {
+            this.game.active_card_data = {
+                selector_player_id: player.id,
+                selected_player_id: undefined,
+                selected_card_name: 'two_of_a_kind',
+            };
+            return { action: 'two_of_a_kind' as const };
         }
+        if (cards.length === 3 && options?.selected_player_id != null && options?.selected_card_name != null) {
+            const target = this.game.Players.find((p) => p.id === options.selected_player_id);
+            if (!target || !target.isAlive) {
+                return { error: 'invalid target player' };
+            }
+            const cardIndex = target.hand.findIndex((c) => c.name === options.selected_card_name);
+            let transferred = false;
+            if (cardIndex !== -1) {
+                const [transferredCard] = target.hand.splice(cardIndex, 1);
+                player.hand.push(transferredCard);
+                transferred = true;
+            }
+            return { action: 'resolved_three_of_a_kind' as const, transferred };
+        }
+        return true;
     }
 
+    private resolveTwoOfAKind(attacker: Player, attacked: Player) {
+        if (attacked.hand.length === 0) {
+            return { error: 'target player has no cards' as const };
+        }
+        const idx = Math.floor(Math.random() * attacked.hand.length);
+        const [selectedCard] = attacked.hand.splice(idx, 1);
+        attacker.hand.push(selectedCard);
+        this.game.active_card_data = {
+            selector_player_id: undefined,
+            selected_player_id: undefined,
+            selected_card_name: undefined,
+        };
+        return { action: 'resolved_two_of_a_kind' as const };
+    }
 
     public selectPlayer(attackerPlayerId: Player['id'], attackedPlayerId: Player['id'])
     {
@@ -365,6 +402,11 @@ export class ExplodingkittensroomsService {
         {
             return {error: 'no active card to select a player to active'};
         }
+        if (this.game.active_card_data.selected_card_name === 'two_of_a_kind') {
+            const result = this.resolveTwoOfAKind(attacker, attacked);
+            if ('error' in result) return result;
+            return result;
+        }
         this.game.active_card_data = {selector_player_id: attacker.id, selected_player_id: attacked.id, selected_card_name: this.game.active_card_data.selected_card_name};
     }
 
@@ -381,16 +423,7 @@ export class ExplodingkittensroomsService {
         /// 1 - skip: player does not draw any card in their turn (done)
         // 1 - see the future: send 3 top cards (done)
         // attack (): player will skip draw phase and can selects another that must draw 2 cards (done)
-        // 1 - favor: One player must give you a card of their choice.  (done, need to fix that favor finish the turn when the player
-        // select a player to give a card that does not have, need to handle when player select a player that is not online)
-        /**
-         * 
-         * need to refactor this code to make it more readable and maintainable
-         * need to fix some bugs:
-         *  sometime the backend return error, the effect of the favor card is not applied to the player
-         * need to save the select phase in the player data so I can know when the player is selecting a player to give a card
-         * the player does not get a new room whe n quiting a game, but instead it return to the same room 
-         */
+        // 1 - favor: One player must give you a card of their choice.  (done, need to handle when player select a player that is not online)
         //  2 of a kind: player get one random card from a choosen player 
         // 3 of a kind: player name a card and get it
         // handle explotion kittens draw and draw and defuse
@@ -448,14 +481,36 @@ export class ExplodingkittensroomsService {
             {
                 return validateSelectedCards.error;
             }
-            
+            if (cards.length === 3) {
+                const moveWithExtras = move as { selected_player_id?: Player['id']; selected_card_name?: CardType };
+                if (moveWithExtras.selected_player_id == null || moveWithExtras.selected_card_name == null) {
+                    return { error: '3 of a kind requires selecting a target player and naming a card' };
+                }
+                const validCardNames: CardType[] = ['defuse', 'skip', 'attack', 'shuffle', 'see-future', 'favor', 'nope', 'cat-tacocat', 'cat-hairy', 'cat-cattermelon', 'cat-rainbow', 'cat-beard', 'exploding-kitten'];
+                if (!validCardNames.includes(moveWithExtras.selected_card_name)) {
+                    return { error: 'invalid card name' };
+                }
+                const target = this.game.Players.find((p) => p.id === moveWithExtras.selected_player_id);
+                if (!target || !target.isAlive || target.id === player!.id) {
+                    return { error: 'invalid target player' };
+                }
+            }
             // discard cards from hand into the discard
             this.discardCards(player, cards);
             if (cards.length === 1)
             {
                 return this.handleOneCardEffect(cards[0], player);
             }
-            // todo: handle combo cards (2 of a kind, 3 of a kind)
+            if (cards.length === 2) {
+                return this.handleMultipleCardsEffect(cards, player!);
+            }
+            if (cards.length === 3) {
+                const moveWithExtras = move as { selected_player_id: Player['id']; selected_card_name: CardType };
+                return this.handleMultipleCardsEffect(cards, player!, {
+                    selected_player_id: moveWithExtras.selected_player_id,
+                    selected_card_name: moveWithExtras.selected_card_name,
+                });
+            }
             return true;
         }
         else if (move.action === "end_turn")

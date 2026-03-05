@@ -93,15 +93,24 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
         return;
       }
       const gameData = this.gameService.getRoom(roomId).selectPlayer(user.id, selectedPlayerId );
-      console.log("ask for favor card 1");
       if (typeof gameData === "object" && "error" in gameData)
       {
-        return client.emit("game:error", {error: gameData});
+        return client.emit("game:error", { error: gameData.error });
       }
       const room = this.gameService.getRoom(roomId);
+      if (typeof gameData === "object" && "action" in gameData && gameData.action === "resolved_two_of_a_kind")
+      {
+        const players = room.getPlayers();
+        players.forEach((player) => {
+          const playerData = room.getGameData(player.id);
+          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+          sockets?.forEach((socketId: string) => {
+            this.server.to(socketId).emit("game:update", playerData);
+          });
+        });
+        return;
+      }
       const activeCardData = room.getActiveCardData();
-
-      console.log("ask for favor card 2");
       if (activeCardData.selected_card_name === "favor")
       {
         const requesterPlayer = room.getRoomPlayers().find((p) => p.id === user.id)!;
@@ -160,6 +169,11 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     {
       const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
       client.emit("game:select_player", {players:otherPlayers, action: gameData.action});
+    }
+    if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "two_of_a_kind")
+    {
+      const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
+      client.emit("game:select_player", {players: otherPlayers, action: gameData.action});
     }
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future" && "cards" in gameData)
     {

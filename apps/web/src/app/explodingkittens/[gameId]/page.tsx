@@ -120,6 +120,75 @@ function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpe
   )
 }
 
+function ThreeOfAKindModal({
+  isOpen,
+  onClose,
+  opponents,
+  selectedTarget,
+  onSelectTarget,
+  selectedCardName,
+  onSelectCardName,
+  onSubmit,
+  canSubmit,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  opponents: PlayerClient[];
+  selectedTarget: number | null;
+  onSelectTarget: (id: number | null) => void;
+  selectedCardName: string;
+  onSelectCardName: (name: string) => void;
+  onSubmit: () => void;
+  canSubmit: boolean;
+}) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogBody>
+        <div className="flex flex-col gap-4">
+          <div className="text-center font-semibold">3 of a Kind - Select target and card to request</div>
+          <div>
+            <div className="mb-2">Select target player:</div>
+            <div className="flex gap-2 flex-wrap">
+              {opponents.filter((o) => o.isAlive).map((opponent) => (
+                <Button
+                  key={opponent.id}
+                  variant={selectedTarget === opponent.id ? "primary" : "secondary"}
+                  onClick={() => onSelectTarget(selectedTarget === opponent.id ? null : opponent.id)}
+                >
+                  {opponent.name}
+                </Button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <div className="mb-2">Name a card to request:</div>
+            <select
+              className="w-full border rounded px-3 py-2"
+              value={selectedCardName}
+              onChange={(e) => onSelectCardName(e.target.value)}
+            >
+              <option value="">-- Select card --</option>
+              {STEALABLE_CARD_NAMES.map(({ value, label }) => (
+                <option key={value} value={value} className="bg-background text-white">
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-2 justify-center">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={onSubmit} disabled={!canSubmit}>
+              Play 3 of a Kind
+            </Button>
+          </div>
+        </div>
+      </DialogBody>
+    </Dialog>
+  );
+}
+
 function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[] }) {
   return (
     <div className="flex justify-center gap-5">
@@ -146,8 +215,23 @@ function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[]
   )
 }
 
+const STEALABLE_CARD_NAMES: { value: string; label: string }[] = [
+  { value: 'defuse', label: 'Defuse' },
+  { value: 'skip', label: 'Skip' },
+  { value: 'attack', label: 'Attack' },
+  { value: 'shuffle', label: 'Shuffle' },
+  { value: 'see-future', label: 'See the Future' },
+  { value: 'favor', label: 'Favor' },
+  { value: 'nope', label: 'Nope' },
+  { value: 'cat-tacocat', label: 'Tacocat' },
+  { value: 'cat-hairy', label: 'Hairy Potato Cat' },
+  { value: 'cat-cattermelon', label: 'Cattermelon' },
+  { value: 'cat-rainbow', label: 'Rainbow Ralphing Cat' },
+  { value: 'cat-beard', label: 'Beard Cat' },
+];
+
 function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }: 
-  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | null, handlePlayCard: () => void, handleEndTurn: () => void })
+  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | "two_of_a_kind" | null, handlePlayCard: () => void, handleEndTurn: () => void })
 {
   if (!isPlayerTurn)
   {
@@ -166,6 +250,12 @@ function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }:
   {
     return (
       <div>wait for the other player to select a card</div>
+    )
+  }
+  if (action === "two_of_a_kind")
+  {
+    return (
+      <div>Select a player above to steal a random card</div>
     )
   }
   return ( <></>);
@@ -188,8 +278,11 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"give_card" | "favor" | null>(null);
+    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | null>(null);
     const [favorError, setFavorError] = useState<string | null>(null);
+    const [showThreeOfAKindModal, setShowThreeOfAKindModal] = useState<boolean>(false);
+    const [threeOfAKindTarget, setThreeOfAKindTarget] = useState<number | null>(null);
+    const [threeOfAKindCardName, setThreeOfAKindCardName] = useState<string>("");
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -289,10 +382,30 @@ export default function ExplotionKittens()
 
   const handlePlayCard = () => {
     if (!socket.current) return;
-    socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) }
-    );
+    const isThreeOfAKind = selectedCard.length === 3 && selectedCard.every((c) => c.name === selectedCard[0].name);
+    if (isThreeOfAKind) {
+      setShowThreeOfAKindModal(true);
+      setThreeOfAKindTarget(null);
+      setThreeOfAKindCardName("");
+      return;
+    }
+    socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) });
     SelectCard([]);
-  }
+  };
+
+  const handleThreeOfAKindSubmit = () => {
+    if (!socket.current || threeOfAKindTarget == null || !threeOfAKindCardName) return;
+    socket.current.emit("game:play", {
+      action: "play_card",
+      selected_card: selectedCard.map((card) => card.id),
+      selected_player_id: threeOfAKindTarget,
+      selected_card_name: threeOfAKindCardName,
+    });
+    SelectCard([]);
+    setShowThreeOfAKindModal(false);
+    setThreeOfAKindTarget(null);
+    setThreeOfAKindCardName("");
+  };
 
   const handleSelectCardToGive = () => {
     if (!socket.current) return;
@@ -316,6 +429,21 @@ export default function ExplotionKittens()
           cards={seeTheFutureCards}
           isOpen={isSeeTheFutureOpen}
           setIsOpen={setIsSeeTheFutureOpen}
+        />
+        <ThreeOfAKindModal
+          isOpen={showThreeOfAKindModal}
+          onClose={() => {
+            setShowThreeOfAKindModal(false);
+            setThreeOfAKindTarget(null);
+            setThreeOfAKindCardName("");
+          }}
+          opponents={opponents}
+          selectedTarget={threeOfAKindTarget}
+          onSelectTarget={setThreeOfAKindTarget}
+          selectedCardName={threeOfAKindCardName}
+          onSelectCardName={setThreeOfAKindCardName}
+          onSubmit={handleThreeOfAKindSubmit}
+          canSubmit={threeOfAKindTarget != null && threeOfAKindCardName !== ""}
         />
 
         {
