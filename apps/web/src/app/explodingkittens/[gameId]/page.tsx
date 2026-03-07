@@ -412,6 +412,7 @@ export default function ExplotionKittens()
     const cardId = selectedCard[0]?.id;
     if (cardId == null) return;
     socket.current.emit("game:play", { action: "select_card_to_give", card_id: cardId });
+    setAction(null);
   }
 
   const handleSelectPlayer = (playerId: number) => 
@@ -496,12 +497,6 @@ export default function ExplotionKittens()
             )}
             <div className="flex justify-center gap-2">
               <Button 
-                variant="primary"
-                onClick={handlePlayCard}
-              >
-                Play
-              </Button>
-              <Button 
                 variant="primary" 
                 onClick={handleSelectCardToGive}
                 disabled={selectedCard.length === 0}
@@ -511,9 +506,7 @@ export default function ExplotionKittens()
             </div>
           </div>
         )}
-
-
-          <div className="flex gap-4">
+          <div className="flex flex-wrap gap-4">
             {player?.hand.map((card) => (
               <Card
                 key={card.id}
