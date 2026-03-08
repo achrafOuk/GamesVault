@@ -146,7 +146,9 @@ export class ExplodingkittensroomsService {
     }
 
     private insertExplodingKittens(deck: Card[], players: Player[], idCounter: number): Card[] {
-        const count = players.length - 1;
+        // todo: remove this
+        // const count = players.length - 1;
+        const count = 23;
         for (let i = 0; i < count; i++) {
         const index = Math.floor(Math.random() * deck.length);
         deck.splice(index, 0, { id: idCounter++, ...CARDS_ASSETS['exploding-kitten'] });
@@ -548,6 +550,16 @@ export class ExplodingkittensroomsService {
             if (this.playerDrawExplotionKittens(player.hand))
             {
                 const ekCard = player.hand.find((c) => c.name === 'exploding-kitten')!;
+                if (player.hand.find((c) => c.name === 'defuse') === undefined)
+                {
+                    // put the exploding kitten back in the deck in random order
+                    player.isAlive = false;
+                    player.order = this.game.Players.filter((p) => p.isAlive).length;
+                    const ekIndex = player.hand.findIndex((c) => c.name === 'exploding-kitten')!;
+                    const [removedEk] = player.hand.splice(ekIndex, 1);
+                    const randomIndex = Math.floor(Math.random() * (this.game.deck.length + 1));
+                    this.game.deck.splice(randomIndex, 0, removedEk);
+                }
                 this.game.pendingExplodingKittenPlayerId = player.id;
                 return { action: 'draw_exploding_kitten', card: ekCard };
             }
@@ -612,6 +624,10 @@ export class ExplodingkittensroomsService {
         const player = this.game.Players.find((p) => p.id === playerId);
         if (!player) return [];
         return player.hand;
+    }
+    public getAlivePlayersCount()
+    {
+        return this.game.Players.filter((p) => p.isAlive).length;
     }
     public isGameEnded()
     {

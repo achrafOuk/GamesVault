@@ -211,7 +211,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     if (move.action === "end_turn" && typeof gameData === "object" && gameData.action === "draw_exploding_kitten" && 'card' in gameData)
     {
       client.emit("game:draw_exploding_kitten", { card: gameData.card });
-      return;
+      // return;
     }
     
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "favor")
@@ -230,8 +230,10 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       client.emit("game:see_future", gameData.cards);
     }
     // todo : check why his does not work
+    console.log("game ended", room.getAlivePlayersCount());
     if (room.isGameEnded())
     {
+      console.log("game ended", room.isGameEnded());
       players.forEach((player) => {
         const gameResult = room.getGameOrder();
         const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
