@@ -28,7 +28,8 @@ export interface Player {
   isAlive: boolean;
   draw_count: number;
   isTurn?: boolean;
-  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead'
+  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead' | 'offline'
+  order: number;
   // TODO: add time limiter for each player
 }
 
@@ -50,9 +51,11 @@ export interface ExplodingkittensGame {
   idCounter: number; // id used to give to cards
   turnOrder: number[];
   currentTurnIndex: number;
+  /** Set when a player drew an Exploding Kitten and is resolving defuse/explode */
+  pendingExplodingKittenPlayerId?: Player['id'];
 }
 
-export interface PlayerClient extends Omit<Player, 'hand' > {
+export interface PlayerClient extends Omit<Player, 'hand' | 'order' > {
   hand_count: number;
 }
 
@@ -98,4 +101,5 @@ export type MakeMove = |
 }
 | { action: "play_nope"; card_id: number }  // Out-of-turn Nope
 | { action: "defuse"; placement: "top" | "bottom" | number }  // Where to put EK
+| { action: "ek_explode" }  // Player has no defuse, eliminate
 | { action: "select_card_to_give"; card_id: number }  // Target's response to Favor

@@ -54,10 +54,37 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return;
     }
     await this.userSessionService.handleUserConnect(client);
-    const gameData = this.gameService.getRoom(roomId).getGameData(client.data.user.id);
+    const room = this.gameService.getRoom(roomId);
+    const gameData = room.getGameData(client.data.user.id);
     client.join(`roomId-${roomId}`);
-    client.emit('game:init', gameData)
-    
+    client.emit('game:init', gameData);
+
+    // Check if all expected players have joined the room
+    const expectedPlayerIds = room.getRoomPlayers().map((p) => p.id);
+    const socketsInRoom = await this.server.in(`roomId-${roomId}`).fetchSockets();
+    const connectedUserIds = new Set(
+      socketsInRoom
+        .map((s) => {
+          const d = (s as unknown as { data?: { user?: { id: unknown } } }).data;
+          const id = d?.user?.id;
+          return typeof id === 'number' ? id : Number(id);
+        })
+        .filter((id) => !Number.isNaN(id)),
+    );
+    const allJoined = expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
+
+    if (allJoined && room.getGameData(client.data.user.id).status === 'waiting') {
+      room.loadGameAssets();
+      this.server.to(`roomId-${roomId}`).emit('game:game_ready');
+      const players = room.getPlayers();
+      players.forEach((player) => {
+        const playerData = room.getGameData(player.id);
+        const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+        sockets?.forEach((socketId: string) => {
+          this.server.to(socketId).emit('game:update', playerData);
+        });
+      });
+    }
   }
 
   async handleDisconnect(client: Socket) {
@@ -130,7 +157,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
   handleUserInput(client: Socket, move: MakeMove)
   {
     const user = client.data.user;
-    if (!user) 
+    if (!user)
     {
       return;
     }
@@ -144,6 +171,24 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
     const room = this.gameService.getRoom(roomId);
     const players = room.getPlayers();
+
+    if (move.action === 'defuse' || move.action === 'ek_explode') {
+      const gameData = room.hanlePlayerMovement(move, user.id);
+      if (typeof gameData === "object" && "error" in gameData) {
+        return client.emit("game:error", { error: gameData.error });
+      }
+      if (gameData === true) {
+        players.forEach((player) => {
+          const playerData = room.getGameData(player.id);
+          const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+          sockets?.forEach((socketId: string) => {
+            this.server.to(socketId).emit("game:update", playerData);
+          });
+        });
+      }
+      return;
+    }
+
     const gameData = room.hanlePlayerMovement(move, user.id);
     if (typeof gameData === "object" && "error" in gameData)
     {
@@ -155,7 +200,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
     if (typeof gameData === "object" && "action" in gameData && gameData.action === "resolved_favor_card")
     {
-
       console.log("resolved favor card in gateway");
       const requestData = room.getActiveCardData();
       const requesterPlayer = requestData.selector_player_id!;
@@ -163,8 +207,13 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
         sockets?.forEach((socketId:string) => {
           this.server.to(socketId).emit("game:resolved_favor_card");
         });
-
     }
+    if (move.action === "end_turn" && typeof gameData === "object" && gameData.action === "draw_exploding_kitten" && 'card' in gameData)
+    {
+      client.emit("game:draw_exploding_kitten", { card: gameData.card });
+      return;
+    }
+    
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "favor")
     {
       const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
@@ -180,6 +229,23 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       // display 3 cards to the player
       client.emit("game:see_future", gameData.cards);
     }
+    // todo : check why his does not work
+    if (room.isGameEnded())
+    {
+      players.forEach((player) => {
+        const gameResult = room.getGameOrder();
+        const sockets = this.userSessionService.getUserSession(player.id)?.sockets;
+        sockets?.forEach((socketId:string) => {
+          this.server.to(socketId).emit("game:game_result", gameResult);
+        });
+      });
+      // close and disconnect all sockets in the room
+      this.gameService.closeRoom(roomId);
+      this.server.to(roomId.toString()).emit('roomClosed');
+      this.server.in(roomId.toString()).disconnectSockets(true);
+      return ;
+    }
+
 
     // update the game data for all players
     players.forEach((player) => {

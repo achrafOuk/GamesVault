@@ -47,6 +47,11 @@ interface OpponentProfilesProps {
   opponents: PlayerClient[];
 }
 
+function playerDrawExplotionKittens(hand: tCard[])
+{
+  return hand.some((card) => card.name === "exploding-kitten");
+}
+
 
 function Card({ card, selectCard, selectedCards }: {
   card: tCard;
@@ -89,7 +94,7 @@ function OpponentProfiles({ opponents }: OpponentProfilesProps) {
         {
           opponents.map((opponent:PlayerClient)=>(
             <div className="text-center flex flex-col text-2xl" key={opponent.id}>
-              <>{opponent.name}</>
+              <div className="bg-primary text-white rounded-full px-4 py-2">{opponent.name}</div>
               {/* <img src={opponent.image} alt="img" className="w-24 h-24 rounded-full"/> */}
               <div className="">{opponent.hand_count}</div>
             </div>
@@ -117,6 +122,112 @@ function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpe
         </Button>
       </DialogBody>
     </Dialog>
+  )
+}
+
+function DrawExplodingKittenModal({
+  card,
+  isOpen,
+  onClose,
+  hasDefuse,
+  onDefuse,
+  onExplode,
+  deckSize,
+}: {
+  card: tCard | null;
+  isOpen: boolean;
+  onClose: () => void;
+  hasDefuse: boolean;
+  onDefuse: (placement: 'top' | 'bottom' | number) => void;
+  onExplode: () => void;
+  deckSize: number;
+}) {
+  const [delayPassed, setDelayPassed] = useState(false);
+  const [placementIndex, setPlacementIndex] = useState<number>(0);
+
+  useEffect(() => {
+    if (!isOpen || !card) return;
+    setDelayPassed(false);
+    setPlacementIndex(0);
+    const timer = setTimeout(() => setDelayPassed(true), 2000);
+    return () => clearTimeout(timer);
+  }, [isOpen, card]);
+
+  if (card == null) return null;
+
+  const maxIndex = Math.max(0, deckSize);
+
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogBody>
+        <div className="flex flex-col gap-4 items-center">
+          <p className="text-center font-semibold text-lg">You drew an Exploding Kitten!</p>
+          <div className="flex flex-col items-center justify-center">
+            <Card card={card} selectedCards={[]} />
+          </div>
+          {!delayPassed && (
+            <p className="text-center text-muted-foreground">Resolving in 2 seconds...</p>
+          )}
+          {delayPassed && hasDefuse && (
+            <div className="flex flex-col gap-3 w-full">
+              <p className="text-center">Use a Defuse to put it back in the deck. Choose position by index (0 = top, {maxIndex} = bottom):</p>
+              <div className="flex gap-2 items-center justify-center">
+                <label htmlFor="placement-index" className="text-sm font-medium">
+                  Index:
+                </label>
+                <input
+                  id="placement-index"
+                  type="number"
+                  min={0}
+                  max={maxIndex}
+                  value={placementIndex}
+                  onChange={(e) => setPlacementIndex(Math.min(maxIndex, Math.max(0, e.target.valueAsNumber || 0)))}
+                  className="w-20 border rounded px-2 py-1.5 bg-background text-foreground"
+                />
+              </div>
+              <Button
+                variant="primary"
+                className="w-full"
+                onClick={() => {
+                  onDefuse(placementIndex);
+                  onClose();
+                }}
+              >
+                Defuse and place in deck
+              </Button>
+            </div>
+          )}
+          {delayPassed && !hasDefuse && (
+            <div className="flex flex-col gap-3">
+              <p className="text-center text-destructive font-medium">You exploded! You are eliminated.</p>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  onExplode();
+                  onClose();
+                }}
+              >
+                Continue
+              </Button>
+            </div>
+          )}
+        </div>
+      </DialogBody>
+    </Dialog>
+  );
+}
+
+function DisplayGameResult({ gameResult }: { gameResult: { id: number; name: string; order: number }[] }) {
+  return (
+    <>
+      {
+        gameResult.map((result: { id: number; name: string; order: number }, index: number) => (
+          <div key={result.id}>
+            #{result.order + 1}. {result.name} 
+          </div>
+        ))
+      }
+    </>
   )
 }
 
@@ -269,7 +380,7 @@ export default function ExplotionKittens()
     // const mounted = useRef<boolean>(false);
     const socket = useRef<Socket | null>(null);
      const [opponents, setOpponents] = useState<PlayerClient[]>([]);
-    const [gameState, setGameState] = useState<'loading' | 'start'| 'turn' | 'waiting'>('loading');
+    const [gameState, setGameState] = useState<'loading' | 'start'| 'turn' | 'waiting' | 'ended' >('loading');
     const [deck, setDeck] = useState<number>(0);
     const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>(false);
     const [player, setPlayer] = useState<Player | null>(null);
@@ -283,6 +394,10 @@ export default function ExplotionKittens()
     const [showThreeOfAKindModal, setShowThreeOfAKindModal] = useState<boolean>(false);
     const [threeOfAKindTarget, setThreeOfAKindTarget] = useState<number | null>(null);
     const [threeOfAKindCardName, setThreeOfAKindCardName] = useState<string>("");
+    const [gameResult, setGameResult] = useState<{ id: number; name: string; order: number }[]>([]);
+    const [gameReady, setGameReady] = useState<boolean>(false);
+    const [showDrawExplodingKittenModal, setShowDrawExplodingKittenModal] = useState<boolean>(false);
+    const [drawExplodingKittenCard, setDrawExplodingKittenCard] = useState<tCard | null>(null);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -300,6 +415,15 @@ export default function ExplotionKittens()
           console.log('Connected:', socket.current?.id);
         });
 
+        socket.current.on('game:game_ready', () => {
+          setGameReady(true);
+        });
+
+        socket.current.on('game:draw_exploding_kitten', (data: { card: tCard }) => {
+          setDrawExplodingKittenCard(data.card);
+          setShowDrawExplodingKittenModal(true);
+        });
+
         socket.current.on("game:init", (data:any) =>{
             console.log('init:',data);
             setOpponents(data.opponents);
@@ -308,6 +432,7 @@ export default function ExplotionKittens()
             setIsPlayerTurn(data.player.isTurn);
             setPlayer(data.player);
             setDiscard(() => data.discard);
+            if (data.status === 'ongoing') setGameReady(true);
         })
 
         socket.current.on("game:error", (data: { error?: string }) =>{
@@ -319,7 +444,6 @@ export default function ExplotionKittens()
             const message = typeof data === "object" && data?.message ? data.message : "Please select a valid card from your hand";
             setFavorError(message);
         })
-
 
         socket.current.on("game:see_future", (data:tCard[]) =>{
           setIsSeeTheFutureOpen(true);
@@ -334,12 +458,12 @@ export default function ExplotionKittens()
             setIsPlayerTurn(data.player.isTurn);
             setPlayer(data.player);
             setDiscard(data.discard);
+            if (data.status === 'ongoing') setGameReady(true);
         })
 
         socket.current.on("game:select_player", (data:any) =>{
           setCanSelectPlayer(true);
           setAction(data.action);
-          //SelectCard([]);
         })
 
         socket.current.on("game:wait_for_favor_card", (data:any) =>{
@@ -357,12 +481,20 @@ export default function ExplotionKittens()
           setAction(null);
           setFavorError(null);
           SelectCard([]);
-        })
+        });
+
+        socket.current.on("game:game_result", (data:any) =>{
+          console.log('game result:', data);
+          setGameState("ended");
+          setGameResult(data);
+        });
 
         return () => {
-          socket.current?.off("game:update")
-          socket.current?.off("game:init")
-          socket.current?.off("game:favor_card_error")
+          socket.current?.off("game:update");
+          socket.current?.off("game:init");
+          socket.current?.off("game:game_ready");
+          socket.current?.off("game:draw_exploding_kitten");
+          socket.current?.off("game:favor_card_error");
           socket.current?.disconnect();
         };
     }, []);
@@ -372,6 +504,8 @@ export default function ExplotionKittens()
         setFavorError(null);
       }
     }, [action, selectedCard]);
+
+
 
   const handleEndTurn = () => {
     if (!socket.current) return;
@@ -423,9 +557,48 @@ export default function ExplotionKittens()
     setAction(null);
   }
 
+  const handleDefusePlacement = (placement: 'top' | 'bottom' | number) => {
+    if (!socket.current) return;
+    socket.current.emit("game:play", { action: "defuse", placement });
+    setShowDrawExplodingKittenModal(false);
+    setDrawExplodingKittenCard(null);
+  };
+
+  const handleExplode = () => {
+    if (!socket.current) return;
+    socket.current.emit("game:play", { action: "ek_explode" });
+    setShowDrawExplodingKittenModal(false);
+    setDrawExplodingKittenCard(null);
+  };
+  if (gameState === "ended") {
+    return (
+      <DisplayGameResult gameResult={gameResult as any} />
+    )
+  }
+
   return (
      <GlobalLayout>
       <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10">
+        {!gameReady && (
+          <div className="flex flex-col items-center justify-center min-h-[50vh]">
+            <p className="text-2xl font-semibold">Waiting for other players to join.</p>
+          </div>
+        )}
+
+        {gameReady && (
+          <>
+        <DrawExplodingKittenModal
+          card={drawExplodingKittenCard}
+          isOpen={showDrawExplodingKittenModal}
+          onClose={() => {
+            setShowDrawExplodingKittenModal(false);
+            setDrawExplodingKittenCard(null);
+          }}
+          hasDefuse={(player?.hand ?? []).some((c) => c.name === 'defuse')}
+          onDefuse={handleDefusePlacement}
+          onExplode={handleExplode}
+          deckSize={deck}
+        />
         <SeeTheFutureCards
           cards={seeTheFutureCards}
           isOpen={isSeeTheFutureOpen}
@@ -477,19 +650,7 @@ export default function ExplotionKittens()
 
         <ActionButtons isPlayerTurn={isPlayerTurn} action={action} handlePlayCard={handlePlayCard} handleEndTurn={handleEndTurn} />
 
-        {/* {
-          (isPlayerTurn && action == null) ? (
-          <div className="flex gap-6">
-            <Button 
-            variant="primary"
-            onClick={handlePlayCard}
-            >Play</Button>
-            <Button variant="primary" 
-            onClick={handleEndTurn}
-            >End turn</Button>
-          </div>
-          ) : <>Please wait your turn</>
-        } */}
+        
         { action === "give_card" && (
           <div className="flex flex-col items-center gap-2">
             {favorError && (
@@ -506,7 +667,8 @@ export default function ExplotionKittens()
             </div>
           </div>
         )}
-          <div className="flex flex-wrap gap-4">
+
+        <div className="flex flex-wrap gap-4">
             {player?.hand.map((card) => (
               <Card
                 key={card.id}
@@ -517,9 +679,8 @@ export default function ExplotionKittens()
             ))}
           </div>
         </div>
-
-        
-
+          </>
+        )}
       </div>
     </GlobalLayout>
   )
