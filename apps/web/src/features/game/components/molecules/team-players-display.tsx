@@ -34,8 +34,9 @@ export const TeamPlayersDisplay: React.FC<TeamPlayersDisplayProps> = ({
 				))}
 				{Array(emptySlotCount)
 					.fill(0)
-					.map((_value) => (
-						<EmptyPlayerSlot key={_value} />
+					.map((_value, index) => (
+						// biome-ignore lint/suspicious/noArrayIndexKey: <need it for empty slots>
+						<EmptyPlayerSlot key={index} />
 					))}
 			</div>
 		</div>

@@ -6,32 +6,27 @@ import { main } from "@/features/game/main";
 import type { ControlDirection, MatchResults } from "@/features/game/types";
 import { $api } from "@/utils/api";
 
+interface UseGameRoomOptions {
+	enabled?: boolean;
+}
+
 interface UseGameRoomReturn {
 	results: MatchResults | null;
 	handleTouchDirection: (direction: ControlDirection | null) => void;
 	handleShoot: (isPressed: boolean) => void;
 }
 
-export function useGameRoom(): UseGameRoomReturn {
+export function useGameRoom(options?: UseGameRoomOptions): UseGameRoomReturn {
+	const { enabled = true } = options ?? {};
 	const params = useParams<{ roomId: string }>();
 	const { roomId } = params;
 	const initRef = useRef(false);
 	const inputManagerRef = useRef<InputManager | null>(null);
 	const { data: me } = useQuery($api.queryOptions("get", "/auth/me"));
 	const [results, setResults] = useState<MatchResults | null>(null);
-	const match = useQuery(
-		$api.queryOptions("get", "/game/{matchId}", {
-			params: {
-				path: {
-					matchId: 0,
-				},
-			},
-		}),
-	);
 
 	useEffect(() => {
-		if (!roomId || !me?.id || initRef.current || match.data || match.isLoading)
-			return;
+		if (!enabled || !roomId || !me?.id || initRef.current) return;
 		initRef.current = true;
 		const inputManager = new InputManager();
 		inputManagerRef.current = inputManager;
@@ -52,7 +47,7 @@ export function useGameRoom(): UseGameRoomReturn {
 			inputManagerRef.current = null;
 			initRef.current = false;
 		};
-	}, [roomId, me?.id, match.data, match.isLoading]);
+	}, [enabled, roomId, me?.id]);
 
 	const handleTouchDirection = useCallback(
 		(direction: ControlDirection | null) => {
