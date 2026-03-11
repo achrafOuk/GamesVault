@@ -1,12 +1,7 @@
 "use client";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { CirclePercent, Trophy } from "lucide-react";
 import { Pixelify_Sans } from "next/font/google";
 import Image from "next/image";
-import { useForm } from "react-hook-form";
-import z from "zod";
-import { Button } from "@/components/atoms/button";
-import { Input } from "@/components/atoms/input";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { tomorrowSans } from "@/components/organism/header";
@@ -18,8 +13,8 @@ import { GameHeroSection } from "@/features/game/components/organisms/game-hero"
 import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
 import { useMatchmaking } from "@/features/game/hooks/use-matchmaking";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
-import { tokenStorage } from "@/lib/token";
 import { $api } from "@/utils/api";
+import { LoginDialog } from "@/features/login/components/login-dialog";
 
 export const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -27,64 +22,6 @@ export const pixelify = Pixelify_Sans({
 	variable: "--pixelify-sans",
 	preload: false,
 });
-
-const loginSchema = z.object({
-	email: z.email("Invalid email address"),
-	password: z.string().min(1, "Password is required"),
-});
-
-export const LoginDialog = () => {
-	const {
-		register,
-		handleSubmit,
-		formState: { errors, isValid },
-	} = useForm({
-		resolver: zodResolver(loginSchema),
-		mode: "onChange",
-	});
-	const { mutate } = $api.useMutation("post", "/auth/login");
-
-	const login = (data: z.infer<typeof loginSchema>) => {
-		mutate(
-			{ body: data },
-			{
-				onSuccess: (data: any) => {
-					// Store the token in localStorage
-					if (data && typeof data === "object" && "token" in data) {
-						tokenStorage.set(data.token as string);
-					}
-					window.location.reload();
-				},
-				onError: (error) => {
-					window.location.reload();
-					// console.error("Login failed:", error);
-				},
-			},
-		);
-	};
-	return (
-		<GlobalLayout>
-			<div className="flex h-full w-full items-center justify-center">
-				<form className="flex flex-col gap-3" onSubmit={handleSubmit(login)}>
-					<p className="font-medium text-lg">Please log in to play the game.</p>
-					<div className="flex flex-col gap-2">
-						<div className="flex flex-col gap-1">
-							<label htmlFor="email">email or username</label>
-							<Input id="email" {...register("email")} />
-						</div>
-						<div className="flex flex-col gap-1">
-							<label htmlFor="password">password</label>
-							<Input id="password" type="password" {...register("password")} />
-						</div>
-					</div>
-					<Button disabled={!isValid} type="submit">
-						Login
-					</Button>
-				</form>
-			</div>
-		</GlobalLayout>
-	);
-};
 
 export default function Game() {
 	// Sync friend presence status via socket
@@ -131,7 +68,7 @@ export default function Game() {
 				</div>
 				<div className="flex h-full w-full gap-2">
 					<div className="flex grow flex-col gap-2">
-						<GameHeroSection />
+						<GameHeroSection gameStats={gameStats.data || null} />
 						<GameDescription />
 					</div>
 					<div className="flex h-full w-1/3 flex-col gap-2 border-2 border-primary p-2 max-lg:hidden">

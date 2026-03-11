@@ -7,14 +7,16 @@ import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
 import { tomorrowSans } from "@/components/organism/header";
 import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
 import { GameOptionsSection } from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
-import { GAMES_METADATA, type GameType } from "@/features/game/constants";
+import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
+import type { GameStats } from "../../types";
+import Loader from "@/components/loader";
 
 interface GameHeroSectionProps {
-	game?: GameType;
+	gameStats: GameStats | null;
 }
 
-export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
+export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => {
 	const { game, setGame, isTeamDialogOpen, setIsTeamDialogOpen } =
 		useMatchmakeStore();
 
@@ -22,6 +24,12 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 		startTransition(() => {
 			setGame(game === "foot" ? "kittens" : "foot");
 		});
+
+	if (!gameStats) {
+		return (
+				<Loader />
+		);
+	}
 
 	return (
 		<div
@@ -64,7 +72,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 					<div>
 						<p>Play Time</p>
 						<p className={"font-light text-gray-400 text-xs md:text-sm"}>
-							55H PLAYED
+							{gameStats.totalMatches} MATCHES PLAYED
 						</p>
 					</div>
 				</div>
@@ -74,13 +82,13 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 					}
 				>
 					<Trophy size={18} />
-					<p>35 MATCHES WON</p>
+					<p>{gameStats.wins} MATCHES WON</p>
 				</div>
 				<div
 					className={"flex items-center gap-2 text-red-400 text-xs md:text-sm"}
 				>
 					<CirclePercent size={18} />
-					<p>50% W/R</p>
+					<p>{gameStats.totalMatches > 0 ? Math.round((gameStats.wins / gameStats.totalMatches) * 100) : 0}% W/R</p>
 				</div>
 				<div
 					className={
@@ -88,7 +96,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = () => {
 					}
 				>
 					<Goal size={18} />
-					<p>50 Goals</p>
+					<p>{gameStats.totalGoals} Goals</p>
 				</div>
 				<Dialog
 					open={isTeamDialogOpen}

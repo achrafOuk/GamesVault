@@ -130,30 +130,6 @@ export class InputManager {
 			event.preventDefault();
 		}
 
-		switch (event.code) {
-			case "KeyW":
-				this.keyboardState.up = isPressed;
-				return;
-			case "KeyS":
-				this.keyboardState.down = isPressed;
-				return;
-			case "KeyA":
-				this.keyboardState.left = isPressed;
-				return;
-			case "KeyD":
-				this.keyboardState.right = isPressed;
-				return;
-			case "ArrowLeft":
-				this.keyboardState.turn_left = isPressed;
-				return;
-			case "ArrowRight":
-				this.keyboardState.turn_right = isPressed;
-				return;
-			case "Space":
-				this.keyboardState.kick = isPressed;
-				return;
-		}
-
 		switch (event.key.toLowerCase()) {
 			case "w":
 				this.keyboardState.up = isPressed;
