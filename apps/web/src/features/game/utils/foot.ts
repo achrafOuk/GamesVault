@@ -18,8 +18,14 @@ export class FootBall extends Game {
 	protected player_radius: number;
 	protected results: Snapshot["matchResult"] | null = null;
 	protected inputManager: InputManager;
+	protected spectator: boolean;
 
-	constructor(roomId: string, playerId: number, inputManager: InputManager) {
+	constructor(
+		roomId: string,
+		playerId: number,
+		inputManager: InputManager,
+		spectator = false,
+	) {
 		super();
 		this.status = "playing";
 		this.socket = socketManager.connect("game");
@@ -30,6 +36,7 @@ export class FootBall extends Game {
 		this.snapshot = null;
 		this.player_radius = 0;
 		this.inputManager = inputManager;
+		this.spectator = spectator;
 	}
 
 	async init() {
@@ -37,11 +44,13 @@ export class FootBall extends Game {
 	}
 
 	update() {
-		const input: PlayerInput = this.inputManager.getInput();
-		socketManager.emit("game", "input", {
-			room_id: this.room_id,
-			input: input,
-		});
+		if (!this.spectator) {
+			const input: PlayerInput = this.inputManager.getInput();
+			socketManager.emit("game", "input", {
+				room_id: this.room_id,
+				input: input,
+			});
+		}
 
 		socketManager.emit(
 			"game",

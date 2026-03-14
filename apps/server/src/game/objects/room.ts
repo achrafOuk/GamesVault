@@ -1,151 +1,75 @@
 import { Team } from './team';
+import { CountdownTimer } from './countdown-timer';
+import { MatchClock } from './match-clock';
+import { ScoreTracker } from './score-tracker';
+import { PowerupManager } from './powerup-manager';
 import {
   applyPlayerInputSystem,
   PlayerCollisionSystem,
 } from '../systems/player.systems';
 import {
-  goalDecisionSystem,
+  checkGoalScored,
   moveBallSystem,
   pickUpBallSystem,
 } from '../systems/ball.systems';
 import {
-  spawnPowerupSystem,
-  checkPowerupCollisions,
-  updatePlayerEffects,
-  removeExpiredPowerups,
-  POWERUP_CONSTANTS,
-} from '../systems/powerup.systems';
-import {
   TICK_RATE,
+  GOAL_CELEBRATION_SECONDS,
+  KICKOFF_COUNTDOWN_SECONDS,
+  GOLDEN_GOAL_BANNER_SECONDS,
+  INPUT_BUFFER_CAP,
+  MATCH_DISPLAY_TOTAL_SECONDS,
+  FORFEIT_SCORE,
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
 import { Ball } from './ball';
-import { MatchResult, MatchWinner, PlayerInput, PlayerMatchStats, Powerup, PlayerEffect, Snapshot } from '@ft_transcendence/shared';
+import { MatchResult, PlayerInput, Snapshot } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
 
 export class Room {
-  teams: {
-    A: Team;
-    B: Team;
-  };
-  ball: Ball;
-  players: Map<number, Player>;
-  activePowerups: Map<string, Powerup>;
-  playerEffects: Map<number, PlayerEffect[]>;
-  private tick: number;
-  private matchDurationMinutes: number;
-  private matchClockScale: number;
-  private matchTotalSeconds: number;
-  private playerStats: Map<number, PlayerMatchStats>;
-  private powerupIdCounter: number;
-  private lastPowerupSpawnTick: number;
-  interval: NodeJS.Timeout | null;
-  goalCelebrity: number;
-  kickOff: number;
-  goldenGoalBanner: number;
-  phase: 'regulation' | 'golden-goal';
-  status: Snapshot['status'];
+  private readonly teams: { A: Team; B: Team };
+  private readonly ball: Ball;
+  private readonly players: Map<number, Player>;
+  private readonly goalCelebration = new CountdownTimer();
+  private readonly kickOff = new CountdownTimer();
+  private readonly goldenGoalBanner = new CountdownTimer();
+  private readonly clock: MatchClock;
+  private readonly scoreTracker = new ScoreTracker();
+  private readonly powerups = new PowerupManager();
+  private phase: 'regulation' | 'golden-goal';
+  private _status: Snapshot['status'];
+  private interval: NodeJS.Timeout | null;
   private pendingGoldenGoalEnd: boolean;
 
   constructor(matchDurationMinutes = 1) {
-    this.tick = 0;
-    this.matchDurationMinutes = Math.max(1, matchDurationMinutes);
-    this.matchTotalSeconds = 90 * 60;
-    this.matchClockScale =
-      this.matchTotalSeconds / (this.matchDurationMinutes * 60);
+    this.clock = new MatchClock(matchDurationMinutes);
     this.teams = {
       A: new Team('1', 'team a'),
       B: new Team('2', 'team b'),
     };
     this.players = new Map();
-    this.playerStats = new Map();
-    this.activePowerups = new Map();
-    this.playerEffects = new Map();
-    this.powerupIdCounter = 0;
-    this.lastPowerupSpawnTick = 0;
     this.ball = new Ball();
-    this.goalCelebrity = 0;
-    this.goldenGoalBanner = 0;
     this.phase = 'regulation';
     this.pendingGoldenGoalEnd = false;
     this.interval = null;
-    this.status = 'waiting';
+    this._status = 'waiting';
     this.start();
-    this.kickOff = 0;
+  }
+
+  // --- Public API ---
+
+  get status(): Snapshot['status'] {
+    return this._status;
   }
 
   getTime(): number {
-    const elapsedSeconds = Math.floor(this.tick / TICK_RATE);
-    const scaledSeconds = Math.floor(elapsedSeconds * this.matchClockScale);
-    if (this.phase === 'golden-goal') {
-      return scaledSeconds;
-    }
-    return Math.min(scaledSeconds, this.matchTotalSeconds);
+    return this.clock.getDisplayTime(this.phase);
   }
 
-  start() {
-    if (this.interval) return;
-    this.interval = setInterval(() => {
-      this.update();
-    }, 1000 / TICK_RATE);
-  }
-
-  private allPlayersOnline(): boolean {
-    if (this.players.size === 0) return false;
-    for (const [, player] of this.players) {
-      if (!player.online) return false;
-    }
-    return true;
-  }
-
-  private beginKickoffCountdown() {
-    this.status = 'playing';
-    this.kickOff = 3;
-  }
-
-  private beginGoldenGoal() {
-    this.phase = 'golden-goal';
-    this.goldenGoalBanner = 2;
-  }
-
-  private isFrozen(): boolean {
-    return this.goalCelebrity > 0 || this.kickOff > 0 || this.goldenGoalBanner > 0;
-  }
-
-  private endGame() {
-    this.status = 'ended';
-    this.stop();
-  }
-
-  stop() {
+  stop(): void {
     if (this.interval) {
       clearInterval(this.interval);
       this.interval = null;
-    }
-  }
-
-  resetFieldPositions() {
-    this.ball.reset();
-    this.players.forEach((player) => {
-      player.spawn(player.teamId === '1' ? 'left' : 'right');
-    })
-  }
-
-  goalOnRight() {
-    this.goalCelebrity = 3;
-    this.teams.A.IncrementGoal();
-    this.recordGoal('A');
-    if (this.phase === 'golden-goal') {
-      this.pendingGoldenGoalEnd = true;
-    }
-  }
-
-  goalOnLeft() {
-    this.goalCelebrity = 3;
-    this.teams.B.IncrementGoal();
-    this.recordGoal('B');
-    if (this.phase === 'golden-goal') {
-      this.pendingGoldenGoalEnd = true;
     }
   }
 
@@ -154,177 +78,235 @@ export class Room {
     player_id: number,
     room_id: string,
     teamKey: 'A' | 'B',
-    nickname: string
+    nickname: string,
   ): Player {
-    const alreadyJoined = this.players.get(player_id);
-    if (alreadyJoined) return alreadyJoined;
+    const existing = this.players.get(player_id);
+    if (existing) return existing;
 
-    const team = teamKey === 'A' ? this.teams.A : this.teams.B;
+    const team = this.teams[teamKey];
     const player = new Player(room_id, team.id, type, team.size(), nickname);
     const teamColor = teamKey === 'A' ? 'blue' : 'red';
-    
-    this.players.set(player_id, player);
-    this.playerStats.set(player_id, {
-      userId: player_id,
-      nickname,
-      team: teamColor,
-      goals: 0,
-      assists: 0,
-    });
 
+    this.players.set(player_id, player);
+    this.scoreTracker.register(player_id, nickname, teamColor);
     team.addPlayer(player_id);
     player.spawn(team.id === '1' ? 'left' : 'right');
     return player;
   }
 
-  receiveInput(player_id: number, input: PlayerInput) {
+  receiveInput(player_id: number, input: PlayerInput): void {
     const player = this.players.get(player_id);
-
     if (!player) return;
-
     player.inputBuffer.push(input);
-
-    if (player.inputBuffer.length > 30) {
+    if (player.inputBuffer.length > INPUT_BUFFER_CAP) {
       player.inputBuffer.shift();
     }
   }
 
-  applyInputs(
-    player_id: number,
-    player: Player,
-    input: PlayerInput | undefined,
-  ) {
-    if (!input) return;
-    const effects = this.playerEffects.get(player_id) || null;
-    applyPlayerInputSystem(player, input, effects);
-    applyPlayerBallInteractions(player_id, input, this.ball, effects);
+  setPlayerOnline(player_id: number, online: boolean): void {
+    const player = this.players.get(player_id);
+    if (!player) return;
+    if (online && player.quit) return;
+    player.online = online;
   }
 
-  private recordGoal(scoringTeamKey: 'A' | 'B') {
-    const scorerId = this.ball.lastOwnerId ?? this.ball.ownerId;
-    if (!scorerId) return;
-    const scorer = this.players.get(scorerId);
-    if (!scorer || scorer.teamId !== this.teams[scoringTeamKey].id) return;
+  isPlayerOnline(player_id: number): boolean {
+    return this.players.get(player_id)?.online ?? false;
+  }
 
-    const scorerStats = this.playerStats.get(scorerId);
-    if (scorerStats) scorerStats.goals += 1;
+  isPlayerQuit(player_id: number): boolean {
+    return this.players.get(player_id)?.quit ?? false;
+  }
 
-    const assistId = this.ball.lastAssistId;
-    if (!assistId || assistId === scorerId) return;
-    const assistPlayer = this.players.get(assistId);
-    if (!assistPlayer || assistPlayer.teamId !== scorer.teamId) return;
-    const assistStats = this.playerStats.get(assistId);
-    if (assistStats) assistStats.assists += 1;
+  markPlayerQuit(player_id: number): boolean {
+    const player = this.players.get(player_id);
+    if (!player || player.quit) return false;
+    player.quit = true;
+    player.online = false;
+    return true;
+  }
+
+  getPlayerIds(): number[] {
+    return Array.from(this.players.keys());
+  }
+
+  getForfeitLosingTeam(): 'A' | 'B' | null {
+    const activeA = this.activePlayersInTeam(this.teams.A.id);
+    const activeB = this.activePlayersInTeam(this.teams.B.id);
+    if (activeA === 0) return 'A';
+    if (activeB === 0) return 'B';
+    return null;
+  }
+
+  endByForfeit(losingTeam: 'A' | 'B'): void {
+    if (this._status === 'ended') return;
+
+    const winningTeam: 'A' | 'B' = losingTeam === 'A' ? 'B' : 'A';
+    this.teams[losingTeam].setGoals(0);
+    this.teams[winningTeam].setGoals(FORFEIT_SCORE);
+
+    this.goalCelebration.reset();
+    this.kickOff.reset();
+    this.goldenGoalBanner.reset();
+    this.pendingGoldenGoalEnd = false;
+    this.endGame();
   }
 
   getMatchResult(): MatchResult {
-    const playerStats: PlayerMatchStats[] = Array.from(this.playerStats.values());
+    return this.scoreTracker.getMatchResult(this.teams, this.getTime());
+  }
 
-    const redScore = this.teams.B.getGoals();
-    const blueScore = this.teams.A.getGoals();
-    
-    let winner: MatchWinner = 'draw';
-    if (redScore > blueScore) winner = 'red';
-    if (blueScore > redScore) winner = 'blue';
+  getSnapshot(): Snapshot {
+    const playerEffectsArray = Array.from(this.powerups.getPlayerEffects().entries()).map(
+      ([playerId, effects]) => ({ playerId, effects }),
+    );
 
-    let mvpUserId: number | null = null;
-    let bestScore = -1;
-    for (const [playerId, stats] of this.playerStats) {
-      const score = stats.goals * 2 + stats.assists;
-      if (score > bestScore) {
-        bestScore = score;
-        mvpUserId = playerId;
-      }
-    }
-    
     return {
-      winner,
-      blueScore,
-      redScore,
-      duration: this.getTime(),
-      mvpUserId,
-      playerStats,
+      players: [...this.players]
+        .filter(([, p]) => p.online)
+        .map(([id, p]) => ({ id, ...p })),
+      ball: this.ball,
+      goal: this.goalCelebration.remaining,
+      cooldown: this.kickOff.remaining,
+      phase: this.phase,
+      centerMessage: this.goldenGoalBanner.active ? 'GOLDEN GOAL' : null,
+      centerMessageTimer: this.goldenGoalBanner.remaining,
+      time: this.getTime(),
+      status: this._status,
+      result: {
+        red: this.teams.B.getGoals(),
+        blue: this.teams.A.getGoals(),
+      },
+      matchResult: this._status === 'ended' ? this.getMatchResult() : undefined,
+      powerups: Array.from(this.powerups.getActivePowerups().values()),
+      playerEffects: playerEffectsArray,
     };
   }
 
-  private update() {
-    if (this.status === 'ended') return;
+  // --- Private helpers ---
 
-    if (this.status === 'waiting' && this.allPlayersOnline()) {
-      this.beginKickoffCountdown();
+  private start(): void {
+    if (this.interval) return;
+    this.interval = setInterval(() => this.update(), 1000 / TICK_RATE);
+  }
+
+  private allPlayersOnline(): boolean {
+    if (this.players.size === 0) return false;
+    for (const [, player] of this.players) {
+      if (player.quit) continue;
+      if (!player.online) return false;
+    }
+    return true;
+  }
+
+  private activePlayersInTeam(teamId: string): number {
+    let active = 0;
+    for (const [, player] of this.players) {
+      if (player.teamId === teamId && !player.quit) active += 1;
+    }
+    return active;
+  }
+
+  private isFrozen(): boolean {
+    return this.goalCelebration.active || this.kickOff.active || this.goldenGoalBanner.active;
+  }
+
+  private endGame(): void {
+    this._status = 'ended';
+    this.stop();
+  }
+
+  private goalScored(teamKey: 'A' | 'B'): void {
+    this.goalCelebration.start(GOAL_CELEBRATION_SECONDS);
+    this.teams[teamKey].IncrementGoal();
+    this.scoreTracker.recordGoal(teamKey, this.ball, this.players, this.teams);
+    if (this.phase === 'golden-goal') {
+      this.pendingGoldenGoalEnd = true;
+    }
+  }
+
+  private resetFieldPositions(): void {
+    this.ball.reset();
+    this.players.forEach((player) => {
+      player.spawn(player.teamId === '1' ? 'left' : 'right');
+    });
+  }
+
+  // --- Game loop ---
+
+  private update(): void {
+    if (this._status === 'ended') return;
+
+    if (this._status === 'waiting' && this.allPlayersOnline()) {
+      this._status = 'playing';
+      this.kickOff.start(KICKOFF_COUNTDOWN_SECONDS);
     }
 
-    this.tick++;
+    this.clock.advance();
 
-    if (this.tick % TICK_RATE === 0) {
-      if (this.goalCelebrity > 0) {
-        this.goalCelebrity -= 1;
-        if (this.goalCelebrity === 0) {
-          if (this.pendingGoldenGoalEnd) {
-            this.pendingGoldenGoalEnd = false;
-            this.endGame();
-            return;
-          }
-          this.resetFieldPositions();
-        }
+    if (this.tickCountdowns()) return;
+    this.powerups.update(this.clock.currentTick, this.ball, this.players);
+    this.tickPlayers();
+    this.tickBall();
+    this.powerups.checkCollisions(this.players, this.clock.currentTick);
+    this.checkRegulationEnd();
+  }
+
+  private tickCountdowns(): boolean {
+    if (!this.clock.isSecondBoundary()) return false;
+
+    if (this.goalCelebration.tick()) {
+      if (this.pendingGoldenGoalEnd) {
+        this.pendingGoldenGoalEnd = false;
+        this.endGame();
+        return true;
       }
-      if (this.kickOff > 0) {
-        this.kickOff -= 1;
-      }
-      if (this.goldenGoalBanner > 0) {
-        this.goldenGoalBanner -= 1;
-      }
+      this.resetFieldPositions();
     }
+    this.kickOff.tick();
+    this.goldenGoalBanner.tick();
+    return false;
+  }
 
-    // Powerup systems
-    updatePlayerEffects(this.playerEffects, this.tick);
-    removeExpiredPowerups(this.activePowerups, this.tick);
-    
-    // Spawn powerups at intervals
-    if (this.tick - this.lastPowerupSpawnTick >= POWERUP_CONSTANTS.SPAWN_INTERVAL) {
-      this.lastPowerupSpawnTick = this.tick;
-      spawnPowerupSystem(
-        this.activePowerups,
-        this.ball,
-        this.players,
-        { value: this.powerupIdCounter },
-        this.tick,
-      );
-    }
-
+  private tickPlayers(): void {
     for (const [id, player] of this.players) {
+      if (player.quit) continue;
       const input = player.inputBuffer.shift();
       if (this.isFrozen()) continue;
       this.applyInputs(id, player, input);
-      for (const [, player2] of this.players) {
-        PlayerCollisionSystem(player, player2);
+      for (const [, other] of this.players) {
+        PlayerCollisionSystem(player, other);
       }
       pickUpBallSystem(id, player, this.ball);
     }
+  }
 
-    if (!this.isFrozen()) {
-      moveBallSystem(
-        this.ball,
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-        this.players.get(this.ball.ownerId || -1) || null,
-      );
-      goalDecisionSystem.check(this);
-    }
-
-    // Check powerup pickups after player movement
-    checkPowerupCollisions(
-      this.activePowerups,
-      this.playerEffects,
-      this.players,
-      this.tick,
+  private tickBall(): void {
+    if (this.isFrozen()) return;
+    moveBallSystem(
+      this.ball,
+      this.players.get(this.ball.ownerId ?? -1) ?? null,
     );
+    const scoringTeam = checkGoalScored(this.ball);
+    if (scoringTeam) this.goalScored(scoringTeam);
+  }
 
-    if (this.phase !== 'golden-goal' && this.getTime() >= this.matchTotalSeconds) {
-      if (this.teams.A.getGoals() === this.teams.B.getGoals()) {
-        this.beginGoldenGoal();
-      } else {
-        this.endGame();
-      }
+  private checkRegulationEnd(): void {
+    if (this.phase === 'golden-goal') return;
+    if (this.getTime() < MATCH_DISPLAY_TOTAL_SECONDS) return;
+
+    if (this.teams.A.getGoals() === this.teams.B.getGoals()) {
+      this.phase = 'golden-goal';
+      this.goldenGoalBanner.start(GOLDEN_GOAL_BANNER_SECONDS);
+    } else {
+      this.endGame();
     }
+  }
+
+  private applyInputs(player_id: number, player: Player, input: PlayerInput | undefined): void {
+    if (!input) return;
+    const effects = this.powerups.getEffectsFor(player_id);
+    applyPlayerInputSystem(player, input, effects);
+    applyPlayerBallInteractions(player_id, input, this.ball, effects);
   }
 }

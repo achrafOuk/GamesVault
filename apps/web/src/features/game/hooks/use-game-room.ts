@@ -66,3 +66,34 @@ export function useGameRoom(options?: UseGameRoomOptions): UseGameRoomReturn {
 		handleShoot,
 	};
 }
+
+export function useSpectateRoom(): { results: MatchResults | null } {
+	const params = useParams<{ roomId: string }>();
+	const { roomId } = params;
+	const initRef = useRef(false);
+	const [results, setResults] = useState<MatchResults | null>(null);
+
+	useEffect(() => {
+		if (!roomId || initRef.current) return;
+		initRef.current = true;
+		const inputManager = new InputManager();
+		let cleanup: (() => void) | undefined;
+		let disposed = false;
+
+		void main(roomId, 0, inputManager, setResults, true).then((stop) => {
+			if (disposed) {
+				stop();
+				return;
+			}
+			cleanup = stop;
+		});
+
+		return () => {
+			disposed = true;
+			cleanup?.();
+			initRef.current = false;
+		};
+	}, [roomId]);
+
+	return { results };
+}

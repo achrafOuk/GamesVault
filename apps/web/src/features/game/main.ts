@@ -7,12 +7,15 @@ export async function main(
 	playerId: number,
 	inputManager: InputManager,
 	onEnd?: (result: MatchResults | null) => void,
+	spectator = false,
 ) {
-	const game = new FootBall(roomId, playerId, inputManager);
+	const game = new FootBall(roomId, playerId, inputManager, spectator);
 	await game.init();
 
-	inputManager.attachKeyboard(document);
-	inputManager.attachGamepad(window);
+	if (!spectator) {
+		inputManager.attachKeyboard(document);
+		inputManager.attachGamepad(window);
+	}
 
 	const gameContainer = document.getElementById("game") as HTMLElement;
 	const resizeObserver = new ResizeObserver((entries) => {
@@ -28,8 +31,10 @@ export async function main(
 		isStopped = true;
 		cancelAnimationFrame(frameId);
 		resizeObserver.disconnect();
-		inputManager.detachKeyboard(document);
-		inputManager.detachGamepad(window);
+		if (!spectator) {
+			inputManager.detachKeyboard(document);
+			inputManager.detachGamepad(window);
+		}
 		game.end();
 	};
 

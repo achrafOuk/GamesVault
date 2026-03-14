@@ -4,15 +4,19 @@ import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
 import { RoomAssignment } from './interfaces/room-assignment';
-import { MatchResult, PlayerInput, Snapshot } from '@ft_transcendence/shared';
+import { MatchResult, PlayerInput } from '@ft_transcendence/shared';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { Match } from './entities/match.entity';
 import { PlayerMatchStats } from './entities/player-match-stats.entity';
 
 @Injectable()
 export class GameService {
+  private static readonly DISCONNECT_GRACE_MS = 30_000;
   protected rooms: Map<string, Room> = new Map();
   protected userRoomMap: Map<number, string> = new Map();
+  protected disconnectTimeouts: Map<number, NodeJS.Timeout> = new Map();
+  protected disconnectedRoomByUser: Map<number, string> = new Map();
+  protected savedMatchRooms: Set<string> = new Set();
 
   constructor(
     private readonly userSessionService: UsersSessionService,
@@ -64,9 +68,65 @@ export class GameService {
     if (!room_id) return;
     const room = this.rooms.get(room_id);
     if (!room) return;
-    const player = room.players.get(player_id);
-    if (!player) return;
-    player.online = online;
+    room.setPlayerOnline(player_id, online);
+  }
+
+  onPlayerConnected(player_id: number) {
+    this.clearDisconnectTimer(player_id);
+    this.disconnectedRoomByUser.delete(player_id);
+    this.setUserStatus(player_id, true);
+  }
+
+  onPlayerDisconnected(player_id: number) {
+    const room_id = this.userRoomMap.get(player_id);
+    if (!room_id) return;
+    const room = this.rooms.get(room_id);
+    if (!room || room.status === 'ended') return;
+
+    this.setUserStatus(player_id, false);
+    this.clearDisconnectTimer(player_id);
+    this.disconnectedRoomByUser.set(player_id, room_id);
+
+    const timeout = setTimeout(() => {
+      this.handleDisconnectTimeout(player_id, room_id, timeout);
+    }, GameService.DISCONNECT_GRACE_MS);
+
+    this.disconnectTimeouts.set(player_id, timeout);
+  }
+
+  private clearDisconnectTimer(player_id: number) {
+    const timeout = this.disconnectTimeouts.get(player_id);
+    if (!timeout) return;
+    clearTimeout(timeout);
+    this.disconnectTimeouts.delete(player_id);
+  }
+
+  private handleDisconnectTimeout(
+    player_id: number,
+    room_id: string,
+    timeout: NodeJS.Timeout,
+  ) {
+    const activeTimeout = this.disconnectTimeouts.get(player_id);
+    if (!activeTimeout || activeTimeout !== timeout) {
+      return;
+    }
+    this.disconnectTimeouts.delete(player_id);
+
+    const trackedRoom = this.disconnectedRoomByUser.get(player_id);
+    if (trackedRoom !== room_id) return;
+    this.disconnectedRoomByUser.delete(player_id);
+
+    const room = this.rooms.get(room_id);
+    if (!room || room.status === 'ended') return;
+
+    if (room.isPlayerOnline(player_id) || room.isPlayerQuit(player_id)) return;
+
+    room.markPlayerQuit(player_id);
+
+    const losingTeam = room.getForfeitLosingTeam();
+    if (!losingTeam) return;
+
+    room.endByForfeit(losingTeam);
   }
 
   getUserRoomId(userId: number): string | undefined {
@@ -81,10 +141,16 @@ export class GameService {
     const room = this.rooms.get(roomId);
     if (!room) return;
 
+    for (const playerId of room.getPlayerIds()) {
+      this.clearDisconnectTimer(playerId);
+      this.disconnectedRoomByUser.delete(playerId);
+    }
+
     room.stop();
-    for (const [playerId] of room.players) {
+    for (const playerId of room.getPlayerIds()) {
       this.userRoomMap.delete(playerId);
     }
+    this.savedMatchRooms.delete(roomId);
     this.rooms.delete(roomId);
   }
 
@@ -96,38 +162,31 @@ export class GameService {
     room.receiveInput(player_id, input);
   }
 
-  getSnapshot(room_id: string): Snapshot {
+  getSnapshot(room_id: string) {
     const room = this.rooms.get(room_id);
     if (!room) {
       throw Error(`Room ${room_id} not found`);
     }
+    return room.getSnapshot();
+  }
 
-    // Convert playerEffects Map to array format for snapshot
-    const playerEffectsArray = Array.from(room.playerEffects.entries()).map(
-      ([playerId, effects]) => ({ playerId, effects })
-    );
+  getActiveRooms(): { roomId: string; status: string; playerCount: number }[] {
+    const result: { roomId: string; status: string; playerCount: number }[] = [];
+    for (const [roomId, room] of this.rooms) {
+      if (room.status === 'ended') continue;
+      result.push({
+        roomId,
+        status: room.status,
+        playerCount: room.getPlayerIds().length,
+      });
+    }
+    return result;
+  }
 
-    return {
-      players: [...room.players].filter(([_id, p]) => p.online).map(([id, p]) => ({
-        id: id,
-        ...p,
-      })),
-      ball: room.ball,
-      goal: room.goalCelebrity,
-      cooldown: room.kickOff,
-      phase: room.phase,
-      centerMessage: room.goldenGoalBanner > 0 ? 'GOLDEN GOAL' : null,
-      centerMessageTimer: room.goldenGoalBanner,
-      time: room.getTime(),
-      status: room.status,
-      result: {
-        red: room.teams.B.getGoals(),
-        blue: room.teams.A.getGoals(),
-      },
-      matchResult: room.status === 'ended' ? room.getMatchResult() : undefined,
-      powerups: Array.from(room.activePowerups.values()),
-      playerEffects: playerEffectsArray,
-    };
+  shouldSaveMatchResult(roomId: string): boolean {
+    if (this.savedMatchRooms.has(roomId)) return false;
+    this.savedMatchRooms.add(roomId);
+    return true;
   }
 
   /**
@@ -231,5 +290,6 @@ export class GameService {
   async reset() {
     await this.matchRepository.deleteAll();
     await this.playerStatsRepository.deleteAll();
+    this.savedMatchRooms.clear();
   }
 }

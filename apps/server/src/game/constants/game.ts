@@ -13,3 +13,10 @@ export const PLAYERS_IN_ROW = 4;
 export const PLAYER_SIZE = PLAYER_RADIUS * 2;
 export const SPACE = WORLD_HEIGHT - (PLAYER_RADIUS * 2) * PLAYERS_IN_ROW;
 export const SPACE_BETWEEN = SPACE / PLAYERS_IN_ROW;
+
+export const GOAL_CELEBRATION_SECONDS = 3;
+export const KICKOFF_COUNTDOWN_SECONDS = 3;
+export const GOLDEN_GOAL_BANNER_SECONDS = 2;
+export const INPUT_BUFFER_CAP = 30;
+export const MATCH_DISPLAY_TOTAL_SECONDS = 90 * 60;
+export const FORFEIT_SCORE = 3;

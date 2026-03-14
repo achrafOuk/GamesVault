@@ -44,7 +44,7 @@ export class GameGateway
     // client.data.user is set by the Socket.IO auth middleware
     const user = client.data.user;
     if (!user) return;
-    this.gameService.setUserStatus(user.id, true);
+    this.gameService.onPlayerConnected(user.id);
   }
 
   handleDisconnect(client: Socket) {
@@ -52,11 +52,8 @@ export class GameGateway
       const userId = client.data.user.id;
       const roomId = this.gameService.getUserRoomId(userId);
       if (roomId) {
-        this.gameService.setUserStatus(userId, false);
-        setTimeout(() => {
-          // TODO: Add bot if player doesn't reconnect within 5 seconds
-          this.logger.log(`Room ${roomId} ended after disconnect`);
-        }, 5000);
+        this.gameService.onPlayerDisconnected(userId);
+        this.logger.log(`Player ${userId} disconnected from room ${roomId}`);
       }
     }
   }
@@ -83,7 +80,7 @@ export class GameGateway
     }
     const snapshot = this.gameService.getSnapshot(body.room_id);
     try {
-      if (snapshot.matchResult) {
+      if (snapshot.matchResult && this.gameService.shouldSaveMatchResult(body.room_id)) {
         await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
         client.emit('match_results', snapshot.matchResult);
       }
