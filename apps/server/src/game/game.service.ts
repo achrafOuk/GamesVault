@@ -115,6 +115,9 @@ export class GameService {
       ball: room.ball,
       goal: room.goalCelebrity,
       cooldown: room.kickOff,
+      phase: room.phase,
+      centerMessage: room.goldenGoalBanner > 0 ? 'GOLDEN GOAL' : null,
+      centerMessageTimer: room.goldenGoalBanner,
       time: room.getTime(),
       status: room.status,
       result: {

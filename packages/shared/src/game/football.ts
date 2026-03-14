@@ -79,6 +79,9 @@ export interface Snapshot {
   time: number;
   goal: number;
   cooldown: number;
+  phase: 'regulation' | 'golden-goal';
+  centerMessage: string | null;
+  centerMessageTimer: number;
   status: 'waiting' | 'paused' | 'playing' | 'ended';
   result: {
     red: number;

@@ -71,6 +71,8 @@ export class FootBall extends Game {
 		this.renderer.renderBall(this.snapshot);
 		this.renderer.renderResultBar(this.snapshot);
 		this.renderer.renderGoal(this.snapshot);
+		this.renderer.renderCenterMessage(this.snapshot);
+		this.renderer.renderCooldown(this.snapshot);
 		this.renderer.renderPowerup(this.snapshot);
 	}
 
