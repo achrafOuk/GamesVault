@@ -31,7 +31,6 @@ export class ExplodingkittensroomsService {
             turnOrder: [],
             currentTurnIndex: 0,
         };
-        // Game starts in waiting; loadGameAssets() is called by gateway when all players have joined
     }
 
     public getActiveCardData()
@@ -47,8 +46,7 @@ export class ExplodingkittensroomsService {
         game.deck = this.shuffle(game.deck);
         game.Players = this.giveDefuseCards(game.Players, game.idCounter);
         game.Players = this.dealInitialCards(game.deck, game.Players);
-        // console.log("id count:", game.idCounter);
-        game.deck = this.insertExplodingKittens(game.deck, game.Players, game.deck.length);
+        game.deck = this.insertExplodingKittens(game.deck, game.deck.length);
         this.determinePlayOrder(game);
         this.setCurrentPlayer(game);
         game.status = 'ongoing';
@@ -108,7 +106,7 @@ export class ExplodingkittensroomsService {
                     isTurn: false,
                     draw_count: p.draw_count,
                     status: 'waiting' as const,
-                    time_limit: 3 * 60 * 1000 // 3 minutes
+                    time_limit: p.time_limit
                 })),
         };
     }
@@ -148,10 +146,10 @@ export class ExplodingkittensroomsService {
         return players;
     }
 
-    private insertExplodingKittens(deck: Card[], players: Player[], idCounter: number): Card[] {
-        // todo: remove this
+    private insertExplodingKittens(deck: Card[], idCounter: number): Card[] {
+        // TODO: remove this
         // const count = players.length - 1;
-        const count = 23;
+        const count = 6;
         for (let i = 0; i < count; i++) {
         const index = Math.floor(Math.random() * deck.length);
         deck.splice(index, 0, { id: idCounter++, ...CARDS_ASSETS['exploding-kitten'] });
@@ -664,20 +662,17 @@ export class ExplodingkittensroomsService {
     public getPlayersTimeLimit()
     {
         const current_player = this.game.Players.find((p) => p.isTurn)!;
-        if (current_player.time_limit >=0)
-        {
-            current_player.time_limit--;
-        }
+        console.log("current_player status:", current_player.status);
+        if (current_player.time_limit <= 0) return null;
+        current_player.time_limit-=1000;
         return this.game.Players.map((p) =>{
             return {
                 id: p.id,
                 name: p.name,
                 time_limit: p.time_limit,
-                status: p.status,
                 isAlive: p.isAlive,
             }
         })
-
     }
 }
 

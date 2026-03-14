@@ -1,23 +1,30 @@
 'use client'
 
 import { Button } from "@/components/atoms/button";
-import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
 import GlobalLayout from "@/components/layouts/global-layout";
-import { cn } from "@/lib/utils";
 import { useParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { io, Socket } from "socket.io-client";
+import { DisplayGameResult } from "./componnets/DisplayGameResult";
+import { DrawExplodingKittenModal } from "./componnets/DrawExplodingKittenModal";
+import { SeeTheFutureCards } from "./componnets/SeeTheFutureCards";
+import { ThreeOfAKindModal } from "./componnets/ThreeOfAKindModal";
+import { OpponentProfiles } from "./componnets/OpponentProfiles";
+import { DeckAndDiscardCards } from "./componnets/DeckAndDiscardCards";
+import { ActionButtons } from "./componnets/ActionButtons";
+import { Card } from "./componnets/Card";
+import WaitinScreen from "./componnets/WaitingScreen";
 
 
 
-interface tCard  {
+export interface tCard  {
 	id?: number;
 	name: string;
 	asset?: string;
 	description?: string;
 }
 
-const CARDS_ASSETS: Record<string, Omit<tCard, "id">> = {
+export const CARDS_ASSETS: Record<string, Omit<tCard, "id">> = {
   'card-back': { 
     name: 'card-back', 
     asset: 'https://x.boardgamearena.net/data/themereleases/current/games/explodingkittens/250114-0856/img/exploding-kittens-base-back.jpg', 
@@ -25,7 +32,7 @@ const CARDS_ASSETS: Record<string, Omit<tCard, "id">> = {
   },
 };
 
-interface Player  {
+export interface Player  {
   id: number;
   name: string;
   isAlive: boolean;
@@ -36,342 +43,122 @@ interface Player  {
   hand:tCard[]
 };
 
-
-
-interface PlayerClient extends Omit<Player, 'hand' >
+export interface PlayerClient extends Omit<Player, 'hand' >
 {
   hand_count: number;
 }
 
-interface OpponentProfilesProps {
+export interface OpponentProfilesProps {
   opponents: PlayerClient[];
 }
 
-function playerDrawExplotionKittens(hand: tCard[])
-{
-  return hand.some((card) => card.name === "exploding-kitten");
-}
 
-
-function Card({ card, selectCard, selectedCards }: {
-  card: tCard;
-  selectCard?: React.Dispatch<React.SetStateAction<tCard[]>>;
-  selectedCards?: tCard[];
-}) {
-  const isSelected = selectedCards?.some(c => c.id === card.id);
-
-  const handleClick = () => {
-    if (!selectCard) return;
-
-    selectCard(prev => {
-      if (isSelected) {
-        // Remove card if already selected
-        return prev.filter(c => c.id !== card.id);
-      } 
-        // Add card if not selected
-      return [...prev, card];
-    });
-  };
-
-  return (
-    <>
-    <img
-      src={card.asset}
-      className={`w-[149px] h-[208px] hover:cursor-pointer ${
-        isSelected ? "border-4 border-green-500" : ""
-      }`}
-      onClick={handleClick}
-    />
-    </>
-  );
-}
-
-
-function OpponentProfiles({ opponents }: OpponentProfilesProps) {
-    const visibleOpponents = opponents; // max displayed = 2
-    return (
-    <div className="flex gap-4 justify-center">
-        {
-          opponents.map((opponent:PlayerClient)=>(
-            <div className="text-center flex flex-col text-2xl" key={opponent.id}>
-              <div className="bg-primary text-white rounded-full px-4 py-2">{opponent.name}</div>
-              {/* <img src={opponent.image} alt="img" className="w-24 h-24 rounded-full"/> */}
-              <div className="">{opponent.hand_count}</div>
-            </div>
-          )
-        )}
-    </div>
-    );
-}
-
-function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpen: boolean, setIsOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
-  return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogBody>
-        <div className="text-center">See the next top 3 cards from the deck</div>
-        <div className="flex gap-4">
-          {cards.map((card, index) => (
-            <div className="flex flex-col items-center justify-center" key={card.id}>
-              <Card key={card.id} card={card} selectedCards={[]} />
-              <div className="text-xl">{index + 1}</div>
-            </div>
-          ))}
-        </div>
-        <Button className="justify-center" variant="primary" onClick={() => setIsOpen(false)}>
-          close
-        </Button>
-      </DialogBody>
-    </Dialog>
-  )
-}
-
-function DrawExplodingKittenModal({
-  card,
-  isOpen,
-  onClose,
-  hasDefuse,
-  onDefuse,
-  onExplode,
-  deckSize,
-}: {
-  card: tCard | null;
-  isOpen: boolean;
-  onClose: () => void;
-  hasDefuse: boolean;
-  onDefuse: (placement: 'top' | 'bottom' | number) => void;
-  onExplode: () => void;
-  deckSize: number;
-}) {
-  const [delayPassed, setDelayPassed] = useState(false);
-  const [placementIndex, setPlacementIndex] = useState<number>(0);
-
-  useEffect(() => {
-    if (!isOpen || !card) return;
-    setDelayPassed(false);
-    setPlacementIndex(0);
-    const timer = setTimeout(() => setDelayPassed(true), 2000);
-    return () => clearTimeout(timer);
-  }, [isOpen, card]);
-
-  if (card == null) return null;
-
-  const maxIndex = Math.max(0, deckSize);
-
-  return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogBody>
-        <div className="flex flex-col gap-4 items-center">
-          <p className="text-center font-semibold text-lg">You drew an Exploding Kitten!</p>
-          <div className="flex flex-col items-center justify-center">
-            <Card card={card} selectedCards={[]} />
-          </div>
-          {!delayPassed && (
-            <p className="text-center text-muted-foreground">Resolving in 2 seconds...</p>
-          )}
-          {delayPassed && hasDefuse && (
-            <div className="flex flex-col gap-3 w-full">
-              <p className="text-center">Use a Defuse to put it back in the deck. Choose position by index (0 = top, {maxIndex} = bottom):</p>
-              <div className="flex gap-2 items-center justify-center">
-                <label htmlFor="placement-index" className="text-sm font-medium">
-                  Index:
-                </label>
-                <input
-                  id="placement-index"
-                  type="number"
-                  min={0}
-                  max={maxIndex}
-                  value={placementIndex}
-                  onChange={(e) => setPlacementIndex(Math.min(maxIndex, Math.max(0, e.target.valueAsNumber || 0)))}
-                  className="w-20 border rounded px-2 py-1.5 bg-background text-foreground"
-                />
-              </div>
-              <Button
-                variant="primary"
-                className="w-full"
-                onClick={() => {
-                  onDefuse(placementIndex);
-                  onClose();
-                }}
-              >
-                Defuse and place in deck
-              </Button>
-            </div>
-          )}
-          {delayPassed && !hasDefuse && (
-            <div className="flex flex-col gap-3">
-              <p className="text-center text-destructive font-medium">You exploded! You are eliminated.</p>
-              <Button
-                variant="primary"
-                onClick={() => {
-                  onExplode();
-                  onClose();
-                }}
-              >
-                Continue
-              </Button>
-            </div>
-          )}
-        </div>
-      </DialogBody>
-    </Dialog>
-  );
-}
-
-function DisplayGameResult({ gameResult }: { gameResult: { id: number; name: string; order: number }[] }) {
-  return (
-    <>
-      {
-        gameResult.map((result: { id: number; name: string; order: number }, index: number) => (
-          <div key={result.id}>
-            #{result.order + 1}. {result.name} 
-          </div>
-        ))
-      }
-    </>
-  )
-}
-
-function ThreeOfAKindModal({
-  isOpen,
-  onClose,
+function GameTable({
   opponents,
-  selectedTarget,
-  onSelectTarget,
-  selectedCardName,
-  onSelectCardName,
-  onSubmit,
-  canSubmit,
+  deck,
+  discard,
+  player,
+  isPlayerTurn,
+  action,
+  favorError,
+  selectedCard,
+  SelectCard,
+  handlePlayCard,
+  handleEndTurn,
+  handleSelectCardToGive
 }: {
-  isOpen: boolean;
-  onClose: () => void;
-  opponents: PlayerClient[];
-  selectedTarget: number | null;
-  onSelectTarget: (id: number | null) => void;
-  selectedCardName: string;
-  onSelectCardName: (name: string) => void;
-  onSubmit: () => void;
-  canSubmit: boolean;
+  opponents: PlayerClient[]
+  deck: number
+  discard: tCard[]
+  player: Player | null
+  isPlayerTurn: boolean
+  action: "give_card" | "favor" | "two_of_a_kind" | null
+  favorError: string | null
+  selectedCard: tCard[]
+  SelectCard: Dispatch<SetStateAction<tCard[]>>
+  handlePlayCard: () => void
+  handleEndTurn: () => void
+  handleSelectCardToGive: () => void
 }) {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
-      <DialogBody>
-        <div className="flex flex-col gap-4">
-          <div className="text-center font-semibold">3 of a Kind - Select target and card to request</div>
-          <div>
-            <div className="mb-2">Select target player:</div>
-            <div className="flex gap-2 flex-wrap">
-              {opponents.filter((o) => o.isAlive).map((opponent) => (
-                <Button
-                  key={opponent.id}
-                  variant={selectedTarget === opponent.id ? "primary" : "secondary"}
-                  onClick={() => onSelectTarget(selectedTarget === opponent.id ? null : opponent.id)}
-                >
-                  {opponent.name}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div>
-            <div className="mb-2">Name a card to request:</div>
-            <select
-              className="w-full border rounded px-3 py-2"
-              value={selectedCardName}
-              onChange={(e) => onSelectCardName(e.target.value)}
+    <>
+      {/* OPPONENTS */}
+      <OpponentProfiles opponents={opponents} />
+      <DeckAndDiscardCards deck={deck} discard={discard} />
+
+      {/* PLAYER HAND */}
+      <div className="flex flex-col items-center gap-1.5">
+        <div className="text-2xl font-bold">{player?.name}'s hand</div>
+      </div>
+
+      <ActionButtons
+        isPlayerTurn={isPlayerTurn}
+        action={action}
+        handlePlayCard={handlePlayCard}
+        handleEndTurn={handleEndTurn}
+      />
+
+      {action === "give_card" && (
+        <div className="flex flex-col items-center gap-2">
+          {favorError && (
+            <p className="text-red-600 font-medium">{favorError}</p>
+          )}
+
+          <div className="flex justify-center gap-2">
+            <Button
+              variant="primary"
+              onClick={handleSelectCardToGive}
+              disabled={selectedCard.length === 0}
             >
-              <option value="">-- Select card --</option>
-              {STEALABLE_CARD_NAMES.map(({ value, label }) => (
-                <option key={value} value={value} className="bg-background text-white">
-                  {label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex gap-2 justify-center">
-            <Button variant="secondary" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button variant="primary" onClick={onSubmit} disabled={!canSubmit}>
-              Play 3 of a Kind
+              Select card to give
             </Button>
           </div>
         </div>
-      </DialogBody>
-    </Dialog>
-  );
-}
+      )}
 
-function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[] }) {
-  return (
-    <div className="flex justify-center gap-5">
-        <div className=" w-[149px] h-[208px] flex flex-col items-center justify-center">
-          <Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
-          <div>{deck} left</div>
-        </div>
-
-        <div className={cn(" w-[149px] h-[208px] flex flex-col items-center justify-center", discard.length === 0 ? "bg-gray-700" : "")}>
-          <div className="flex flex-col items-center">
-            {
-
-              discard.length > 0 ? (
-
-                  <Card key={discard[discard.length - 1].id} card={discard[discard.length - 1]}  />
-              ) : (
-                <div> discard</div>
-              )
-            }
-            <div>{discard.length} discarded</div>
-          </div>
-        </div>
-  </div>
+      <div className="flex flex-wrap gap-4">
+        {player?.hand.map((card) => (
+          <Card
+            key={card.id}
+            card={card}
+            selectCard={SelectCard}
+            selectedCards={selectedCard}
+          />
+        ))}
+      </div>
+    </>
   )
 }
 
-const STEALABLE_CARD_NAMES: { value: string; label: string }[] = [
-  { value: 'defuse', label: 'Defuse' },
-  { value: 'skip', label: 'Skip' },
-  { value: 'attack', label: 'Attack' },
-  { value: 'shuffle', label: 'Shuffle' },
-  { value: 'see-future', label: 'See the Future' },
-  { value: 'favor', label: 'Favor' },
-  { value: 'nope', label: 'Nope' },
-  { value: 'cat-tacocat', label: 'Tacocat' },
-  { value: 'cat-hairy', label: 'Hairy Potato Cat' },
-  { value: 'cat-cattermelon', label: 'Cattermelon' },
-  { value: 'cat-rainbow', label: 'Rainbow Ralphing Cat' },
-  { value: 'cat-beard', label: 'Beard Cat' },
-];
-
-function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }: 
-  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | "two_of_a_kind" | null, handlePlayCard: () => void, handleEndTurn: () => void })
-{
-  if (!isPlayerTurn)
-  {
-    return (<div>Please wait your turn</div>);
-  }
-  if (action == null)
-  {
-    return (
-      <div className="flex gap-6">
-        <Button variant="primary" onClick={handlePlayCard}>Play</Button>
-        <Button variant="primary" onClick={handleEndTurn}>End turn</Button>
-      </div>
-    );
-  }
-  if (action === "favor")
-  {
-    return (
-      <div>wait for the other player to select a card</div>
-    )
-  }
-  if (action === "two_of_a_kind")
-  {
-    return (
-      <div>Select a player above to steal a random card</div>
-    )
-  }
-  return ( <></>);
-
+function CountDownTimer({player,ms}: { player:string, ms: number }) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
+   
+  return (
+    <div>
+      {player} / {minutes}:{seconds}
+    </div>
+  )
 }
+
+function CountdownTimer({playersTimeLimit}: { playersTimeLimit?: {id: number; name: string; time_limit: number; isAlive: boolean}[] }) {
+  console.log('playersTimeLimit:', playersTimeLimit);
+  if (playersTimeLimit == null) return null;
+  return (
+        <div className="flex flex-col items-center justify-center">
+          {
+              playersTimeLimit?.length > 0 && playersTimeLimit?.map((p) =>{
+                return (
+                  <CountDownTimer key={p.id} player={p.name} ms={p.time_limit} />
+                )
+              })
+          }
+        </div>
+  )
+}
+
 
 export default function ExplotionKittens()
 {
@@ -398,6 +185,7 @@ export default function ExplotionKittens()
     const [gameReady, setGameReady] = useState<boolean>(false);
     const [showDrawExplodingKittenModal, setShowDrawExplodingKittenModal] = useState<boolean>(false);
     const [drawExplodingKittenCard, setDrawExplodingKittenCard] = useState<tCard | null>(null);
+    const [playersTimeLimit, setPlayersTimeLimit] = useState<{ id: number; name: string; time_limit: number; isAlive: boolean }[]>([]);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -410,6 +198,11 @@ export default function ExplotionKittens()
         {
             console.log('socket is connected');
         }
+
+        socket.current.on("game:countdown_update", (data:any) =>{
+          console.log('countdown update:', data);
+          setPlayersTimeLimit(data);
+        });
 
         socket.current.on('connect', () => {
           console.log('Connected:', socket.current?.id);
@@ -425,7 +218,7 @@ export default function ExplotionKittens()
         });
 
         socket.current.on("game:init", (data:any) =>{
-            console.log('init:',data);
+            // console.log('init:',data);
             setOpponents(data.opponents);
             setGameState(data.status);
             setDeck(data.deck);
@@ -437,7 +230,7 @@ export default function ExplotionKittens()
 
         // game:countdown_update
         socket.current.on("game:countdown_update", (data:any) =>{
-          console.log(data);
+          // console.log(data);
         });
 
         socket.current.on("game:error", (data: { error?: string }) =>{
@@ -584,14 +377,10 @@ export default function ExplotionKittens()
   return (
      <GlobalLayout>
       <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10">
-        {!gameReady && (
-          <div className="flex flex-col items-center justify-center min-h-[50vh]">
-            <p className="text-2xl font-semibold">Waiting for other players to join.</p>
-          </div>
-        )}
+        {!gameReady && ( < WaitinScreen />)}
 
         {gameReady && (
-          <>
+        <>
         <DrawExplodingKittenModal
           card={drawExplodingKittenCard}
           isOpen={showDrawExplodingKittenModal}
@@ -645,48 +434,44 @@ export default function ExplotionKittens()
           )
         }
 
-        {/* OPPONENTS */}
-        <OpponentProfiles opponents={opponents} />
-        <DeckAndDiscardCards deck={deck} discard={discard} />
+          {/* id : 18
+          isAlive : true
+          name : "a"
+          time_limit : 179880 */}
 
-        {/* PLAYER HAND */}
-        <div className="flex flex-col items-center gap-1.5">
-          <div className="text-2xl font-bold">{player?.name}'s hand</div>
+          <div className="flex flex-col items-center justify-center min-h-[50vh] bg-blue-300">
+            <CountdownTimer playersTimeLimit={playersTimeLimit} />
 
-        <ActionButtons isPlayerTurn={isPlayerTurn} action={action} handlePlayCard={handlePlayCard} handleEndTurn={handleEndTurn} />
+              {/* <div className="flex flex-col items-center justify-center">
+                {
+                    playersTimeLimit?.length > 0 && playersTimeLimit?.map((p) =>{
+                      return (
+                        <div key={p.id}>{p.name} : {p.time_limit}</div>
+                      )
+                    })
+                }
 
-        
-        { action === "give_card" && (
-          <div className="flex flex-col items-center gap-2">
-            {favorError && (
-              <p className="text-red-600 font-medium">{favorError}</p>
-            )}
-            <div className="flex justify-center gap-2">
-              <Button 
-                variant="primary" 
-                onClick={handleSelectCardToGive}
-                disabled={selectedCard.length === 0}
-              >
-                Select card to give
-              </Button>
-            </div>
+              </div> */}
+            <GameTable
+              opponents={opponents}
+              deck={deck}
+              discard={discard}
+              player={player}
+              isPlayerTurn={isPlayerTurn}
+              action={action}
+              favorError={favorError}
+              selectedCard={selectedCard}
+              SelectCard={SelectCard}
+              handlePlayCard={handlePlayCard}
+              handleEndTurn={handleEndTurn}
+              handleSelectCardToGive={handleSelectCardToGive}
+            />
+            
           </div>
-        )}
-
-        <div className="flex flex-wrap gap-4">
-            {player?.hand.map((card) => (
-              <Card
-                key={card.id}
-                card={card}
-                selectCard={SelectCard}
-                selectedCards={selectedCard}
-              />
-            ))}
-          </div>
-        </div>
-          </>
-        )}
-      </div>
+        </>
+      )}
+    </div>
     </GlobalLayout>
+
   )
 }

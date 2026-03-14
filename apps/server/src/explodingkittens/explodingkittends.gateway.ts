@@ -86,10 +86,15 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       });
       room.setGameStatus('ongoing');
       
+      const interval = setInterval(() => {
+        const playersTimeLimit = room.getPlayersTimeLimit();
+        if (playersTimeLimit === null) {
+           clearInterval(interval);
+          return;
+        }
+        this.server.to(`roomId-${roomId}`).emit('game:countdown_update', playersTimeLimit);
+      }, 1000);
     }
-    // const interval = setInterval(() => {
-    //     this.server.to(`roomId-${roomId}`).volatile.emit('game:countdown_update', room.getPlayersTimeLimit());
-    // }, 6000);
     
   }
 

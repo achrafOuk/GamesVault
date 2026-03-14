@@ -28,7 +28,16 @@ export interface Player {
   isAlive: boolean;
   draw_count: number;
   isTurn?: boolean;
-  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead' | 'offline' | 'select_card_to_give' | 'name_card' | 'defuse_exploding_kitten'
+  status : "thinking" 
+  | 'playing' 
+  | 'select_player' 
+  | 'waiting' 
+  | 'dead' 
+  | 'offline' 
+  | 'select_card_to_give' 
+  | 'name_card' 
+  | 'defuse_exploding_kitten' 
+  | 'waiting_for_favor_card'
   order: number; 
   // TODO: add time limiter for each player
   time_limit: number;
