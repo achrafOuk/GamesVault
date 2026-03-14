@@ -11,7 +11,7 @@ export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
 
      private initPlayerData(player: Pick<Player, 'id' | 'name'>): Player {
-        return { ...player, hand: [], isAlive: true, draw_count: 1, status: 'waiting', order: 0 };
+        return { ...player, hand: [], isAlive: true, draw_count: 1, status: 'waiting', order: 0, time_limit: 3 * 60 * 1000 };
     }
 
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
@@ -77,6 +77,7 @@ export class ExplodingkittensroomsService {
                     isTurn: game.turnOrder[game.currentTurnIndex] === p.id,
                     draw_count: p.draw_count,
                     status: game.turnOrder[game.currentTurnIndex] === p.id ? 'thinking' : 'waiting',
+                    time_limit: p.time_limit
                 };
             }),
         }
@@ -85,6 +86,7 @@ export class ExplodingkittensroomsService {
             status : game.turnOrder[game.currentTurnIndex] === clientId ? 'thinking' : 'waiting',
             isTurn: game.turnOrder[game.currentTurnIndex] === clientId,
         }
+        // this.server.to()
         return gameDataClient;
     }
 
@@ -106,6 +108,7 @@ export class ExplodingkittensroomsService {
                     isTurn: false,
                     draw_count: p.draw_count,
                     status: 'waiting' as const,
+                    time_limit: 3 * 60 * 1000 // 3 minutes
                 })),
         };
     }
@@ -198,6 +201,7 @@ export class ExplodingkittensroomsService {
         if (currentPlayer?.draw_count != null)
         {
             currentPlayer.draw_count = currentPlayerDrawCount;
+            currentPlayer.time_limit = 3 * 60 * 1000;
         }
         do {
             game.currentTurnIndex = (game.currentTurnIndex + 1) % totalPlayers;
@@ -451,10 +455,11 @@ export class ExplodingkittensroomsService {
         // 1 - see the future: send 3 top cards (done)
         // attack (): player will skip draw phase and can selects another that must draw 2 cards (done)
         // 1 - favor: One player must give you a card of their choice.  (done, need to handle when player select a player that is not online)
-        //  2 of a kind: player get one random card from a choosen player 
-        // 3 of a kind: player name a card and get it
-        // handle explotion kittens draw and draw and defuse
+        //  2 of a kind: player get one random card from a choosen player (done)
+        // 3 of a kind: player name a card and get it (done)
+        // handle explotion kittens draw and draw and defuse (done)
         // nope (need to handle multiple nopes)
+        // handle disconnect and reconnection and store the data inside db
         const player = this.game.Players.find((p) => p.id === playerId);
         if (move.action === "select_card_to_give" && this.game.active_card_data.selected_player_id === playerId)
         {
@@ -649,6 +654,30 @@ export class ExplodingkittensroomsService {
     public getPlayers()
     {
         return this.game.Players;
+    }
+
+    public setGameStatus(status: 'waiting' | 'ongoing' | 'ended')
+    {
+        this.game.status = status;
+    }
+
+    public getPlayersTimeLimit()
+    {
+        const current_player = this.game.Players.find((p) => p.isTurn)!;
+        if (current_player.time_limit >=0)
+        {
+            current_player.time_limit--;
+        }
+        return this.game.Players.map((p) =>{
+            return {
+                id: p.id,
+                name: p.name,
+                time_limit: p.time_limit,
+                status: p.status,
+                isAlive: p.isAlive,
+            }
+        })
+
     }
 }
 

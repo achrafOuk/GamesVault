@@ -433,7 +433,12 @@ export default function ExplotionKittens()
             setPlayer(data.player);
             setDiscard(() => data.discard);
             if (data.status === 'ongoing') setGameReady(true);
-        })
+        });
+
+        // game:countdown_update
+        socket.current.on("game:countdown_update", (data:any) =>{
+          console.log(data);
+        });
 
         socket.current.on("game:error", (data: { error?: string }) =>{
             const message = typeof data === "object" && data?.error ? data.error : String(data);

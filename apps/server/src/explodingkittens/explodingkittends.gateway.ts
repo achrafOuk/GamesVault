@@ -84,10 +84,17 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
           this.server.to(socketId).emit('game:update', playerData);
         });
       });
+      room.setGameStatus('ongoing');
+      
     }
+    // const interval = setInterval(() => {
+    //     this.server.to(`roomId-${roomId}`).volatile.emit('game:countdown_update', room.getPlayersTimeLimit());
+    // }, 6000);
+    
   }
 
   async handleDisconnect(client: Socket) {
+    // todo: need to add timecout and disconect the player if he doesn't reconnect within some seconds
      if (client.data.user == null) {
       return;
     }
@@ -247,7 +254,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       this.server.in(roomId.toString()).disconnectSockets(true);
       return ;
     }
-
 
     // update the game data for all players
     players.forEach((player) => {

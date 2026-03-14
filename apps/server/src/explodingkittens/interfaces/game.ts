@@ -28,9 +28,10 @@ export interface Player {
   isAlive: boolean;
   draw_count: number;
   isTurn?: boolean;
-  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead' | 'offline'
-  order: number;
+  status : "thinking" | 'playing' | 'select_player' | 'waiting' | 'dead' | 'offline' | 'select_card_to_give' | 'name_card' | 'defuse_exploding_kitten'
+  order: number; 
   // TODO: add time limiter for each player
+  time_limit: number;
 }
 
 // need to export this so ts can infer it in the class, weird
