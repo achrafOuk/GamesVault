@@ -42,7 +42,7 @@ export const LoginDialog = () => {
 	};
 
 	const inputClass =
-		"w-full border-0 bg-white/5 py-3 text-xs uppercase tracking-widest placeholder:text-muted-foreground/50";
+		"w-full border-0 bg-white/5 py-3 text-sm placeholder:text-muted-foreground/50 placeholder:text-xs placeholder:uppercase placeholder:tracking-widest";
 
 	return (
 		<div className="flex min-h-screen w-full items-center justify-center bg-background p-4">
