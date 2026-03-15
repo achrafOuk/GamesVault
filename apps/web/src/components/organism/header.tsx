@@ -43,8 +43,8 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 		<header
 			className={`flex items-center justify-between border-b bg-background p-7 ${tomorrowSans.className} uppercase`}
 		>
-			<div className="flex items-center gap-2 text-xl font-bold">
-				<ChevronRight className={"h-5 w-5"} /> {title}
+			<div className="flex items-center gap-2 text-2xl font-bold">
+				{title}
 			</div>
 			{nickname && (
 				<div className="flex items-center gap-3">
