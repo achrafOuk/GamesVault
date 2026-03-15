@@ -26,11 +26,10 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) => {
-	const { notifications, total: notificationCount } = useNotifications();
+	const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [notifOpen, setNotifOpen] = useState(false);
-	const [readCount, setReadCount] = useState(0);
 	const menuRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
@@ -57,13 +56,17 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 					<div className="relative" ref={menuRef}>
 						<button
 							type="button"
-							onClick={() => { if (!notifOpen) setReadCount(notificationCount); setNotifOpen(!notifOpen); setMenuOpen(false); }}
+							onClick={() => {
+								if (!notifOpen) markAllAsRead();
+								setNotifOpen(!notifOpen);
+								setMenuOpen(false);
+							}}
 							className="absolute -top-1 -right-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
 						>
 							<Bell className="h-3 w-3" />
-							{notificationCount > readCount && (
+							{unreadCount > 0 && (
 								<span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white">
-									{notificationCount - readCount > 19 ? "19+" : notificationCount - readCount}
+									{unreadCount > 9 ? "9+" : unreadCount}
 								</span>
 							)}
 						</button>
@@ -80,7 +83,7 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 									</button>
 								</div>
 								<div className="max-h-64 overflow-y-auto scrollbar">
-									{notificationCount === 0 ? (
+									{notifications.length === 0 ? (
 										<p className="p-4 text-center text-sm normal-case text-muted-foreground">
 											No notifications yet :(
 										</p>

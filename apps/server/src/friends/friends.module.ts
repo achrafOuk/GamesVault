@@ -5,12 +5,14 @@ import { FriendsController } from './friends.controller';
 import { Friend } from './entities/friend.entity';
 import { UsersModule } from '../users/users.module';
 import { BlocklistModule } from '../blocklist/blocklist.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([Friend]),
         UsersModule,
         forwardRef(() => BlocklistModule),
+        NotificationsModule,
     ],
     controllers: [FriendsController],
     providers: [FriendsService],
