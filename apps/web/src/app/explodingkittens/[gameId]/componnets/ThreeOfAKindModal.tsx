@@ -1,5 +1,5 @@
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
-import type { PlayerClient } from "../page";
+import { type Card as tCard, CARDS_ASSETS , type MakeMove , type Player, type PlayerClient } from '@ft_transcendence/shared';
 import { Button } from "@/components/atoms/button";
 
 const STEALABLE_CARD_NAMES: { value: string; label: string }[] = [

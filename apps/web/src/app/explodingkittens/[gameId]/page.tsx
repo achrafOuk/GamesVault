@@ -8,49 +8,14 @@ import { io, Socket } from "socket.io-client";
 import { DisplayGameResult } from "./componnets/DisplayGameResult";
 import { DrawExplodingKittenModal } from "./componnets/DrawExplodingKittenModal";
 import { SeeTheFutureCards } from "./componnets/SeeTheFutureCards";
-import { ThreeOfAKindModal } from "./componnets/ThreeOfAKindModal";
+import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import { OpponentProfiles } from "./componnets/OpponentProfiles";
 import { DeckAndDiscardCards } from "./componnets/DeckAndDiscardCards";
 import { ActionButtons } from "./componnets/ActionButtons";
 import { Card } from "./componnets/Card";
 import WaitinScreen from "./componnets/WaitingScreen";
 
-
-
-export interface tCard  {
-	id?: number;
-	name: string;
-	asset?: string;
-	description?: string;
-}
-
-export const CARDS_ASSETS: Record<string, Omit<tCard, "id">> = {
-  'card-back': { 
-    name: 'card-back', 
-    asset: 'https://x.boardgamearena.net/data/themereleases/current/games/explodingkittens/250114-0856/img/exploding-kittens-base-back.jpg', 
-    description: ''
-  },
-};
-
-export interface Player  {
-  id: number;
-  name: string;
-  isAlive: boolean;
-  hand_count?: number;
-  // image: string; // image URL
-  isTurn: boolean;
-  isPlayer: boolean;
-  hand:tCard[]
-};
-
-export interface PlayerClient extends Omit<Player, 'hand' >
-{
-  hand_count: number;
-}
-
-export interface OpponentProfilesProps {
-  opponents: PlayerClient[];
-}
+import { type Card as tCard, CARDS_ASSETS , type MakeMove , type Player, type PlayerClient } from '@ft_transcendence/shared';
 
 
 function GameTable({
@@ -72,7 +37,7 @@ function GameTable({
   discard: tCard[]
   player: Player | null
   isPlayerTurn: boolean
-  action: "give_card" | "favor" | "two_of_a_kind" | null
+  action: "give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null
   favorError: string | null
   selectedCard: tCard[]
   SelectCard: Dispatch<SetStateAction<tCard[]>>
@@ -160,6 +125,73 @@ function CountdownTimer({playersTimeLimit}: { playersTimeLimit?: {id: number; na
 }
 
 
+const CARD_NAME_LABELS: Record<string, string> = {
+  'defuse': 'Defuse',
+  'skip': 'Skip',
+  'attack': 'Attack',
+  'shuffle': 'Shuffle',
+  'see-future': 'See the Future',
+  'favor': 'Favor',
+  'nope': 'Nope',
+  'cat-tacocat': 'Tacocat',
+  'cat-hairy': 'Hairy Potato Cat',
+  'cat-cattermelon': 'Cattermelon',
+  'cat-rainbow': 'Rainbow Ralphing Cat',
+  'cat-beard': 'Beard Cat',
+  'exploding-kitten': 'Exploding Kitten',
+};
+
+function NameCardModal({
+  isOpen,
+  onClose,
+  cards,
+  selectedCardName,
+  onSelectCardName,
+  onSubmit,
+  canSubmit,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  cards: string[];
+  selectedCardName: string;
+  onSelectCardName: (name: string) => void;
+  onSubmit: () => void;
+  canSubmit: boolean;
+}) {
+  return (
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+      <DialogBody>
+        <div className="flex flex-col gap-4">
+          <div className="text-center font-semibold">3 of a Kind - Name a card to steal</div>
+          <div>
+            <div className="mb-2">Select the card you want to request:</div>
+            <select
+              className="w-full border rounded px-3 py-2"
+              value={selectedCardName}
+              onChange={(e) => onSelectCardName(e.target.value)}
+            >
+              <option value="">-- Select card --</option>
+              {cards.map((cardName) => (
+                <option key={cardName} value={cardName} className="bg-background text-white">
+                  {CARD_NAME_LABELS[cardName] ?? cardName}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="flex gap-2 justify-center">
+            <Button variant="secondary" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button variant="primary" onClick={onSubmit} disabled={!canSubmit}>
+              Request Card
+            </Button>
+          </div>
+        </div>
+      </DialogBody>
+    </Dialog>
+  );
+}
+
 export default function ExplotionKittens()
 {
     const param = useParams();
@@ -176,11 +208,11 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | null>(null);
+    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null>(null);
     const [favorError, setFavorError] = useState<string | null>(null);
-    const [showThreeOfAKindModal, setShowThreeOfAKindModal] = useState<boolean>(false);
-    const [threeOfAKindTarget, setThreeOfAKindTarget] = useState<number | null>(null);
-    const [threeOfAKindCardName, setThreeOfAKindCardName] = useState<string>("");
+    const [showNameCardModal, setShowNameCardModal] = useState<boolean>(false);
+    const [nameCardOptions, setNameCardOptions] = useState<string[]>([]);
+    const [nameCardSelectedName, setNameCardSelectedName] = useState<string>("");
     const [gameResult, setGameResult] = useState<{ id: number; name: string; order: number }[]>([]);
     const [gameReady, setGameReady] = useState<boolean>(false);
     const [showDrawExplodingKittenModal, setShowDrawExplodingKittenModal] = useState<boolean>(false);
@@ -218,7 +250,7 @@ export default function ExplotionKittens()
         });
 
         socket.current.on("game:init", (data:any) =>{
-            // console.log('init:',data);
+            console.log('init:',data);
             setOpponents(data.opponents);
             setGameState(data.status);
             setDeck(data.deck);
@@ -226,12 +258,11 @@ export default function ExplotionKittens()
             setPlayer(data.player);
             setDiscard(() => data.discard);
             if (data.status === 'ongoing') setGameReady(true);
+            // Restore action from player status on reconnect (e.g. after refresh during favor)
+            if (data.player?.status === 'waiting_for_favor_card') setAction('favor');
+            else if (data.player?.status === 'select_card_to_give') setAction('give_card');
         });
 
-        // game:countdown_update
-        socket.current.on("game:countdown_update", (data:any) =>{
-          // console.log(data);
-        });
 
         socket.current.on("game:error", (data: { error?: string }) =>{
             const message = typeof data === "object" && data?.error ? data.error : String(data);
@@ -257,6 +288,9 @@ export default function ExplotionKittens()
             setPlayer(data.player);
             setDiscard(data.discard);
             if (data.status === 'ongoing') setGameReady(true);
+            // Restore action from player status (e.g. after favor selection, reconnection)
+            if (data.player?.status === 'waiting_for_favor_card') setAction('favor');
+            else if (data.player?.status === 'select_card_to_give') setAction('give_card');
         })
 
         socket.current.on("game:select_player", (data:any) =>{
@@ -265,6 +299,7 @@ export default function ExplotionKittens()
         })
 
         socket.current.on("game:wait_for_favor_card", (data:any) =>{
+          console.log("wait for favor card");
           setAction("favor");
         })
 
@@ -281,6 +316,12 @@ export default function ExplotionKittens()
           SelectCard([]);
         });
 
+        socket.current.on("game:name_card", (data: { cards: string[] }) =>{
+          setNameCardOptions(data.cards);
+          setNameCardSelectedName("");
+          setShowNameCardModal(true);
+        });
+
         socket.current.on("game:game_result", (data:any) =>{
           console.log('game result:', data);
           setGameState("ended");
@@ -293,6 +334,7 @@ export default function ExplotionKittens()
           socket.current?.off("game:game_ready");
           socket.current?.off("game:draw_exploding_kitten");
           socket.current?.off("game:favor_card_error");
+          socket.current?.off("game:name_card");
           socket.current?.disconnect();
         };
     }, []);
@@ -314,29 +356,15 @@ export default function ExplotionKittens()
 
   const handlePlayCard = () => {
     if (!socket.current) return;
-    const isThreeOfAKind = selectedCard.length === 3 && selectedCard.every((c) => c.name === selectedCard[0].name);
-    if (isThreeOfAKind) {
-      setShowThreeOfAKindModal(true);
-      setThreeOfAKindTarget(null);
-      setThreeOfAKindCardName("");
-      return;
-    }
     socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) });
     SelectCard([]);
   };
 
-  const handleThreeOfAKindSubmit = () => {
-    if (!socket.current || threeOfAKindTarget == null || !threeOfAKindCardName) return;
-    socket.current.emit("game:play", {
-      action: "play_card",
-      selected_card: selectedCard.map((card) => card.id),
-      selected_player_id: threeOfAKindTarget,
-      selected_card_name: threeOfAKindCardName,
-    });
-    SelectCard([]);
-    setShowThreeOfAKindModal(false);
-    setThreeOfAKindTarget(null);
-    setThreeOfAKindCardName("");
+  const handleNameCardSubmit = () => {
+    if (!socket.current || !nameCardSelectedName) return;
+    socket.current.emit("game:name_card", { selected_card_name: nameCardSelectedName });
+    setShowNameCardModal(false);
+    setNameCardSelectedName("");
   };
 
   const handleSelectCardToGive = () => {
@@ -352,10 +380,11 @@ export default function ExplotionKittens()
     if (!socket.current) return;
     socket.current.emit("game:select_player", playerId);
     setCanSelectPlayer(false);
-    setAction(null);
+    // For favor: keep "waiting" UI; server will send game:wait_for_favor_card or game:update
+    if (action !== 'favor') setAction(null);
   }
 
-  const handleDefusePlacement = (placement: 'top' | 'bottom' | number) => {
+  const handleDefusePlacement = (placement:  number) => {
     if (!socket.current) return;
     socket.current.emit("game:play", { action: "defuse", placement });
     setShowDrawExplodingKittenModal(false);
@@ -398,20 +427,17 @@ export default function ExplotionKittens()
           isOpen={isSeeTheFutureOpen}
           setIsOpen={setIsSeeTheFutureOpen}
         />
-        <ThreeOfAKindModal
-          isOpen={showThreeOfAKindModal}
+        <NameCardModal
+          isOpen={showNameCardModal}
           onClose={() => {
-            setShowThreeOfAKindModal(false);
-            setThreeOfAKindTarget(null);
-            setThreeOfAKindCardName("");
+            setShowNameCardModal(false);
+            setNameCardSelectedName("");
           }}
-          opponents={opponents}
-          selectedTarget={threeOfAKindTarget}
-          onSelectTarget={setThreeOfAKindTarget}
-          selectedCardName={threeOfAKindCardName}
-          onSelectCardName={setThreeOfAKindCardName}
-          onSubmit={handleThreeOfAKindSubmit}
-          canSubmit={threeOfAKindTarget != null && threeOfAKindCardName !== ""}
+          cards={nameCardOptions}
+          selectedCardName={nameCardSelectedName}
+          onSelectCardName={setNameCardSelectedName}
+          onSubmit={handleNameCardSubmit}
+          canSubmit={nameCardSelectedName !== ""}
         />
 
         {
@@ -434,24 +460,10 @@ export default function ExplotionKittens()
           )
         }
 
-          {/* id : 18
-          isAlive : true
-          name : "a"
-          time_limit : 179880 */}
 
           <div className="flex flex-col items-center justify-center min-h-[50vh] bg-blue-300">
             <CountdownTimer playersTimeLimit={playersTimeLimit} />
 
-              {/* <div className="flex flex-col items-center justify-center">
-                {
-                    playersTimeLimit?.length > 0 && playersTimeLimit?.map((p) =>{
-                      return (
-                        <div key={p.id}>{p.name} : {p.time_limit}</div>
-                      )
-                    })
-                }
-
-              </div> */}
             <GameTable
               opponents={opponents}
               deck={deck}

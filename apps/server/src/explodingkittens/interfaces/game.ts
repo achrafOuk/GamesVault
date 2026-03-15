@@ -47,7 +47,7 @@ export interface Player {
 export interface ActiveCardData {
   selector_player_id: Player['id'] | undefined;
   selected_player_id: Player['id'] | undefined;
-  selected_card_name: CardType | 'two_of_a_kind' | undefined;
+  selected_card_name: CardType | 'two_of_a_kind' | 'three_of_a_kind' | undefined;
 }
 
 export interface ExplodingkittensGame {

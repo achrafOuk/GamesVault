@@ -1,5 +1,5 @@
 import { cn } from "@/lib/utils";
-import { CARDS_ASSETS, type tCard } from "../page";
+import { type Card as tCard, CARDS_ASSETS , type MakeMove , type Player, type PlayerClient } from '@ft_transcendence/shared';
 import { Card } from "./Card";
 
 export function DeckAndDiscardCards({ deck, discard }: { deck: number, discard: tCard[] }) {

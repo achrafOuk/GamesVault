@@ -1,7 +1,7 @@
 import { Button } from "@/components/atoms/button";
 
 export function ActionButtons({ isPlayerTurn, action, handlePlayCard, handleEndTurn }: 
-  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | "two_of_a_kind" | null, handlePlayCard: () => void, handleEndTurn: () => void })
+  { isPlayerTurn: boolean, action: "attack" | "favor" | "give_card" | "two_of_a_kind" | "three_of_a_kind" | null, handlePlayCard: () => void, handleEndTurn: () => void })
 {
   if (!isPlayerTurn)
   {

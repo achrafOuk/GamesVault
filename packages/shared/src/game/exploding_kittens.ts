@@ -27,8 +27,9 @@ export interface Player {
   hand: Card[];
   isAlive: boolean;
   draw_count: number;
-  isTurn?: boolean;
-  status : "thinking" 
+  isTurn: boolean;
+  status : 
+  | "thinking" 
   | 'playing' 
   | 'select_player' 
   | 'waiting' 
@@ -38,8 +39,9 @@ export interface Player {
   | 'name_card' 
   | 'defuse_exploding_kitten' 
   | 'waiting_for_favor_card'
+  | 'waiting_for_play_or_not_nope_button'
+  // the order of death
   order: number; 
-  // TODO: add time limiter for each player
   time_limit: number;
 }
 
@@ -47,17 +49,20 @@ export interface Player {
 export interface ActiveCardData {
   selector_player_id: Player['id'] | undefined;
   selected_player_id: Player['id'] | undefined;
-  selected_card_name: CardType | 'two_of_a_kind' | undefined;
+  selected_card_name: CardType | 'two_of_a_kind' | 'three_of_a_kind' | undefined;
 }
 
+// data of the game inside the server
 export interface ExplodingkittensGame {
   id: number;
   Players: Player[];
   deck: Card[];
   discard: Card[];
-  status: 'waiting' | 'ongoing' | 'ended';
+  status: 'waiting' | 'start' | 'ongoing' | 'ended';
   // handle the current active card (attack, favor, 2 of kind, 3 of kind)
+  // store the active card stack if a nope is played, need to replace active_card_data  with active_card_stack 
   active_card_data : ActiveCardData,
+  active_card_stack : ActiveCardData[],
   idCounter: number; // id used to give to cards
   turnOrder: number[];
   currentTurnIndex: number;
@@ -69,12 +74,11 @@ export interface PlayerClient extends Omit<Player, 'hand' | 'order' > {
   hand_count: number;
 }
 
-export interface ExplodingkittensGameClient {
+export interface ExplodingkittensGameClient extends 
+Pick<ExplodingkittensGame, 'status'| 'currentTurnIndex' | 'turnOrder' | 'discard'>{
   player: Player;
   opponents: PlayerClient[];
   deck: number;
-  discard: Card[];
-  status: 'waiting' | 'start' | 'ongoing' | 'ended';
 }
 
 // CARD ASSETS
@@ -110,6 +114,8 @@ export type MakeMove = |
   selected_card_id?: number;          // For favor: which card target gives you
 }
 | { action: "play_nope"; card_id: number }  // Out-of-turn Nope
-| { action: "defuse"; placement: "top" | "bottom" | number }  // Where to put EK
+| { action: "refuse_to_play_nope"; player_id: number }  // Out-of-turn Nope
+| { action: "defuse"; placement:  number }  // Where to put EK
 | { action: "ek_explode" }  // Player has no defuse, eliminate
 | { action: "select_card_to_give"; card_id: number }  // Target's response to Favor
+| { action: "name_card"; selected_card_name: CardType }  // 3-of-a-kind: name a card to steal
