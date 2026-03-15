@@ -17,11 +17,14 @@ export const SideBar: React.FC<{
 }> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
+	Footer: React.FC<{ children: ReactNode }>;
 	Element: React.FC<{
 		children: ReactNode;
 		title: string;
 		isActive: boolean;
-		href: string;
+		href?: string;
+		onClick?: () => void;
+		className?: string;
 	}>;
 } = ({ children, className, state }) => {
 	const [open, setOpen] = useState(state);
@@ -48,7 +51,7 @@ export const SideBar: React.FC<{
 			<ViewTransition>
 				<aside
 					className={cn(
-						`fixed top-0 left-0 z-50 min-h-full transform bg-background text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
+						`fixed top-0 left-0 z-50 flex min-h-full flex-col transform bg-background text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
 						className,
 					)}
 				>
@@ -62,7 +65,7 @@ export const SideBar: React.FC<{
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
-		<div className={"relative flex items-center gap-4 border-b p-6 uppercase font-bold text-2xl"}>
+		<div className={"relative flex items-center gap-4 p-7 uppercase font-bold text-2xl"}>
 			<Image src="/logo.svg" alt="logo" width={32} height={32} />
 			{open && <div>{children}</div>}
 			<button
@@ -87,32 +90,43 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
-	return <div className={"flex w-full flex-col gap-2 p-4"}>{children}</div>;
+	return <div className={"flex w-full grow flex-col gap-2 p-4"}>{children}</div>;
+};
+
+const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
+	return <div className={"p-4"}>{children}</div>;
 };
 
 const SidebarElement: React.FC<{
 	children: ReactNode;
 	title: string;
 	isActive: boolean;
-	href: string;
-}> = ({ children, title, isActive, href }) => {
+	href?: string;
+	onClick?: () => void;
+	className?: string;
+}> = ({ children, title, isActive, href, onClick, className }) => {
 	const { open } = useSidebarContext();
 
-	return (
-		<Link href={href}>
-			<div
-				className={cn(
-					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
-					isActive && "bg-primary text-foreground",
-				)}
-			>
-				{children}
-				{open && <p>{title}</p>}
-			</div>
-		</Link>
+	const content = (
+		<div
+			className={cn(
+				"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
+				isActive && "bg-primary text-foreground",
+				className,
+			)}
+		>
+			{children}
+			{open && <p>{title}</p>}
+		</div>
 	);
+
+	if (onClick) {
+		return <button type="button" onClick={onClick} className="w-full">{content}</button>;
+	}
+	return <Link href={href || "/"}>{content}</Link>;
 };
 
 SideBar.Header = SidebarHeader;
 SideBar.Group = SidebarGroup;
+SideBar.Footer = SidebarFooter;
 SideBar.Element = SidebarElement;

@@ -28,7 +28,7 @@ export default function GlobalLayout({ children }: { children: ReactNode }) {
 	return (
 		<main className={"flex h-full w-full bg-background"}>
 			<GameSideBar />
-			<div className={"flex grow flex-col"}>
+			<div className={"flex grow flex-col "}>
 				<Header title={title} />
 				<div className={"h-full w-full p-4"}>{children}</div>
 			</div>
