@@ -1,9 +1,9 @@
-import { Bell, ChevronRight, User } from "lucide-react";
+import { Bell, ChevronRight, User, X } from "lucide-react";
 import { Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
-import { useNotificationCount } from "@/hooks/use-notifications";
+import { useNotifications } from "@/hooks/use-notifications";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -26,15 +26,18 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) => {
-	const { total: notificationCount } = useNotificationCount();
+	const { notifications, total: notificationCount } = useNotifications();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
+	const [notifOpen, setNotifOpen] = useState(false);
+	const [readCount, setReadCount] = useState(0);
 	const menuRef = useRef<HTMLDivElement>(null);
 
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
 			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
 				setMenuOpen(false);
+				setNotifOpen(false);
 			}
 		};
 		document.addEventListener("mousedown", handleClickOutside);
@@ -54,15 +57,46 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 					<div className="relative" ref={menuRef}>
 						<button
 							type="button"
+							onClick={() => { if (!notifOpen) setReadCount(notificationCount); setNotifOpen(!notifOpen); setMenuOpen(false); }}
 							className="absolute -top-1 -right-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
 						>
 							<Bell className="h-3 w-3" />
-							{notificationCount > 0 && (
+							{notificationCount > readCount && (
 								<span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white">
-									{notificationCount > 19 ? "19+" : notificationCount}
+									{notificationCount - readCount > 19 ? "19+" : notificationCount - readCount}
 								</span>
 							)}
 						</button>
+						{notifOpen && (
+							<div className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-md border border-white/10 bg-background shadow-lg">
+								<div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
+									<span className="text-xs font-semibold normal-case text-muted-foreground">Notifications</span>
+									<button
+										type="button"
+										onClick={() => setNotifOpen(false)}
+										className="cursor-pointer text-[14px] normal-case text-muted-foreground transition-colors hover:text-foreground"
+									>
+										x
+									</button>
+								</div>
+								<div className="max-h-64 overflow-y-auto scrollbar">
+									{notificationCount === 0 ? (
+										<p className="p-4 text-center text-sm normal-case text-muted-foreground">
+											No notifications yet :(
+										</p>
+									) : (
+										notifications.map((notif) => (
+											<div
+												key={notif.id}
+												className="border-b border-white/5 px-4 py-3 text-sm normal-case text-foreground transition-colors hover:bg-white/5"
+											>
+												{notif.message}
+											</div>
+										))
+									)}
+								</div>
+							</div>
+						)}
 						{profilePic ? (
 							<Image
 								src={profilePic}
@@ -82,7 +116,7 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 						)}
 						<button
 							type="button"
-							onClick={() => setMenuOpen(!menuOpen)}
+							onClick={() => { setMenuOpen(!menuOpen); setNotifOpen(false); }}
 							className={`absolute -right-0.5 -bottom-0.5 h-4 w-4 rounded-full border-2 border-background ${STATUS_CONFIG[status].color} cursor-pointer`}
 						/>
 						{menuOpen && (
