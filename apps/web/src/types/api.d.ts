@@ -450,7 +450,7 @@ export interface components {
             firstName: string;
             lastName: string;
             email: string;
-            phoneNumber: string;
+            nickname: string;
             password: string;
             profilePic?: string;
         };
@@ -459,7 +459,7 @@ export interface components {
             firstName: string;
             lastName: string;
             email: string;
-            phoneNumber: string;
+            nickname: string;
             profilePic?: string;
             isOnline: boolean;
         };
@@ -468,7 +468,7 @@ export interface components {
             firstName: string;
             lastName: string;
             email: string;
-            phoneNumber: string;
+            nickname: string;
             password: string;
             profilePic?: string;
         };

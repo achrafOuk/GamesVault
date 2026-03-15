@@ -36,7 +36,7 @@ export class UsersService {
         'lastName',
         'email',
         'password',
-        'phoneNumber',
+        'nickname',
         'profilePic',
       ],
     });
@@ -73,7 +73,7 @@ export class UsersService {
         'user.firstName',
         'user.lastName',
         'user.email',
-        'user.phoneNumber',
+        'user.nickname',
         'user.profilePic',
       ])
       .getMany();

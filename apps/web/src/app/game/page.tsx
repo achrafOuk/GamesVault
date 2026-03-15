@@ -1,5 +1,7 @@
 "use client";
 import { Pixelify_Sans } from "next/font/google";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { InvitedDialog } from "@/features/game/components/molecules/invited-dialog";
@@ -9,7 +11,6 @@ import { GameHeroSection } from "@/features/game/components/organisms/game-hero"
 import { GamePageSidebar } from "@/features/game/components/organisms/game-page-sidebar";
 import { useGamePageData } from "@/features/game/hooks/use-game-page-data";
 import { MatchmakingProvider } from "@/features/game/providers/matchmaking-provider";
-import { LoginDialog } from "@/features/login/components/login-dialog";
 
 export const pixelify = Pixelify_Sans({
 	weight: ["400", "500"],
@@ -19,12 +20,18 @@ export const pixelify = Pixelify_Sans({
 });
 
 const GameContent = () => {
+	const router = useRouter();
 	const { me, gameStats, isLoading, isError } = useGamePageData();
 
-	if (isLoading) {
+	useEffect(() => {
+		if (!isLoading && (isError || !me)) {
+			router.replace("/");
+		}
+	}, [isLoading, isError, me, router]);
+
+	if (isLoading || isError || !me) {
 		return <Loader />;
 	}
-	if (isError || !me) return <LoginDialog />;
 	return (
 		<GlobalLayout>
 			<InvitedDialog />

@@ -1,13 +1,21 @@
 "use client";
-import GlobalLayout from "@/components/layouts/global-layout";
+import Loader from "@/components/loader";
+import { LoginDialog } from "@/features/login/components/login-dialog";
 import { $api } from "@/utils/api";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function Home() {
-	const {mutate} = $api.useMutation("post", "/auth/login");
+	const router = useRouter();
+	const { data: me, isLoading, isError } = $api.useQuery("get", "/auth/me");
 
-	return (
-		<GlobalLayout>
-			<div>a</div>
-		</GlobalLayout>
-	);
+	useEffect(() => {
+		if (me) {
+			router.replace("/game");
+		}
+	}, [me, router]);
+
+	if (isLoading) return <Loader />;
+	if (isError || !me) return <LoginDialog />;
+	return <Loader />;
 }

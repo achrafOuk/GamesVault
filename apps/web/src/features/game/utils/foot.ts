@@ -12,7 +12,7 @@ export class FootBall extends Game {
 	protected asset: AssetsManager;
 	protected renderer: FootballRenderer;
 	protected snapshot: Snapshot | null;
-	protected socket: Socket;
+	protected socket: Socket | null;
 	protected player_id: number;
 	protected room_id: string;
 	protected player_radius: number;

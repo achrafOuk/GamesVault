@@ -16,7 +16,7 @@ export class UserDto {
   email: string;
 
   @ApiProperty()
-  phoneNumber: string;
+  nickname: string;
 
   @ApiProperty({ required: false })
   profilePic?: string;

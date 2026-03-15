@@ -20,7 +20,7 @@ export class RegisterDto {
     @ApiProperty()
     @IsString()
     @IsNotEmpty()
-    phoneNumber: string;
+    nickname: string;
 
     @ApiProperty()
     @IsString()
