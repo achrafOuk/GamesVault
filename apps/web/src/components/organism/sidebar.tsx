@@ -3,9 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import React, {
 	type ReactNode,
-	startTransition,
 	useState,
-	ViewTransition,
 } from "react";
 import { cn } from "@/lib/utils";
 import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
@@ -34,30 +32,23 @@ export const SideBar: React.FC<{
 		<SidebarProvider value={value}>
 			{/** biome-ignore lint/a11y/noStaticElementInteractions: <gg> */}
 			{/** biome-ignore lint/a11y/useKeyWithClickEvents: <gg> */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: overlay */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: overlay */}
 			<div
 				role="overlay"
-				onKeyDown={(k) => {
-					// if (k.key === "b")
-					return k;
-				}}
-				onClick={() =>
-					startTransition(() => {
-						setOpen(false);
-					})
-				}
-				className={`fixed inset-0 z-40 bg-black/40 transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}
-        `}
+				onKeyDown={(k) => k}
+				onClick={() => setOpen(false)}
+				className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
 			/>
-			<ViewTransition>
-				<aside
-					className={cn(
-						`fixed top-0 left-0 z-50 flex min-h-full flex-col transform bg-background text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
-						className,
-					)}
-				>
-					{children}
-				</aside>
-			</ViewTransition>
+			<aside
+				className={cn(
+					"fixed top-0 left-0 z-50 flex min-h-full flex-col overflow-visible border-r bg-background text-gray-300 transition-all duration-300 ease-in-out md:static",
+					open ? "w-64" : "w-20",
+					className,
+				)}
+			>
+				{children}
+			</aside>
 		</SidebarProvider>
 	);
 };
@@ -65,24 +56,18 @@ export const SideBar: React.FC<{
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
-		<div className={"relative flex items-center gap-4 p-7 uppercase font-bold text-2xl"}>
-			<Image src="/logo.svg" alt="logo" width={32} height={32} />
-			{open && <div>{children}</div>}
+		<div className={cn("relative flex items-center uppercase font-bold text-2xl", open ? "gap-4 p-9" : "justify-center px-2 py-9")}>
+			<Image src="/logo.svg" alt="logo" width={40} height={40} className="shrink-0" />
+			{open && <div className="whitespace-nowrap">{children}</div>}
 			<button
-				onClick={() =>
-					startTransition(() => {
-						setOpen(!open);
-					})
-				}
+				onClick={() => setOpen(!open)}
 				type={"button"}
-				className={
-					"-mr-2.5 absolute right-0 cursor-pointer rounded-full border-r-2 bg-background"
-				}
+				className="absolute -right-3 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-background"
 			>
 				{!open ? (
-					<ChevronRight className={"h-5 w-5"} />
+					<ChevronRight className={"h-3.5 w-3.5"} />
 				) : (
-					<ChevronLeft className={"h-5 w-5"} />
+					<ChevronLeft className={"h-3.5 w-3.5"} />
 				)}
 			</button>
 		</div>
@@ -90,11 +75,13 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
-	return <div className={"flex w-full grow flex-col gap-2 p-4"}>{children}</div>;
+	const { open } = useSidebarContext();
+	return <div className={cn("flex w-full grow flex-col gap-2 p-4", !open && "items-center")}>{children}</div>;
 };
 
 const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
-	return <div className={"p-4"}>{children}</div>;
+	const { open } = useSidebarContext();
+	return <div className={cn("p-4", !open && "flex justify-center")}>{children}</div>;
 };
 
 const SidebarElement: React.FC<{
@@ -110,13 +97,14 @@ const SidebarElement: React.FC<{
 	const content = (
 		<div
 			className={cn(
-				"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
+				"flex cursor-pointer items-center rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
+				open ? "gap-4" : "justify-center",
 				isActive && "bg-primary text-foreground",
 				className,
 			)}
 		>
-			{children}
-			{open && <p>{title}</p>}
+			<span className="shrink-0">{children}</span>
+			{open && <p className="whitespace-nowrap">{title}</p>}
 		</div>
 	);
 
