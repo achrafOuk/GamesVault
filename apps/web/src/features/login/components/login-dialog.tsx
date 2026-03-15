@@ -49,8 +49,9 @@ export const LoginDialog = () => {
 			<div className="flex w-full max-w-[900px] overflow-hidden rounded-lg shadow-2xl">
 				{/* Left side - Form */}
 				<div className="flex w-full flex-col justify-center gap-8 bg-background/80 p-10 backdrop-blur-sm md:w-1/2">
-					<div>
-						<Image src="/logo.svg" alt="Logo" width={80} height={32} />
+					<div className="flex items-center gap-3">
+						<Image src="/logo.svg" alt="Logo" width={50} height={50} />
+						<span className="font-bold text-5xl uppercase tracking-wide">Ping Bang</span>
 					</div>
 
 					<div>

@@ -35,7 +35,7 @@ export const GameSideBar: React.FC = () => {
 
 	return (
 		<SideBar state={false} className={`${poppins.className}`}>
-			<SideBar.Header>Ping Pong</SideBar.Header>
+			<SideBar.Header>PING BANG</SideBar.Header>
 			<SideBar.Group>
 				{SIDE_BAR_ELEMENTS.map(({ title, icon, link }) => (
 					<SideBar.Element

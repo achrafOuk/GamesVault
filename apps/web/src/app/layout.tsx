@@ -12,8 +12,8 @@ const archivoSans = Archivo({
 });
 
 export const metadata: Metadata = {
-	title: "ft_transcendence",
-	description: "ft_transcendence",
+	title: "Ping Bang",
+	description: "Ping Bang",
 };
 
 export default function RootLayout({
@@ -29,7 +29,7 @@ export default function RootLayout({
 					crossOrigin={"anonymous"}
 				/> */}
 				<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-				<title>FT_TRANSCENDENCE</title>
+				<title>PING BANG</title>
 			</head>
 			<body
 				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}

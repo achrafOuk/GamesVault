@@ -48,7 +48,7 @@ export const SideBar: React.FC<{
 			<ViewTransition>
 				<aside
 					className={cn(
-						`fixed top-0 left-0 z-50 min-h-full transform bg-gray-900 text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
+						`fixed top-0 left-0 z-50 min-h-full transform bg-background text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
 						className,
 					)}
 				>
@@ -62,7 +62,7 @@ export const SideBar: React.FC<{
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
-		<div className={"relative flex items-center gap-4 border-b p-6 uppercase"}>
+		<div className={"relative flex items-center gap-4 border-b p-6 uppercase font-bold text-2xl"}>
 			<Image src="/logo.svg" alt="logo" width={32} height={32} />
 			{open && <div>{children}</div>}
 			<button
@@ -73,7 +73,7 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 				}
 				type={"button"}
 				className={
-					"-mr-2.5 absolute right-0 cursor-pointer rounded-full border-r-2 bg-gray-900"
+					"-mr-2.5 absolute right-0 cursor-pointer rounded-full border-r-2 bg-background"
 				}
 			>
 				{!open ? (
