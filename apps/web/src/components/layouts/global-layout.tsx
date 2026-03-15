@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { GameSideBar } from "@/components/organism/game-sidebar";
 import { Header } from "@/components/organism/header";
+import { $api } from "@/utils/api";
 
 const PAGE_TITLES: Record<string, string> = {
 	"/game": "Game",
@@ -24,12 +25,17 @@ function getPageTitle(pathname: string): string {
 export default function GlobalLayout({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const title = getPageTitle(pathname);
+	const { data: me } = $api.useQuery("get", "/auth/me");
 
 	return (
 		<main className={"flex h-full w-full bg-background"}>
 			<GameSideBar />
-			<div className={"flex grow flex-col "}>
-				<Header title={title} />
+			<div className={"flex grow flex-col"}>
+				<Header
+					title={title}
+					nickname={me?.nickname}
+					profilePic={me?.profilePic}
+				/>
 				<div className={"h-full w-full p-4"}>{children}</div>
 			</div>
 		</main>
