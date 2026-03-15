@@ -11,7 +11,7 @@ export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
 
      private initPlayerData(player: Pick<Player, 'id' | 'name'>): Player {
-        return { ...player, hand: [], isAlive: true, draw_count: 1, status: 'waiting', order: 0, time_limit: 3 * 60 * 1000 };
+        return { ...player, hand: [], isAlive: true, draw_count: 1, status: 'waiting', order: 0, time_limit: 1 * 60 * 1000 };
     }
 
     constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
@@ -191,7 +191,7 @@ export class ExplodingkittensroomsService {
     }
 
 
-    private nextTurn(currentPlayerDrawCount: number = 1, nextPlayerDrawCount: number = 1) {
+    public nextTurn(currentPlayerDrawCount: number = 1, nextPlayerDrawCount: number = 1) {
         const game = this.game;
         const totalPlayers = game.turnOrder.length;
         const currentPlayerId = game.turnOrder[game.currentTurnIndex];
@@ -199,7 +199,7 @@ export class ExplodingkittensroomsService {
         if (currentPlayer?.draw_count != null)
         {
             currentPlayer.draw_count = currentPlayerDrawCount;
-            currentPlayer.time_limit = 3 * 60 * 1000;
+            currentPlayer.time_limit = 1 * 60 * 1000;
         }
         do {
             game.currentTurnIndex = (game.currentTurnIndex + 1) % totalPlayers;
@@ -355,7 +355,6 @@ export class ExplodingkittensroomsService {
             // TODO: to implement
         }
     }
-
 
     private hanldeGiveFavorCard(player: Player, selectedCardId: Card['id']) 
     {
@@ -559,9 +558,11 @@ export class ExplodingkittensroomsService {
                     player.isAlive = false;
                     player.order = this.game.Players.filter((p) => p.isAlive).length;
                     const ekIndex = player.hand.findIndex((c) => c.name === 'exploding-kitten')!;
+                    // set exploding kitten in random plance when the player is dead
                     const [removedEk] = player.hand.splice(ekIndex, 1);
                     const randomIndex = Math.floor(Math.random() * (this.game.deck.length + 1));
                     this.game.deck.splice(randomIndex, 0, removedEk);
+                    this.setPlayerStatus(player.id, 'dead');
                 }
                 this.game.pendingExplodingKittenPlayerId = player.id;
                 return { action: 'draw_exploding_kitten', card: ekCard };
@@ -659,11 +660,28 @@ export class ExplodingkittensroomsService {
         this.game.status = status;
     }
 
+    public getPlayerTimeLimit(playerId: Player['id'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId)!;
+        if (!player) return null;
+        return player.time_limit;
+    }
+
     public getPlayersTimeLimit()
     {
         const current_player = this.game.Players.find((p) => p.isTurn)!;
         console.log("current_player status:", current_player.status);
-        if (current_player.time_limit <= 0) return null;
+        if (current_player.time_limit <= 0) 
+        {
+            this.game.Players.find((p) => p.id === current_player.id)!.isAlive = false;
+            return {
+                id: current_player.id,
+                name: current_player.name,
+                time_limit: current_player.time_limit,
+                isAlive: false,
+            }
+        }
+
         current_player.time_limit-=1000;
         return this.game.Players.map((p) =>{
             return {
@@ -673,6 +691,22 @@ export class ExplodingkittensroomsService {
                 isAlive: p.isAlive,
             }
         })
+    }
+
+    public setPlayerStatus(playerId: Player['id'], status: Player['status'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId)!;
+        if (!player) return;
+        player.status = status;
+    }
+
+    public setPlayerAsDead(playerId: Player['id'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId)!;
+        if (!player) return;
+        player.status = 'dead';
+        player.isAlive = false;
+        player.order = this.game.Players.filter((p) => p.isAlive).length;
     }
 }
 
