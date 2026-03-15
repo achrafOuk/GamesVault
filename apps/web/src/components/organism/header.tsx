@@ -1,8 +1,9 @@
-import { ChevronRight, User } from "lucide-react";
+import { Bell, ChevronRight, User } from "lucide-react";
 import { Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
+import { useNotificationCount } from "@/hooks/use-notifications";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -25,6 +26,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) => {
+	const { total: notificationCount } = useNotificationCount();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
 	const menuRef = useRef<HTMLDivElement>(null);
@@ -47,9 +49,20 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 				{title}
 			</div>
 			{nickname && (
-				<div className="flex items-center gap-3">
+				<div className="flex items-center gap-4">
 					<span className="text-lg font-bold">{nickname}</span>
 					<div className="relative" ref={menuRef}>
+						<button
+							type="button"
+							className="absolute -top-1 -right-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
+						>
+							<Bell className="h-3 w-3" />
+							{notificationCount > 0 && (
+								<span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white">
+									{notificationCount > 19 ? "19+" : notificationCount}
+								</span>
+							)}
+						</button>
 						{profilePic ? (
 							<Image
 								src={profilePic}
