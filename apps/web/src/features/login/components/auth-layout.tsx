@@ -28,7 +28,7 @@ export const AuthLayout = ({
 	footerLinkHref,
 }: AuthLayoutProps) => {
 	return (
-		<div className="flex min-h-screen w-full items-center justify-center bg-background p-4">
+		<div className="flex min-h-screen w-full items-center justify-center auth-bg-gradiant p-4">
 			<div className="flex w-full max-w-225 overflow-hidden shadow-2xl">
 				{/* Left side - Form */}
 				<div className="flex w-full flex-col justify-center gap-8 border bg-background/80 p-10 backdrop-blur-sm md:w-1/2">
