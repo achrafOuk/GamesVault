@@ -42,13 +42,27 @@ export const SideBar: React.FC<{
 			/>
 			<aside
 				className={cn(
-					"fixed top-0 left-0 z-50 flex min-h-full flex-col overflow-visible border-r border-white/10 transition-all duration-300 ease-in-out md:static",
+					"relative fixed top-0 left-0 z-50 flex h-full flex-col overflow-visible border-r border-white/10 transition-all duration-300 ease-in-out md:static",
 					open ? "w-64" : "w-20",
 					className,
 				)}
 			>
 				{children}
 			</aside>
+			<button
+				onClick={() => setOpen(!open)}
+				type="button"
+				className={cn(
+					"fixed top-[43%] z-50 flex h-6 w-6 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white text-gray-800 transition-all duration-300",
+					open ? "left-[244px]" : "left-[64px]",
+				)}
+			>
+				{!open ? (
+					<ChevronRight className="h-3.5 w-3.5" strokeWidth={4} />
+				) : (
+					<ChevronLeft className="h-3.5 w-3.5" strokeWidth={4} />
+				)}
+			</button>
 		</SidebarProvider>
 	);
 };
@@ -56,32 +70,21 @@ export const SideBar: React.FC<{
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
-		<div className={cn("relative flex items-center uppercase font-bold text-2xl", open ? "gap-4 p-9" : "justify-center px-2 py-9")}>
+		<div className={cn("flex items-center uppercase font-bold text-2xl", open ? "gap-4 pl-5 pr-9 py-9 pt-15" : "justify-center px-2 py-9 pt-12")}>
 			<Image src="/logo.svg" alt="logo" width={40} height={40} className="shrink-0" />
 			{open && <div className="whitespace-nowrap">{children}</div>}
-			<button
-				onClick={() => setOpen(!open)}
-				type={"button"}
-				className="absolute -right-3 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/10 bg-background"
-			>
-				{!open ? (
-					<ChevronRight className={"h-3.5 w-3.5"} />
-				) : (
-					<ChevronLeft className={"h-3.5 w-3.5"} />
-				)}
-			</button>
 		</div>
 	);
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open } = useSidebarContext();
-	return <div className={cn("flex w-full flex-col gap-2 p-4", !open && "items-center")}>{children}</div>;
+	return <div className={cn("flex w-full flex-col gap-6 p-4", !open && "items-center")}>{children}</div>;
 };
 
 const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open } = useSidebarContext();
-	return <div className={cn("p-4", !open && "flex justify-center")}>{children}</div>;
+	return <div className={cn("flex w-full flex-col gap-0 p-4", !open && "items-center")}>{children}</div>;
 };
 
 const SidebarElement: React.FC<{

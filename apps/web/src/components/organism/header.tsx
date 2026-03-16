@@ -1,5 +1,5 @@
 import { Bell, ChevronRight, User, X } from "lucide-react";
-import { Tomorrow } from "next/font/google";
+import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useState, useRef, useEffect } from "react";
@@ -9,6 +9,13 @@ export const tomorrowSans = Tomorrow({
 	weight: "500",
 	variable: "--font-tomorrow",
 	subsets: ["latin"],
+});
+
+export const pixelify = Pixelify_Sans({
+	weight: ["400", "500"],
+	subsets: ["latin"],
+	variable: "--pixelify-sans",
+	preload: false,
 });
 
 type Status = "online" | "offline" | "busy";
@@ -23,9 +30,10 @@ interface HeaderProps {
 	title: string;
 	nickname?: string;
 	profilePic?: string | null;
+	level?: number;
 }
 
-export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) => {
+export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, level }) => {
 	const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
@@ -47,12 +55,12 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 		<header
 			className={`flex items-center justify-between border-b border-white/10 p-7 ${tomorrowSans.className} uppercase`}
 		>
-			<div className="flex items-center gap-2 text-2xl font-bold">
+			<div className="flex items-center gap-2 text-xl ">
 				{title}
 			</div>
 			{nickname && (
-				<div className="flex items-center gap-4">
-					<span className="text-lg font-bold">{nickname}</span>
+				<div className="flex items-center gap-2">
+					<span className={`${pixelify.className} rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold`}>{nickname}</span>
 					<div className="relative" ref={menuRef}>
 						<button
 							type="button"

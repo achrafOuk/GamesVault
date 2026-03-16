@@ -11,7 +11,7 @@ export default function Home() {
 
 	useEffect(() => {
 		if (me) {
-			router.replace("/game");
+			router.replace("/dashboard");
 		}
 	}, [me, router]);
 
