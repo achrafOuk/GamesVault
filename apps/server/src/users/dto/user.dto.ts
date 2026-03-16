@@ -23,4 +23,7 @@ export class UserDto {
 
   @ApiProperty()
   isOnline: boolean;
+
+  @ApiProperty()
+  isTwoFaEnabled: boolean;
 }

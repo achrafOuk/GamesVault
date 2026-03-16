@@ -1,11 +1,15 @@
+"use client";
+
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import z from "zod";
 import { Input } from "@/components/atoms/input";
 import { tokenStorage } from "@/lib/token";
 import { $api } from "@/utils/api";
 import { AuthLayout } from "./auth-layout";
+import { TwoFaVerifyDialog } from "./two-fa-verify-dialog";
 
 const loginSchema = z.object({
 	email: z.email("Invalid email address"),
@@ -13,13 +17,18 @@ const loginSchema = z.object({
 });
 
 export const LoginDialog = () => {
+	const [twoFaState, setTwoFaState] = useState<{
+		show: boolean;
+		tempToken: string;
+	}>({ show: false, tempToken: "" });
+
 	const {
 		register,
 		handleSubmit,
 		formState: { errors, isValid },
 	} = useForm({
 		resolver: zodResolver(loginSchema),
-		mode: "onBlur",
+		mode: "onChange",
 	});
 	const router = useRouter();
 	const { mutate, isPending } = $api.useMutation("post", "/auth/login");
@@ -29,14 +38,22 @@ export const LoginDialog = () => {
 			{ body: data },
 			{
 				onSuccess: (data: any) => {
+					if (data?.requiresTwoFa) {
+						setTwoFaState({ show: true, tempToken: data.tempToken });
+						return;
+					}
 					if (data && typeof data === "object" && "token" in data) {
 						tokenStorage.set(data.token as string);
 					}
-					router.push("/game");
+					router.push("/dashboard");
 				},
 			},
 		);
 	};
+
+	if (twoFaState.show) {
+		return <TwoFaVerifyDialog tempToken={twoFaState.tempToken} />;
+	}
 
 	return (
 		<AuthLayout

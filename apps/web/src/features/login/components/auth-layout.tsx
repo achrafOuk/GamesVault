@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import type React from "react";
 import { Button } from "@/components/atoms/button";
 
 interface AuthLayoutProps {
@@ -10,7 +11,7 @@ interface AuthLayoutProps {
 	children: ReactNode;
 	submitLabel: string;
 	disabled: boolean;
-	onSubmit: () => void;
+	onSubmit: (e?: React.FormEvent) => void;
 	footerText: string;
 	footerLinkText: string;
 	footerLinkHref: string;

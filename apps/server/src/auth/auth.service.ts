@@ -21,16 +21,20 @@ export class AuthService {
     return null;
   }
 
-  // Error: data and has arguments required
   async login(loginDto: LoginDto) {
-    console.log('Login DTO:', loginDto);
-    // return {
-    //   access_token: '',
-    // };
     const user = await this.validateUser(loginDto.email, loginDto.password);
     if (!user) {
       throw new UnauthorizedException('Invalid credentials');
     }
+
+    if (user.isTwoFaEnabled) {
+      const tempPayload = { id: user.id, email: user.email, isTwoFaTemp: true };
+      return {
+        requiresTwoFa: true,
+        tempToken: this.jwtService.sign(tempPayload, { expiresIn: '5m' }),
+      };
+    }
+
     const payload = { id: user.id, email: user.email };
     return {
       access_token: this.jwtService.sign(payload),
@@ -59,7 +63,6 @@ export class AuthService {
     return user;
   }
 
-  // verify token  and return user data without password
   async verifyToken(token: string) {
     try {
       const payload = this.jwtService.verify(token);

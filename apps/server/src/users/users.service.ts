@@ -38,6 +38,7 @@ export class UsersService {
         'password',
         'nickname',
         'profilePic',
+        'isTwoFaEnabled',
       ],
     });
   }
@@ -85,5 +86,16 @@ export class UsersService {
 
   async setUserOffline(id: number) {
     return this.usersRepository.update(id, { isOnline: false });
+  }
+
+  async findWithTwoFaSecret(id: number): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { id },
+      select: ['id', 'email', 'isTwoFaEnabled', 'twoFaSecret'],
+    });
+  }
+
+  async updateTwoFa(id: number, data: { twoFaSecret?: string | null; isTwoFaEnabled?: boolean }) {
+    return this.usersRepository.update(id, data as any);
   }
 }

@@ -69,7 +69,7 @@ export const SignupDialog = () => {
 								) {
 									tokenStorage.set(loginData.token as string);
 								}
-								router.push("/game");
+								router.push("/dashboard");
 							},
 							onError: () => {
 								router.push("/");

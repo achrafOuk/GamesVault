@@ -25,4 +25,10 @@ export class User {
 
     @Column({ type: 'boolean', default: false })
     isOnline: boolean;
+
+    @Column({ type: 'boolean', default: false })
+    isTwoFaEnabled: boolean;
+
+    @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+    twoFaSecret: string;
 }
