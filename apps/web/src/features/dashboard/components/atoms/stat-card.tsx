@@ -1,6 +1,6 @@
 import type { LucideIcon } from "lucide-react";
+import { tomorrowSans } from "@/components/organism/header";
 import { cn } from "@/lib/utils";
-import { pixelify } from "@/features/dashboard/constants";
 
 interface StatCardProps {
 	icon: LucideIcon;
@@ -27,7 +27,7 @@ export function StatCard({
 			)}
 		>
 			<Icon className={cn("h-5 w-5", iconColor)} />
-			<p className={`${pixelify.className} text-xl font-bold text-white`}>
+			<p className={`${tomorrowSans.className} font-bold text-white text-xl`}>
 				{value}
 			</p>
 			<p className={cn("text-xs", labelColor)}>{label}</p>

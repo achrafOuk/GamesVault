@@ -1,10 +1,10 @@
 import { Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { cn } from "@/lib/utils";
 import { Section } from "@/features/dashboard/components/atoms/section";
 import { SectionHeader } from "@/features/dashboard/components/atoms/section-header";
 import { pixelify } from "@/features/dashboard/constants";
 import type { MatchDto } from "@/features/dashboard/types";
+import { cn } from "@/lib/utils";
 
 interface LastMatchesSectionProps {
 	matches: MatchDto[] | undefined;
@@ -23,7 +23,7 @@ export function LastMatchesSection({ matches, myId }: LastMatchesSectionProps) {
 					<button
 						type="button"
 						onClick={() => router.push("/game")}
-						className="ml-auto text-xs text-gray-400 transition-colors hover:text-white"
+						className="ml-auto text-gray-400 text-xs transition-colors hover:text-white"
 					>
 						View All
 					</button>
@@ -49,7 +49,7 @@ export function LastMatchesSection({ matches, myId }: LastMatchesSectionProps) {
 								<div className="flex items-center gap-3">
 									<span
 										className={cn(
-											`${pixelify.className} text-xs font-bold uppercase`,
+											`${pixelify.className} font-bold text-xs uppercase`,
 											isDraw && "text-gray-400",
 											!isDraw && won && "text-green-400",
 											!isDraw && !won && "text-red-400",
@@ -57,26 +57,24 @@ export function LastMatchesSection({ matches, myId }: LastMatchesSectionProps) {
 									>
 										{isDraw ? "DRAW" : won ? "WIN" : "LOSS"}
 									</span>
-									<span className="text-sm text-gray-300">
+									<span className="text-gray-300 text-sm">
 										{match.blueScore} - {match.redScore}
 									</span>
 								</div>
-								<div className="flex items-center gap-3 text-xs text-gray-500">
+								<div className="flex items-center gap-3 text-gray-500 text-xs">
 									{myStats && (
 										<span>
 											{myStats.goals}G / {myStats.assists}A
 										</span>
 									)}
-									<span>
-										{new Date(match.playedAt).toLocaleDateString()}
-									</span>
+									<span>{new Date(match.playedAt).toLocaleDateString()}</span>
 								</div>
 							</div>
 						);
 					})}
 				</div>
 			) : (
-				<p className="text-sm text-gray-500">No matches played yet</p>
+				<p className="text-gray-500 text-sm">No matches played yet</p>
 			)}
 		</Section>
 	);

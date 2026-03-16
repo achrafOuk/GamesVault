@@ -14,7 +14,9 @@ export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
 			<SectionHeader icon={TrendingUp} title="Your Level" />
 			<div className="flex items-center gap-4">
 				<div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400 bg-amber-400/10">
-					<span className={`${pixelify.className} text-2xl font-bold text-amber-400`}>
+					<span
+						className={`${pixelify.className} font-bold text-2xl text-amber-400`}
+					>
 						{level}
 					</span>
 				</div>
@@ -29,7 +31,7 @@ export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
 							style={{ width: `${(xpCurrent / 10) * 100}%` }}
 						/>
 					</div>
-					<p className="mt-1 text-xs text-gray-500">
+					<p className="mt-1 text-gray-500 text-xs">
 						{xpCurrent}/10 XP to next level
 					</p>
 				</div>

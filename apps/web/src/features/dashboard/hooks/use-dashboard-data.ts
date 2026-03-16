@@ -1,8 +1,18 @@
+import type {
+	Activity,
+	Friend,
+	MatchDto,
+	Status,
+} from "@/features/dashboard/types";
 import { $api } from "@/utils/api";
-import type { Activity, Friend, MatchDto, Status } from "@/features/dashboard/types";
 
 function mapFriendData(
-	friends: { id: number; nickname: string; profilePic?: string; isOnline: boolean }[],
+	friends: {
+		id: number;
+		nickname: string;
+		profilePic?: string;
+		isOnline: boolean;
+	}[],
 ): Friend[] {
 	return friends.map((f) => ({
 		...f,
@@ -29,7 +39,12 @@ export function useDashboardData() {
 		{ enabled: !!me },
 	);
 
-	const { data: friendsData } = $api.useQuery("get", "/friends", {}, { enabled: !!me });
+	const { data: friendsData } = $api.useQuery(
+		"get",
+		"/friends",
+		{},
+		{ enabled: !!me },
+	);
 
 	const matchHistory = matchHistoryData as MatchDto[] | undefined;
 	const friends = friendsData as
