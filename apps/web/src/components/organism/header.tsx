@@ -45,7 +45,7 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic }) =
 
 	return (
 		<header
-			className={`flex items-center justify-between border-b bg-background p-7 ${tomorrowSans.className} uppercase`}
+			className={`flex items-center justify-between border-b border-white/10 p-7 ${tomorrowSans.className} uppercase`}
 		>
 			<div className="flex items-center gap-2 text-2xl font-bold">
 				{title}

@@ -12,11 +12,14 @@ const poppins = Poppins({
 	weight: ["500", "600", "700"],
 });
 
-const SIDE_BAR_ELEMENTS = [
+const MAIN_NAV_ELEMENTS = [
 	{ title: "Dashboard", icon: <LayoutDashboard className={"h-5 w-5"} />, link: "/" },
 	{ title: "Chat", icon: <MessageSquare className={"h-5 w-5"} />, link: "/chat" },
 	{ title: "Game", icon: <Gamepad className={"h-5 w-5"} />, link: "/game" },
 	{ title: "Store", icon: <Store className={"h-5 w-5"} />, link: "/store" },
+];
+
+const BOTTOM_NAV_ELEMENTS = [
 	{ title: "Settings", icon: <Settings className={"h-5 w-5"} />, link: "/settings" },
 	{ title: "Profile", icon: <User className={"h-5 w-5"} />, link: "/profile" },
 ];
@@ -31,7 +34,7 @@ export const GameSideBar: React.FC = () => {
 			<SideBar state={false} className={`${poppins.className}`}>
 				<SideBar.Header>PING BANG</SideBar.Header>
 				<SideBar.Group>
-					{SIDE_BAR_ELEMENTS.map(({ title, icon, link }) => (
+					{MAIN_NAV_ELEMENTS.map(({ title, icon, link }) => (
 						<SideBar.Element
 							href={link}
 							isActive={pathname === link}
@@ -42,6 +45,20 @@ export const GameSideBar: React.FC = () => {
 						</SideBar.Element>
 					))}
 				</SideBar.Group>
+				<div className="mx-4 border-t border-white/10" />
+				<SideBar.Group>
+					{BOTTOM_NAV_ELEMENTS.map(({ title, icon, link }) => (
+						<SideBar.Element
+							href={link}
+							isActive={pathname === link}
+							key={title}
+							title={title}
+						>
+							{icon}
+						</SideBar.Element>
+					))}
+				</SideBar.Group>
+				<div className="grow" />
 				<SideBar.Footer>
 					<SideBar.Element
 						isActive={false}

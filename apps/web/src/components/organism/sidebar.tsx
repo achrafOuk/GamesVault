@@ -42,7 +42,7 @@ export const SideBar: React.FC<{
 			/>
 			<aside
 				className={cn(
-					"fixed top-0 left-0 z-50 flex min-h-full flex-col overflow-visible border-r bg-background text-gray-300 transition-all duration-300 ease-in-out md:static",
+					"fixed top-0 left-0 z-50 flex min-h-full flex-col overflow-visible border-r border-white/10 transition-all duration-300 ease-in-out md:static",
 					open ? "w-64" : "w-20",
 					className,
 				)}
@@ -76,7 +76,7 @@ const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open } = useSidebarContext();
-	return <div className={cn("flex w-full grow flex-col gap-2 p-4", !open && "items-center")}>{children}</div>;
+	return <div className={cn("flex w-full flex-col gap-2 p-4", !open && "items-center")}>{children}</div>;
 };
 
 const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
