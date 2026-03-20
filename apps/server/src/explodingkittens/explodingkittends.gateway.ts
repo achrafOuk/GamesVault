@@ -16,6 +16,8 @@ import type { MakeMove, Player } from '@ft_transcendence/shared';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { DecorateAcknowledgementsWithMultipleResponses, DefaultEventsMap } from 'node_modules/socket.io/dist/typed-events';
 
+
+// TODO: prevent the player to select player with 0 cards with favor, 2 of a kind, 3 of a kind
 @WebSocketGateway({
   namespace: 'explotion-kittens',
   cors: {
@@ -28,28 +30,31 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
 {
 
   @WebSocketServer() server!: Server;
-  constructor( private gameService:ExplodingkittensService ,
+  constructor( 
+    private gameService:ExplodingkittensService ,
     private wsAuthMiddleware: WsGuardGuard, 
     private userSessionService: UsersSessionService,
   ) { }
+
   afterInit(server: any) {
     server.use(this.wsAuthMiddleware.create())
   }
 
-  async waitForAllPLayerToJoin(socketsInRoom:  RemoteSocket<DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>, any>[], expectedPlayerIds: number[], id: string)
-  {
-      const connectedUserIds = new Set(
-      socketsInRoom
-        .map((s) => {
-          const d = (s as unknown as { data?: { user?: { id: unknown } } }).data;
-          const id = d?.user?.id;
-          return typeof id === 'number' ? id : Number(id);
-        })
-        .filter((id) => !Number.isNaN(id)),
-    );
-    return expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
-  }
+  // async waitForAllPLayerToJoin(socketsInRoom:  RemoteSocket<DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>, any>[], expectedPlayerIds: number[], id: string)
+  // {
+  //     const connectedUserIds = new Set(
+  //     socketsInRoom
+  //       .map((s) => {
+  //         const d = (s as unknown as { data?: { user?: { id: unknown } } }).data;
+  //         const id = d?.user?.id;
+  //         return typeof id === 'number' ? id : Number(id);
+  //       })
+  //       .filter((id) => !Number.isNaN(id)),
+  //   );
+  //   return expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
+  // }
 
+  
   async handleTimeLimit(client: Socket, roomId: number)
   {
       const room = this.gameService.getRoom(roomId);
@@ -82,91 +87,60 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const user = client.data.user;
     if (!user) 
     {
+      client.emit("game:error", {error: "An external error has occurred"})
+      client.disconnect();
       return;
     }
     //console.log("create room for user:", user.id);
     // TODO: Need to FIX that the id of the room is not the the one exists in the url in frontend
-    const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
+    const userId = user.id;
+    const roomId = this.gameService.getPlayerRoom(parseInt(userId));
     if (roomId === undefined)
     {
       client.emit("game:error", {error: "room does not exists"})
       client.disconnect();
       return;
     }
-    await this.userSessionService.handleUserConnect(client);
     const room = this.gameService.getRoom(roomId);
-    const gameData = room.getGameData(client.data.user.id);
+    // handle user connection
+    await this.userSessionService.handleUserConnect(client);
+    const gameData = room.getGameData(userId);
     client.join(`roomId-${roomId}`);
     client.emit('game:init', gameData);
 
     // Check if all expected players have joined the room
-    const expectedPlayerIds = room.getRoomPlayers().map((p) => p.id);
     const socketsInRoom = await this.server.in(`roomId-${roomId}`).fetchSockets();
-    const allJoined = await this.waitForAllPLayerToJoin(socketsInRoom, expectedPlayerIds, client.data.user.id);
+    const allJoined = await this.gameService.waitForAllPLayerToJoin(roomId, socketsInRoom);
     if (!allJoined)
     {
       return ;
     }
-    const game_status = room.getGameData(client.data.user.id).status;
-    console.log("current game_status:", game_status);
-    if (game_status === 'waiting') {
-      room.loadGameAssets();
+    const game_status = await this.gameService.handleGameStart(roomId, userId);
+    if (game_status == null)
+    {
+      return client.emit("game:error", {error: "game not started"});
+    }
+    if (game_status.game_status === 'started') 
+    {
       this.server.to(`roomId-${roomId}`).emit('game:game_ready');
-      const players = room.getPlayers();
       this.broadcastGameStatus(roomId);
-      room.setGameStatus('ongoing');
-      // start the time limit for current player
+      // this need to be removed
       // this.handleTimeLimit(client, roomId);
     }
 
-    else if (game_status === 'ongoing') 
+    else if (game_status.game_status === 'ongoing') 
     {
-      // get the current player status, if the status is thinking, do nothing, 
-      const player_status = room.getPlayerStatus(client.data.user.id);
-      console.log("current player_status:", player_status);
-      if (player_status === 'thinking') {
-        return ;
-      }
-      else if (player_status === 'select_card_to_give') {
-        // client.emit("game:select_card_to_give");
-        this.broadcastGameData(client.data.user.id, 'game:select_card_to_give', {});
-        // return ;
-      }
-      else if (player_status === "waiting_for_favor_card")
+      const player_status = await this.gameService.getPlayerStatusAfterReconnection(roomId, client.data.user.id);
+      console.log("player_status in gateway:", player_status);
+      if (player_status!.status! != null)
       {
-        this.broadcastGameData(client.data.user.id, 'game:wait_for_favor_card', {});
+        this.broadcastGameData(userId, player_status!.status!, player_status!.payload!);
       }
-      else if (player_status === "select_player")
-      {
-        const otherPlayers = room.getOtherPlayersInTheRoom(user.id);
-        const activeCardData = room.getActiveCardData();
-        const payload = {players:otherPlayers, action: 'favor'};
-        if (activeCardData.selected_card_name === 'two_of_a_kind')
-        {
-          payload.action = 'two_of_a_kind';
-        }
-        else if (activeCardData.selected_card_name === 'three_of_a_kind')
-        {
-          payload.action = 'three_of_a_kind';
-        }
-        this.broadcastGameData(client.data.user.id, 'game:select_player', payload);
-      }
-      else if (player_status === 'name_card') {
-        const validCardNames = room.getValidCardNames();
-        this.broadcastGameData(client.data.user.id, 'game:name_card', { cards: validCardNames });
-      }
-      else if (player_status === 'defuse_exploding_kitten') {
-        const ekCard = room.getPendingExplodingKittenCard(client.data.user.id);
-        if (ekCard) {
-          return this.broadcastGameData(client.data.user.id, 'game:draw_exploding_kitten', { card: ekCard });
-        }
-        return;
-      }
-
-      this.broadcastGameStatus(roomId);
     }
+    this.broadcastGameStatus(roomId);
+    // init game status
 
-  }
+    }
 
   // TODO: this can be inside a service
   async handleDisconnectClient(client: Socket, userId: string) {
@@ -200,7 +174,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return;
     }
 
-    this.handleDisconnectClient(client, client.data.user.id);
+    // this.handleDisconnectClient(client, client.data.user.id);
   }
   
   // event that handle the player select player for (favor, 2 of a kind, 3 of a kind)

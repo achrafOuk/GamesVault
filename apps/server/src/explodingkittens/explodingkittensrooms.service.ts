@@ -1,6 +1,6 @@
 import { Card, CARDS_ASSETS, CardType, ExplodingkittensGame, ExplodingkittensGameClient, MakeMove, Player } from '@ft_transcendence/shared';
-import { Injectable } from '@nestjs/common';
-
+import { DecorateAcknowledgementsWithMultipleResponses, DefaultEventsMap } from 'node_modules/socket.io/dist/typed-events';
+import { RemoteSocket } from 'socket.io';
 
 // class that handle the game logic of each room, and store the game data
 
@@ -62,10 +62,10 @@ export class ExplodingkittensroomsService {
     public getPlayerStatus(playerId: Player['id'])
     {
         const player = this.game.Players.find((p) => p.id === playerId)!;
-        if (this.game.status === 'ongoing')
-        {
-            return player.status;
-        }
+        // if (this.game.status === 'ongoing')
+        // {
+        //     return player.status;
+        // }
         return player.status;
     }
 
@@ -172,7 +172,7 @@ export class ExplodingkittensroomsService {
     private insertExplodingKittens(deck: Card[], idCounter: number): Card[] {
         // TODO: remove this
         // const count = players.length - 1;
-        const count = 6;
+        const count = 20;
         for (let i = 0; i < count; i++) {
         const index = Math.floor(Math.random() * deck.length);
         deck.splice(index, 0, { id: idCounter++, ...CARDS_ASSETS['exploding-kitten'] });
@@ -186,6 +186,7 @@ export class ExplodingkittensroomsService {
     }
 
     private setCurrentPlayer(game: ExplodingkittensGame) {
+        console.log("setCurrentPlayer: game.turnOrder:", );
         game.Players = game.Players.map((p) => ({
             ...p,
             isTurn: p.id === game.turnOrder[game.currentTurnIndex],
@@ -234,6 +235,7 @@ export class ExplodingkittensroomsService {
             }
             game.currentTurnIndex += 1;
         } while (true);
+        console.log("setturn inside nextTurn:");
         this.setCurrentPlayer(game);
     }
 
@@ -613,17 +615,19 @@ export class ExplodingkittensroomsService {
                     const randomIndex = Math.floor(Math.random() * (this.game.deck.length + 1));
                     this.game.deck.splice(randomIndex, 0, removedEk);
                     this.setPlayerStatus(player.id, 'dead');
+                    this.nextTurn();
                 }
                 else
                 {
-                    player.status = 'defuse_exploding_kitten';
+                    this.setPlayerStatus(player.id, 'defuse_exploding_kitten');
+                    console.log('player status after defuse exploding kitten:', player.status);
                 }
                 this.game.pendingExplodingKittenPlayerId = player.id;
-                this.nextTurn();
+                // this.nextTurn();
                 return { action: 'draw_exploding_kitten', card: ekCard };
             }
             this.nextTurn();
-            player.status = 'waiting';
+            // player.status = 'waiting';
             return true;
         }
     }
@@ -660,7 +664,7 @@ export class ExplodingkittensroomsService {
             game.deck.splice(placement, 0, removedEk);
             game.pendingExplodingKittenPlayerId = undefined;
             // this.drawCard(player);
-            // this.nextTurn();
+            this.nextTurn();
             return true;
         }
 
@@ -669,6 +673,7 @@ export class ExplodingkittensroomsService {
             const [removedEk] = player.hand.splice(ekIndex, 1);
             this.game.discard.push(removedEk);
             game.pendingExplodingKittenPlayerId = undefined;
+            console.log('next turn');
             this.nextTurn();
             // store the order of the player that exploded
             player.order = game.Players.filter((p) => p.isAlive).length;
@@ -823,6 +828,23 @@ export class ExplodingkittensroomsService {
         console.log('player statuses:',this.game.Players.map((p) => p.status));
         console.log('setFvorPlayerStatus: requesterPlayerId:', requesterPlayer.status, 'selectedPlayerId:', selectedPlayer.status)
     }
+
+  async waitForAllPLayerToJoin(
+    socketsInRoom:  RemoteSocket<DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>, any>[], 
+    expectedPlayerIds: number[], 
+  )
+  {
+      const connectedUserIds = new Set(
+      socketsInRoom
+        .map((s) => {
+          const d = (s as unknown as { data?: { user?: { id: unknown } } }).data;
+          const id = d?.user?.id;
+          return typeof id === 'number' ? id : Number(id);
+        })
+        .filter((id) => !Number.isNaN(id)),
+    );
+    return expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
+  }
 
 }
 

@@ -36,7 +36,7 @@ export class UsersService {
         'lastName',
         'email',
         'password',
-        'phoneNumber',
+        // 'phoneNumber',
         'profilePic',
       ],
     });

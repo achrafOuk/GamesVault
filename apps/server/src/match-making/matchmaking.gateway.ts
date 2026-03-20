@@ -138,6 +138,7 @@ export class MatchmakingGateway
         client.disconnect();
         return;
       }
+      
       const res = await this.matchmakingQueueService.matchMaking(user.id);
       // first game
       if (res && res.team1 && res.team2)

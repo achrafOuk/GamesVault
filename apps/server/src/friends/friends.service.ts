@@ -141,7 +141,7 @@ export class FriendsService {
       firstName: request.user.firstName,
       lastName: request.user.lastName,
       email: request.user.email,
-      phoneNumber: request.user.phoneNumber,
+      // phoneNumber: request.user.phoneNumber,
       profilePic: request.user.profilePic,
       created_at: request.created_at,
     }));
@@ -161,7 +161,7 @@ export class FriendsService {
       firstName: request.friend.firstName,
       lastName: request.friend.lastName,
       email: request.friend.email,
-      phoneNumber: request.friend.phoneNumber,
+      // phoneNumber: request.friend.phoneNumber,
       profilePic: request.friend.profilePic,
       created_at: request.created_at,
     }));

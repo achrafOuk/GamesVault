@@ -71,6 +71,7 @@ export class MatchmakingQueueService {
       const team = teams[Math.floor(Math.random() * teams.length)];
       // console.log('Check if enough players are available for this config ', this.hasEnoughPlayers(team.config));
       // Check if enough players are available for this config
+      console.log('has enough players', this.hasEnoughPlayers(team.config), teams.length);
       if (!this.hasEnoughPlayers(team.config)) return null;
 
       // Find all other teams with the same config
@@ -87,16 +88,18 @@ export class MatchmakingQueueService {
       };
       // Collect players for the first team
       this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
-      this.removeFromWaitingQueue(team.id);
 
       // console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
       // For football, create a second team
       if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
         const team2 = sameConfigTeams.shift()!;
         this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
+        if (team2.players.length === 0) return null;
+        this.removeFromWaitingQueue(team.id);
         this.removeFromWaitingQueue(team2.id);
         result.team2 = team2;
       }
+      console.log('result', result);
       if (result && result.team1 && result.team2) 
       {
         const team1PlayerIds = result.team1.players.map((p) => ({id: p.id, username: p.username}));
@@ -180,6 +183,7 @@ export class MatchmakingQueueService {
   public removeFromWaitingQueue(teamId: TeamDto['id']): void {
     // Teams are removed by TeamService, this is just a wrapper
     // for semantic clarity in matchmaking context
+    this.teamService.removeTeam(teamId);
   }
 
   /**

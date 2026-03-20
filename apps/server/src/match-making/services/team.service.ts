@@ -117,6 +117,7 @@ export class TeamService {
     if (team) {
       team.players.map((p) => this.userSessionService.setUserTeam(p.id, null));
       this.matchmaking_queue.delete(teamId);
+      console.log(`team removed: ${teamId} size:`, this.matchmaking_queue.size);
     }
   }
 
