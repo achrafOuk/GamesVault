@@ -32,7 +32,7 @@ export class UsersController {
     @Body() body: UserDto,
     @Res({ passthrough: true }) res: Response,
   ) {
-    //console.log(body);
+    ////console.log(body);
     let id = await this.usersService.login(body.username);
     res.cookie('access_token', id, {
       httpOnly: true,

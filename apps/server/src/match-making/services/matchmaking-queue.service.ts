@@ -52,7 +52,7 @@ export class MatchmakingQueueService {
     }
     catch (e: unknown)
     {
-      //console.log('Error cancelling matchmaking:', e);
+      ////console.log('Error cancelling matchmaking:', e);
     }
   }
 
@@ -64,14 +64,14 @@ export class MatchmakingQueueService {
     {
       await this.teamService.setSearchForMatch(userId, true);
       const teams = this.teamService.getAllTeamsSearchForMatch();
-      // console.log('team size', teams.length);
+      // //console.log('team size', teams.length);
       if (teams.length === 0) return null;
 
       // Pick a random team to start matching from
       const team = teams[Math.floor(Math.random() * teams.length)];
-      // console.log('Check if enough players are available for this config ', this.hasEnoughPlayers(team.config));
+      // //console.log('Check if enough players are available for this config ', this.hasEnoughPlayers(team.config));
       // Check if enough players are available for this config
-      console.log('has enough players', this.hasEnoughPlayers(team.config), teams.length);
+      //console.log('has enough players', this.hasEnoughPlayers(team.config), teams.length);
       if (!this.hasEnoughPlayers(team.config)) return null;
 
       // Find all other teams with the same config
@@ -79,7 +79,7 @@ export class MatchmakingQueueService {
         .filter((t) => t.id !== team.id && areObjectsEqual(t.config, team.config))
         .sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
 
-      // console.log('Find all other teams with the same config', sameConfigTeams);
+      // //console.log('Find all other teams with the same config', sameConfigTeams);
       if (sameConfigTeams.length === 0) return null;
 
       const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
@@ -89,7 +89,7 @@ export class MatchmakingQueueService {
       // Collect players for the first team
       this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
 
-      // console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
+      // //console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
       // For football, create a second team
       if (team.config.game_type === 'football' && sameConfigTeams.length > 0) {
         const team2 = sameConfigTeams.shift()!;
@@ -99,7 +99,7 @@ export class MatchmakingQueueService {
         this.removeFromWaitingQueue(team2.id);
         result.team2 = team2;
       }
-      console.log('result', result);
+      //console.log('result', result);
       if (result && result.team1 && result.team2) 
       {
         const team1PlayerIds = result.team1.players.map((p) => ({id: p.id, username: p.username}));
@@ -113,7 +113,7 @@ export class MatchmakingQueueService {
           team2PlayerIds,
           matchDurationMinutes,
         );
-        // console.log("CREATE new rooms");
+        // //console.log("CREATE new rooms");
         result.roomId = roomAssignment.roomId;
       }
       else if (result && result.team1)
@@ -121,7 +121,7 @@ export class MatchmakingQueueService {
         const team1PlayerIds:User[] = result.team1.players.map((p) => ({id: p.id, name: p.username}));
         const roomAssignment = this.secondGameService.createRoom(team1PlayerIds)
         result.roomId = roomAssignment.toString();
-        console.log('room:', result.roomId);
+        //console.log('room:', result.roomId);
       }
       return result;
     }

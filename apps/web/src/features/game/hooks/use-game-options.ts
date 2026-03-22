@@ -62,7 +62,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	}, [create, config]);
 
 	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
-		//console.log("Received team via socket:", team);
+		////console.log("Received team via socket:", team);
 		queryClient.setQueryData(teamQueryOptions.queryKey, team);
 	});
 
@@ -119,7 +119,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 				config: config,
 			},
 		});
-		//console.log("Updated team config via API:", config);
+		////console.log("Updated team config via API:", config);
 	}, [teamId, inviteData, update, config]);
 
 	return { time, setTime, size, setSize, createTeam, teamQuery };

@@ -69,11 +69,11 @@ export default function Game() {
 
   // 4. More socket listeners (8 lines)
   useSocket("presence", "connected", (userId: number) => {
-    //console.log(`user ${userId} connected`);
+    ////console.log(`user ${userId} connected`);
     updateUserOnlineStatus(userId, true);
   });
   useSocket("presence", "disconnected", (userId: number) => {
-    //console.log(`user ${userId} disconnected`);
+    ////console.log(`user ${userId} disconnected`);
     updateUserOnlineStatus(userId, false);
   });
 
@@ -150,12 +150,12 @@ const updateUserOnlineStatus = (userId: number, isOnline: boolean) => {
 };
 
 useSocket("presence", "connected", (userId: number) => {
-  //console.log(`user ${userId} connected`);
+  ////console.log(`user ${userId} connected`);
   updateUserOnlineStatus(userId, true);
 });
 
 useSocket("presence", "disconnected", (userId: number) => {
-  //console.log(`user ${userId} disconnected`);
+  ////console.log(`user ${userId} disconnected`);
   updateUserOnlineStatus(userId, false);
 });
 ```
@@ -171,7 +171,7 @@ export function usePresenceSync(options?: { enabled?: boolean }) {
   const friendsQuery = $api.queryOptions("get", "/friends");
 
   useSocketEvent<number>("presence", "connected", (userId) => {
-    //console.log(`[Presence] User ${userId} connected`);
+    ////console.log(`[Presence] User ${userId} connected`);
     updateListItem<User>(
       queryClient,
       friendsQuery.queryKey,
@@ -181,7 +181,7 @@ export function usePresenceSync(options?: { enabled?: boolean }) {
   }, options);
 
   useSocketEvent<number>("presence", "disconnected", (userId) => {
-    //console.log(`[Presence] User ${userId} disconnected`);
+    ////console.log(`[Presence] User ${userId} disconnected`);
     updateListItem<User>(
       queryClient,
       friendsQuery.queryKey,
@@ -319,7 +319,7 @@ class SocketManager {
     });
 
     socket.on("connect", () => {
-      //console.log(`[Socket] Connected to namespace: ${namespace}`); // ✅ Better logging
+      ////console.log(`[Socket] Connected to namespace: ${namespace}`); // ✅ Better logging
     });
 
     this.sockets.set(namespace, socket); // ✅ Track all connections

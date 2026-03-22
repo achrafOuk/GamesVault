@@ -44,7 +44,7 @@ export class ExplodingkittensService {
     {
         for (const [roomId, room] of this.rooms)
         {
-            // console.log('players:', room.getRoomPlayers())
+            // //console.log('players:', room.getRoomPlayers())
             const isPlayerRoom = room.getRoomPlayers().findIndex((player) => player.id === playerId);
             if (isPlayerRoom !== -1)
             {
@@ -102,7 +102,7 @@ export class ExplodingkittensService {
         if (!room)
             return { type: 'error', message: 'Room does not exist' };
         const game_status = room.getGameData(clientId).status;
-        console.log("game_status in handleGameStart:", game_status);
+        //console.log("game_status in handleGameStart:", game_status);
         if (game_status === 'waiting') 
         {
             room.loadGameAssets();
@@ -118,7 +118,7 @@ export class ExplodingkittensService {
         if (!room)
             return { type: 'error', message: 'Room does not exist' };
         const player_status = room.getPlayerStatus(clientId);
-        console.log("current player_status:", player_status);
+        //console.log("current player_status:", player_status);
         const playerStatusEventMap: Record<string, string> = {
             thinking: '', // no event, do nothing
             select_card_to_give: 'game:select_card_to_give',

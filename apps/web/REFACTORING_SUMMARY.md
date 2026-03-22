@@ -203,7 +203,7 @@ describe('usePresenceSync', () => {
 ```typescript
 function MyComponent() {
   useSocketEvent("namespace", "event", (data) => {
-    //console.log(data);
+    ////console.log(data);
   });
 }
 ```

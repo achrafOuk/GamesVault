@@ -60,7 +60,7 @@ export const LoginDialog = () => {
 					console.error("Login failed:", error);
 				},
 				onSettled: () =>{
-					//console.log("a:", data);
+					////console.log("a:", data);
 				}
 			},
 		);
