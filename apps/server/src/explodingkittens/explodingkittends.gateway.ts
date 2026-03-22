@@ -18,6 +18,9 @@ import { DecorateAcknowledgementsWithMultipleResponses, DefaultEventsMap } from 
 
 
 // TODO: prevent the player to select player with 0 cards with favor, 2 of a kind, 3 of a kind
+// todo: handle nope card
+// todo: handle disconnect and reconnection and
+
 @WebSocketGateway({
   namespace: 'explotion-kittens',
   cors: {
@@ -40,20 +43,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     server.use(this.wsAuthMiddleware.create())
   }
 
-  // async waitForAllPLayerToJoin(socketsInRoom:  RemoteSocket<DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>, any>[], expectedPlayerIds: number[], id: string)
-  // {
-  //     const connectedUserIds = new Set(
-  //     socketsInRoom
-  //       .map((s) => {
-  //         const d = (s as unknown as { data?: { user?: { id: unknown } } }).data;
-  //         const id = d?.user?.id;
-  //         return typeof id === 'number' ? id : Number(id);
-  //       })
-  //       .filter((id) => !Number.isNaN(id)),
-  //   );
-  //   return expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
-  // }
-
   
   async handleTimeLimit(client: Socket, roomId: number)
   {
@@ -63,16 +52,17 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
         if (typeof playersTimeLimit === "object" && "isAlive" in playersTimeLimit && playersTimeLimit.isAlive === false) {
           clearInterval(interval);
           // set the player as offile and dead and return score if the game is ended
-          const deadPlayer = playersTimeLimit.id;
-          // this.gameService.getRoom(roomId).setPlayerStatus(deadPlayer, 'offline');
-          this.gameService.getRoom(roomId).setPlayerAsDead(deadPlayer);
+          playersTimeLimit.forEach((p) => {
+            if (p.isAlive === false) {
+              this.gameService.getRoom(roomId).setPlayerStatus(p.id, 'offline');
+            }
+          });
           console.log ('players:', this.gameService.getRoom(roomId).getPlayers()) 
           if (this.gameService.getRoom(roomId).isGameEnded()) 
           {
             this.handleGameEnded(client);
             return;
           }
-          
           this.gameService.getRoom(roomId).nextTurn();
           this.broadcastGameStatus(roomId);
           return;
@@ -82,8 +72,8 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
 
   }
 
-  async handleConnection(client: Socket) {
-    // client.data.user is set by the Socket.IO auth middleware
+  handleErrorConnection(client: Socket) 
+  {
     const user = client.data.user;
     if (!user) 
     {
@@ -92,7 +82,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return;
     }
     //console.log("create room for user:", user.id);
-    // TODO: Need to FIX that the id of the room is not the the one exists in the url in frontend
+    // TODO: Need to fix that the id of the room is not the the one exists in the url in frontend
     const userId = user.id;
     const roomId = this.gameService.getPlayerRoom(parseInt(userId));
     if (roomId === undefined)
@@ -101,8 +91,21 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       client.disconnect();
       return;
     }
-    const room = this.gameService.getRoom(roomId);
+    return roomId;
+  }
+
+  async handleConnection(client: Socket) {
+    // client.data.user is set by the Socket.IO auth middleware
+    // handle error connection
+    const roomId = this.handleErrorConnection(client);
+    if (roomId === undefined)
+    {
+      return;
+    }
     // handle user connection
+    const userId = client.data.user.id;
+    
+    const room = this.gameService.getRoom(roomId);
     await this.userSessionService.handleUserConnect(client);
     const gameData = room.getGameData(userId);
     client.join(`roomId-${roomId}`);
@@ -123,9 +126,9 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     if (game_status.game_status === 'started') 
     {
       this.server.to(`roomId-${roomId}`).emit('game:game_ready');
-      this.broadcastGameStatus(roomId);
+      // this.broadcastGameStatus(roomId);
       // this need to be removed
-      // this.handleTimeLimit(client, roomId);
+      this.handleTimeLimit(client, roomId);
     }
 
     else if (game_status.game_status === 'ongoing') 
@@ -139,7 +142,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     }
     this.broadcastGameStatus(roomId);
     // init game status
-
     }
 
   // TODO: this can be inside a service
@@ -165,7 +167,8 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const userId = client.data.user?.id;
     if (!userId) return;
     const roomId = this.gameService.getPlayerRoom(parseInt(userId));
-    if (roomId === undefined) {
+    if (roomId === undefined) 
+    {
       return;
     }
     const room = this.gameService.getRoom(roomId);
@@ -173,8 +176,7 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     if (!playerTimeLimit || playerTimeLimit > 0) {
       return;
     }
-
-    // this.handleDisconnectClient(client, client.data.user.id);
+    this.handleDisconnectClient(client, client.data.user.id);
   }
   
   // event that handle the player select player for (favor, 2 of a kind, 3 of a kind)
