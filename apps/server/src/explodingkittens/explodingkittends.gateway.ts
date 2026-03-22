@@ -335,6 +335,13 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
           this.server.to(socketId).emit("game:resolved_favor_card");
         });
       }
+      const playersTimeLimit = room.getPlayers().map((p) => ({
+          id: p.id,
+          name: p.name,
+          time_limit: p.time_limit,
+          isAlive: p.isAlive,
+      }));
+      this.server.to(`roomId-${roomId}`).emit('game:countdown_update', playersTimeLimit);
     }
     if (move.action === "end_turn" && typeof gameData === "object" && gameData.action === "draw_exploding_kitten" && 'card' in gameData)
     {
