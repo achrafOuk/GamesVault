@@ -122,8 +122,8 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     {
       this.server.to(`roomId-${roomId}`).emit('game:game_ready');
       // this.broadcastGameStatus(roomId);
-      // this need to be removed
-      this.handleTimeLimit(client, roomId);
+      // todo: this need to be moved to the another place
+      // this.handleTimeLimit(client, roomId);
     }
 
     else if (game_status.game_status === 'ongoing') 
@@ -285,6 +285,29 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     });
   }
 
+  @SubscribeMessage('game:player_nope')
+  playerNope(client: Socket)
+  {
+    const user = client.data.user;
+    if (!user)
+    {
+      return;
+    }
+    const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
+    if (roomId === undefined)
+    {
+      client.emit("game:error", {error: "room does not exists"})
+      client.disconnect();
+      return;
+    }
+    // checks: validate if the stack is not empty and user has nope cards 
+    const room = this.gameService.getRoom(roomId);
+    room.handlePlayerNope(user.id);
+    // discard the nope card from the player
+    // add it into the active card stack
+
+  }
+
   @SubscribeMessage('game:play')
   // TODO: handle input validation
   handleUserInput(client: Socket, move: MakeMove)
@@ -294,7 +317,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     {
       return;
     }
-
     const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
     if (roomId === undefined)
     {
@@ -305,8 +327,8 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     const room = this.gameService.getRoom(roomId);
     // const players = room.getPlayers();
 
+    const gameData = room.hanlePlayerMovement(move, user.id);
     if (move.action === 'defuse' || move.action === 'ek_explode') {
-      const gameData = room.hanlePlayerMovement(move, user.id);
       if (typeof gameData === "object" && "error" in gameData) {
         return client.emit("game:error", { error: gameData.error });
       }
@@ -316,7 +338,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       return;
     }
 
-    const gameData = room.hanlePlayerMovement(move, user.id);
     if (typeof gameData === "object" && "error" in gameData)
     {
       if (move.action === "select_card_to_give")
@@ -364,9 +385,23 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
     if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "see_future" && "cards" in gameData)
     {
       // display 3 cards to the player
-
       client.emit("game:see_future", gameData.cards);
     }
+    else if (move.action === "play_card" && typeof gameData === "object" && gameData.action === "waiting_for_play_or_not_nope_button" && "cards" in gameData)
+    {
+      if (!gameData || !("playerId" in gameData)) return;
+      console.log('waiting_for_play_or_not_nope_button');
+      const playerId = gameData!.playerId as number;
+      const players = room.getPlayers();
+        players.forEach((player) => {
+          if (room.playerHasNopeCard(player.id))
+          {
+            const playerData = room.getGameData(player.id);
+            this.broadcastGameData(player.id, 'game:waiting_for_play_or_not_nope_button', {});
+          }
+      });
+    }
+
     if (room.isGameEnded())
     {
       this.handleGameEnded(client);
