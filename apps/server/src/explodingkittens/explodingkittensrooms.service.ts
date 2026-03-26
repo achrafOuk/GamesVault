@@ -215,7 +215,7 @@ export class ExplodingkittensroomsService {
         add('favor', 4);
         add('shuffle', 4);
         add('see-future', 5);
-        add('nope', 25);
+        add('nope', 5);
         add('cat-beard', 4);
         add('cat-hairy', 4);
         add('cat-cattermelon', 4);
@@ -278,7 +278,7 @@ export class ExplodingkittensroomsService {
         }
     }
 
-    private validatePlayedCards(player: Player, selectedCards: Card[], isNope: boolean = false) {
+    private validatePlayedCards(player: Player, selectedCards: Card[],) {
         // Must play 1–3 cards
         // ////console.log("validate played cards", selectedCards);
         if (selectedCards.length < 1 || selectedCards.length > 3) {
@@ -293,7 +293,7 @@ export class ExplodingkittensroomsService {
         if (selectedCards.length === 1)
         {
             if (selectedCards[0].name.includes('cat')) return {error:'you cannot select one of this card'};
-            else if (selectedCards[0].name === "nope" && !isNope) return {error: "you cannot select nope card"};
+            else if (selectedCards[0].name === "nope" ) return {error: "you cannot select nope card"};
             else if (selectedCards[0].name === "defuse") return {error: "you cannot select defuse card"};
             else if (selectedCards[0].name === "exploding-kitten") return {error: "you cannot select exploding kitten card"};
         }
@@ -388,10 +388,7 @@ export class ExplodingkittensroomsService {
             ////console.log('handleOneCardEffect: favor card:', card.name, 'playerId:', player.id, 'status:', player.status)
             return {action: "favor"};
         }
-        // else if (card.name === "nope")
-        // {
-        //     // TODO: to implement
-        // }
+        
     }
 
     private resetStatusesAfterInteraction(requesterPlayerId: Player['id']) {
@@ -430,17 +427,16 @@ export class ExplodingkittensroomsService {
         });
     }
 
+    // check if other players can play nope card
     private canPlayNopeCard()
     {
-        let players: Player[] = this.game.Players;
+        let players: Player[] = this.game.Players.filter((p) => !p.response_to_nope);
         if (this.game.active_card_stack.length !== 0) 
         {
             const current_player  = this.game.active_card_stack[this.game.active_card_stack.length - 1].player_id;
-            players = this.game.Players.filter((p) => p.id !== current_player);
+            players = players.filter((p) => p.id !== current_player);
         }
-        return players.some(
-            (p) => p.hand.some((c) => c.name === 'nope') && !p.response_to_nope,
-        );
+        return players.some( (p) => p.hand.some((c) => c.name === 'nope') && !p.response_to_nope,);
     }
 
     public removeCardFromActiveCardStack()
@@ -590,6 +586,8 @@ export class ExplodingkittensroomsService {
     }
     public getCurrentPlayerWhoIsPLaying()
     {
+        console.log('active players:', this.game.Players );
+
         const currentPlayer = this.game.Players.find((p) => p.isTurn)!;
         return currentPlayer;
     }
@@ -646,7 +644,7 @@ export class ExplodingkittensroomsService {
         this.insertCardToActiveCardStack([card], playerId);
         this.playNopeCard();
         this.setCanPlayNopeCard(playerId, false);
-        //console.log('can play nope card?:', this.canPlayNopeCard());
+        console.log('can play nope card?:', this.canPlayNopeCard());
         if (this.canPlayNopeCard())
         {
             player.status = 'waiting_for_play_or_not_nope_button';
@@ -869,7 +867,9 @@ export class ExplodingkittensroomsService {
                 return this.handleCardsEffect(cards, player);
             }
             this.insertCardToActiveCardStack(cards, player.id);
-            //console.log('inserting cards to active card stack:', this.game.active_card_stack.length);
+
+            console.log('inserting cards to active card stack:', this.canPlayNopeCard());
+
             return { action: 'waiting_for_play_or_not_nope_button' , cards: cards, playerId: player.id};
         }
         else if (move.action === "end_turn")
