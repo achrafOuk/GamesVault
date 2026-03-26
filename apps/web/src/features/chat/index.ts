@@ -1,2 +1,1 @@
-// chat feature entry
-export {};
+export { ChatLayout } from "./chat-layout";

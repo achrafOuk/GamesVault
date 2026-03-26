@@ -1,0 +1,68 @@
+import {
+    Controller,
+    Get,
+    Post,
+    Patch,
+    Param,
+    Body,
+    Query,
+    ParseIntPipe,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiQuery } from '@nestjs/swagger';
+import { ChatService } from './chat.service';
+import { SendMessageDto } from './dto/send-message.dto';
+import { CurrentUser } from '../auth/decorators/current-user.decorator';
+
+@ApiTags('chat')
+@ApiBearerAuth()
+@Controller('chat')
+export class ChatController {
+    constructor(private readonly chatService: ChatService) { }
+
+    @Get()
+    @ApiOperation({ summary: 'Get all chats for the current user' })
+    async getUserChats(@CurrentUser() user: { id: number }) {
+        return this.chatService.getUserChats(user.id);
+    }
+
+    @Post('start/:userId')
+    @ApiOperation({ summary: 'Start or get an existing chat with a user' })
+    async startChat(
+        @CurrentUser() user: { id: number },
+        @Param('userId', ParseIntPipe) userId: number,
+    ) {
+        return this.chatService.getOrCreateChat(user.id, userId);
+    }
+
+    @Get(':chatId/messages')
+    @ApiOperation({ summary: 'Get messages for a chat' })
+    @ApiQuery({ name: 'page', required: false, type: Number })
+    @ApiQuery({ name: 'limit', required: false, type: Number })
+    async getChatMessages(
+        @CurrentUser() user: { id: number },
+        @Param('chatId', ParseIntPipe) chatId: number,
+        @Query('page') page = 1,
+        @Query('limit') limit = 50,
+    ) {
+        return this.chatService.getChatMessages(chatId, user.id, +page, +limit);
+    }
+
+    @Post(':chatId/messages')
+    @ApiOperation({ summary: 'Send a message in a chat' })
+    async sendMessage(
+        @CurrentUser() user: { id: number },
+        @Param('chatId', ParseIntPipe) chatId: number,
+        @Body() dto: SendMessageDto,
+    ) {
+        return this.chatService.sendMessage(chatId, user.id, dto.message);
+    }
+
+    @Patch(':chatId/read')
+    @ApiOperation({ summary: 'Mark all messages in a chat as read' })
+    async markAsRead(
+        @CurrentUser() user: { id: number },
+        @Param('chatId', ParseIntPipe) chatId: number,
+    ) {
+        return this.chatService.markMessagesAsRead(chatId, user.id);
+    }
+}

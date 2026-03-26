@@ -10,6 +10,7 @@ import { JwtAuthGuard } from './auth/guards/jwt-auth.guard';
 import { GameModule } from './game/game.module';
 import { MatchMakingModule } from './match-making/match-making.module';
 import { NotificationsModule } from './notifications/notifications.module';
+import { ChatModule } from './chat/chat.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { NotificationsModule } from './notifications/notifications.module';
     MatchMakingModule,
     GameModule,
     NotificationsModule,
+    ChatModule,
     TypeOrmModule.forRoot(databaseConfig),
   ],
   providers: [
