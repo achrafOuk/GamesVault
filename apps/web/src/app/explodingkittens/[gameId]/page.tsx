@@ -328,6 +328,10 @@ export default function ExplotionKittens()
           setGameResult(data);
         });
 
+        socket.current.onAny((event: string, data: any) => {
+          console.log('event:', event, 'data:', data);
+        });
+
         //todo: change this event name into game:select_nope_card_or_not
         socket.current.on("game:waiting_for_play_or_not_nope_button", () =>{
           //console.log("waiting_for_play_or_not_nope_button");
@@ -397,6 +401,13 @@ export default function ExplotionKittens()
     setDrawExplodingKittenCard(null);
   };
 
+  const handleRefuseToPlayNope = () => {
+    if (!socket.current) return;
+    console.log("refuse to play nope");
+    socket.current.emit("game:refuse_play_nope", {});
+    setAction(null);
+  }
+
   const handleExplode = () => {
     if (!socket.current) return;
     socket.current.emit("game:play", { action: "ek_explode" });
@@ -419,7 +430,7 @@ export default function ExplotionKittens()
 
   return (
      <GlobalLayout>
-      <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10">
+      <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10 min-h-[90vh]">
         {!gameReady && ( < WaitinScreen />)}
 
         {gameReady && (
@@ -475,13 +486,13 @@ export default function ExplotionKittens()
         }
 
 
-          <div className="flex flex-col items-center justify-center min-h-[50vh] bg-blue-300">
+          <div className="flex flex-col items-center justify-center  ">
             <CountdownTimer playersTimeLimit={playersTimeLimit} />
             {
                action === "select_nope_card_or_not" && (
                 <div className="flex flex-row gap-2 items-center justify-center">
                   <Button variant="primary" onClick={hanldePlayNopeCard}>Play Nope Card</Button>
-                  <Button variant="primary" onClick={() =>{}}>Cancel</Button>
+                  <Button variant="primary" onClick={() =>handleRefuseToPlayNope()}>Cancel</Button>
                 </div>
                )
             }
