@@ -99,7 +99,7 @@ function CountDownTimer({player,ms}: { player:string, ms: number }) {
   const totalSeconds = Math.floor(ms / 1000);
   const minutes = Math.floor(totalSeconds / 60);
   const seconds = totalSeconds % 60;
-  //console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
+  ////console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
    
   return (
     <div>
@@ -109,7 +109,7 @@ function CountDownTimer({player,ms}: { player:string, ms: number }) {
 }
 
 function CountdownTimer({playersTimeLimit}: { playersTimeLimit?: {id: number; name: string; time_limit: number; isAlive: boolean}[] }) {
-  //console.log('playersTimeLimit:', playersTimeLimit);
+  ////console.log('playersTimeLimit:', playersTimeLimit);
   if (playersTimeLimit == null) return null;
   return (
         <div className="flex flex-col items-center justify-center">
@@ -208,7 +208,7 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null>(null);
+    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null | "select_nope_card_or_not">(null);
     const [favorError, setFavorError] = useState<string | null>(null);
     const [showNameCardModal, setShowNameCardModal] = useState<boolean>(false);
     const [nameCardOptions, setNameCardOptions] = useState<string[]>([]);
@@ -223,21 +223,21 @@ export default function ExplotionKittens()
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
         if (!socket.current)
         {
-            //console.log('socket is not connected');
+            ////console.log('socket is not connected');
             return ;
         }
         else
         {
-            //console.log('socket is connected');
+            ////console.log('socket is connected');
         }
 
         socket.current.on("game:countdown_update", (data:any) =>{
-          //console.log('countdown update:', data);
+          ////console.log('countdown update:', data);
           setPlayersTimeLimit(data);
         });
 
         socket.current.on('connect', () => {
-          //console.log('Connected:', socket.current?.id);
+          ////console.log('Connected:', socket.current?.id);
         });
 
         socket.current.on('game:game_ready', () => {
@@ -250,7 +250,7 @@ export default function ExplotionKittens()
         });
 
         socket.current.on("game:init", (data:any) =>{
-            //console.log('init:',data);
+            ////console.log('init:',data);
             setOpponents(data.opponents);
             setGameState(data.status);
             setDeck(data.deck);
@@ -280,7 +280,7 @@ export default function ExplotionKittens()
         })
 
         socket.current.on("game:update", (data:any) =>{
-            //console.log('update:',data);
+            ////console.log('update:',data);
             setOpponents(data.opponents);
             setGameState(data.status);
             setDeck(data.deck);
@@ -299,7 +299,7 @@ export default function ExplotionKittens()
         })
 
         socket.current.on("game:wait_for_favor_card", (data:any) =>{
-          //console.log("wait for favor card");
+          ////console.log("wait for favor card");
           setAction("favor");
         })
 
@@ -310,7 +310,7 @@ export default function ExplotionKittens()
         })
 
         socket.current.on("game:resolved_favor_card", (data:any) =>{
-          //console.log("resolved favor card");
+          ////console.log("resolved favor card");
           setAction(null);
           setFavorError(null);
           SelectCard([]);
@@ -323,9 +323,15 @@ export default function ExplotionKittens()
         });
 
         socket.current.on("game:game_result", (data:any) =>{
-          //console.log('game result:', data);
+          ////console.log('game result:', data);
           setGameState("ended");
           setGameResult(data);
+        });
+
+        //todo: change this event name into game:select_nope_card_or_not
+        socket.current.on("game:waiting_for_play_or_not_nope_button", () =>{
+          //console.log("waiting_for_play_or_not_nope_button");
+          setAction("select_nope_card_or_not");
         });
 
         return () => {
@@ -349,7 +355,7 @@ export default function ExplotionKittens()
 
   const handleEndTurn = () => {
     if (!socket.current) return;
-    //console.log("end turn");
+    ////console.log("end turn");
     socket.current.emit("game:play", { action: "end_turn" });
     SelectCard([]);
   }
@@ -401,6 +407,14 @@ export default function ExplotionKittens()
     return (
       <DisplayGameResult gameResult={gameResult as any} />
     )
+  }
+
+  const hanldePlayNopeCard = () => {
+    if (!socket.current) return;
+    const nopeCard = player?.hand.find((card) => card.name === 'nope');
+    if (nopeCard == null) return;
+    socket.current.emit("game:play_nope", { selected_card: [nopeCard.id] });
+    setAction(null);
   }
 
   return (
@@ -463,6 +477,14 @@ export default function ExplotionKittens()
 
           <div className="flex flex-col items-center justify-center min-h-[50vh] bg-blue-300">
             <CountdownTimer playersTimeLimit={playersTimeLimit} />
+            {
+               action === "select_nope_card_or_not" && (
+                <div className="flex flex-row gap-2 items-center justify-center">
+                  <Button variant="primary" onClick={hanldePlayNopeCard}>Play Nope Card</Button>
+                  <Button variant="primary" onClick={() =>{}}>Cancel</Button>
+                </div>
+               )
+            }
 
             <GameTable
               opponents={opponents}

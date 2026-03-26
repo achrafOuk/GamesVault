@@ -24,7 +24,7 @@ export class UsersService {
       userSockets = new Set([socketId]);  // ✅ Create Set properly
       this.onlineUsers.set(userId, userSockets);  // Use .set(), not bracket assignment
     }
-    ////console.log('User online:', userId, this.onlineUsers.has(userId))
+    //////console.log('User online:', userId, this.onlineUsers.has(userId))
   }
 
   // public setLastUserId()
@@ -70,7 +70,7 @@ export class UsersService {
 
   async findFriends(id:number)
   {
-    ////console.log('user:', id)
+    //////console.log('user:', id)
     return this.users.filter(user => user.id !== id);
   }
 

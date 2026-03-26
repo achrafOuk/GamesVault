@@ -43,6 +43,7 @@ export interface Player {
   // the order of death
   order: number; 
   time_limit: number;
+  response_to_nope: boolean;
 }
 
 // need to export this so ts can infer it in the class, weird
@@ -50,6 +51,13 @@ export interface ActiveCardData {
   selector_player_id: Player['id'] | undefined;
   selected_player_id: Player['id'] | undefined;
   selected_card_name: CardType | 'two_of_a_kind' | 'three_of_a_kind' | undefined;
+}
+
+export interface ActiveCardStack 
+{
+  player_id: Player['id'];
+  card: Card[];
+  status: 'pending' | 'resolved' | 'canceled';
 }
 
 // data of the game inside the server
@@ -62,7 +70,7 @@ export interface ExplodingkittensGame {
   // handle the current active card (attack, favor, 2 of kind, 3 of kind)
   // store the active card stack if a nope is played, need to replace active_card_data  with active_card_stack 
   active_card_data : ActiveCardData,
-  active_card_stack : ActiveCardData[],
+  active_card_stack : ActiveCardStack[],
   idCounter: number; // id used to give to cards
   turnOrder: number[];
   currentTurnIndex: number;
@@ -70,7 +78,7 @@ export interface ExplodingkittensGame {
   pendingExplodingKittenPlayerId?: Player['id'];
 }
 
-export interface PlayerClient extends Omit<Player, 'hand' | 'order' > {
+export interface PlayerClient extends Omit<Player, 'hand' | 'order' | 'response_to_nope' > {
   hand_count: number;
 }
 

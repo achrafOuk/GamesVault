@@ -17,7 +17,7 @@ export const FriendInviteGameItem: React.FC<FriendInviteGameItemProps> = ({
 	const { inviteToTeam } = useInviteGame();
 	const statusTextColor = user.isOnline ? "text-green-500" : "text-red-500";
 	const statusBgColor = user.isOnline ? "bg-green-500" : "bg-red-500";
-	////console.log(`User: ${user.profilePic}`);
+	//////console.log(`User: ${user.profilePic}`);
 	return (
 		<div
 			className={
