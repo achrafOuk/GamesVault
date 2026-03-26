@@ -442,7 +442,7 @@ export class ExplodingkittensroomsService {
         return players.some((p) => p.hand.some((c) => c.name === 'nope'));
     }
 
-    public removeCardFromActiveCardStack()
+    public clearActiveCardStack()
     {
         this.game.active_card_stack = [];
     }
@@ -567,9 +567,19 @@ export class ExplodingkittensroomsService {
         return this.game.Players.filter((p) => p.id !== playerId);
     }
 
+    public isPlayerAlive(playerId: Player['id'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId);
+        return player != null && player.isAlive;
+    }
+
     public handleValidateNope(playerId: Player['id'])
     {
-        const player = this.game.Players.find((p) => p.id === playerId)!;
+        const player = this.game.Players.find((p) => p.id === playerId);
+        if (!player || !player.isAlive)
+        {
+            return false;
+        }
         const cards = player.hand.find((c) => c.name === 'nope');
         if (!cards)
         {
@@ -599,37 +609,30 @@ export class ExplodingkittensroomsService {
 
     public handleRefuseToPlayNope(playerId: Player['id'])
     {
-        console.log('cancel nope:', this.handleValidateNope(playerId));
         if (!this.handleValidateNope(playerId))
         {
             return {error: 'you cannot play nope card'};
         }
         this.setPlayerStatus(playerId, 'waiting')
         this.setCanPlayNopeCard(playerId, true);
-        console.log('refuse:', this.canPlayNopeCard());
         if (!this.canPlayNopeCard())
         {
-            // get the current player that is playing
             const currentPlayer = this.game.Players.find((p) => p.isTurn)!;
             this.setPlayerStatus(currentPlayer.id, 'thinking');
-            console.log('current player status:', currentPlayer.status);
-             this.game.Players
+            this.game.Players
             .filter((p) => !p.isTurn)!
             .forEach((p) => {
                 this.setPlayerStatus(p.id, 'waiting');
             });
-            // todo: need to find the card to resolve this
-            // chained the nope 
+            this.resetNopeWindowStatuses();
             this.playNopeCard();
             const cards = this.game.active_card_stack.find((c) => c.status === 'resolved')!;
-            this.game.active_card_stack.forEach((c) =>{
-                console.log('stack:', c.card, c.status);
-            })
-            console.log('card stack:', cards);
             const result = this.handleCardsEffect(cards.card, currentPlayer);
-            console.log('resolved result:', result)
+            this.clearActiveCardStack();
+            this.resetCanPlayNopeCard();
             return result;
         }
+        return { action: 'waiting_for_play_or_not_nope_button' as const };
     }
 
 
@@ -648,11 +651,9 @@ export class ExplodingkittensroomsService {
         this.insertCardToActiveCardStack([card], playerId);
         this.playNopeCard();
         this.setCanPlayNopeCard(playerId, false);
-        console.log('can play nope card?:', this.canPlayNopeCard());
         if (this.canPlayNopeCard())
         {
-            player.status = 'waiting_for_play_or_not_nope_button';
-            this.setCanPlayNopeCard(playerId, true);
+            this.setPlayerStatus(playerId, 'waiting');
             return { action: 'waiting_for_play_or_not_nope_button' };
         }
         return { action: 'resolved_nope_card'  };
@@ -662,7 +663,7 @@ export class ExplodingkittensroomsService {
     public handleEndTurn(player: Player)
     {
         this.drawCard(player);
-        this.removeCardFromActiveCardStack();
+        this.clearActiveCardStack();
         // check if the player draw exploding kitten
         if (this.playerDrawExplotionKittens(player.hand))
         {
@@ -744,7 +745,6 @@ export class ExplodingkittensroomsService {
             this.setCanPlayNopeCard(p.id, false);
             // console.log('player status:', p.status);
         });
-        console.log('reset can play nope card', this.game.Players.map((p) => p.response_to_nope));
     }
 
 
@@ -760,23 +760,23 @@ export class ExplodingkittensroomsService {
         this.resetNopeWindowStatuses();
 
         if (bottom.status === 'canceled') {
-            this.removeCardFromActiveCardStack();
+            this.clearActiveCardStack();
             this.resetCanPlayNopeCard();
             return { action: 'action_canceled_by_nope' };
         }
         if (bottom.status === 'resolved') {
             const player = this.game.Players.find((p) => p.id === bottom.player_id);
             if (!player) {
-                this.removeCardFromActiveCardStack();
+                this.clearActiveCardStack();
                 this.resetCanPlayNopeCard();
                 return { error: 'player not found' };
             }
             const effect = this.handleCardsEffect(bottom.card, player);
-            this.removeCardFromActiveCardStack();
+            this.clearActiveCardStack();
             this.resetCanPlayNopeCard();
             return { action: 'resolved_active_card_stack', effect, originPlayerId: bottom.player_id };
         }
-        this.removeCardFromActiveCardStack();
+        this.clearActiveCardStack();
         this.resetCanPlayNopeCard();
         return { error: 'invalid stack state' };
     }
@@ -897,6 +897,10 @@ export class ExplodingkittensroomsService {
             }
         }
         const player = this.game.Players.find((p) => p.id === playerId)!;
+        if (!player.isAlive)
+        {
+            return false;
+        }
         const hasNope = player.hand.some((c) => c.name === 'nope');
         return hasNope && !player.response_to_nope;
     }
@@ -1136,6 +1140,10 @@ export class ExplodingkittensroomsService {
         .filter((id) => !Number.isNaN(id)),
     );
     return expectedPlayerIds.length > 0 && expectedPlayerIds.every((id) => connectedUserIds.has(id));
+  }
+  getDatastack()
+  {
+    return this.game.active_card_stack;
   }
 
   
