@@ -428,15 +428,18 @@ export class ExplodingkittensroomsService {
     }
 
     // check if other players can play nope card
-    private canPlayNopeCard()
+    private canPlayNopeCard(excludePlayerId?: Player['id'])
     {
-        let players: Player[] = this.game.Players.filter((p) => !p.response_to_nope);
+        let players: Player[] = this.game.Players.filter((p) => !p.response_to_nope && p.isAlive);
         if (this.game.active_card_stack.length !== 0) 
         {
             const current_player  = this.game.active_card_stack[this.game.active_card_stack.length - 1].player_id;
             players = players.filter((p) => p.id !== current_player);
         }
-        return players.some( (p) => p.hand.some((c) => c.name === 'nope') && !p.response_to_nope,);
+        if (excludePlayerId != null) {
+            players = players.filter((p) => p.id !== excludePlayerId);
+        }
+        return players.some((p) => p.hand.some((c) => c.name === 'nope'));
     }
 
     public removeCardFromActiveCardStack()
@@ -861,14 +864,14 @@ export class ExplodingkittensroomsService {
             // discard cards from hand into the discard
             //console.log('discarding cards:', cards);
             this.discardCards(player, cards);
-            if (!this.canPlayNopeCard())
+            if (!this.canPlayNopeCard(player.id))
             {
                 console.log('active stack that cannot be noped:', this.game.active_card_stack.length)
                 return this.handleCardsEffect(cards, player);
             }
             this.insertCardToActiveCardStack(cards, player.id);
 
-            console.log('inserting cards to active card stack:', this.canPlayNopeCard());
+            console.log('inserting cards to active card stack:', this.canPlayNopeCard(player.id));
 
             return { action: 'waiting_for_play_or_not_nope_button' , cards: cards, playerId: player.id};
         }

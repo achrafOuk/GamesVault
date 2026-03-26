@@ -20,6 +20,7 @@ import { DecorateAcknowledgementsWithMultipleResponses, DefaultEventsMap } from 
 
 // TODO: prevent the player to select player with 0 cards with favor, 2 of a kind, 3 of a kind
 // todo: handle disconnect and reconnection and
+// todo: 
 
 @WebSocketGateway({
   namespace: 'explotion-kittens',
@@ -450,11 +451,6 @@ export class ExplodingkittendsGateway implements OnGatewayInit, OnGatewayConnect
       client.emit("game:draw_exploding_kitten", { card: gameData.card });
       // return;
     }
-    // if (move.action === "play_card" && typeof gameData === "object" )
-    // {
-      
-
-    // }
 
     if (move.action === "play_card" && typeof gameData === "object")
     {
