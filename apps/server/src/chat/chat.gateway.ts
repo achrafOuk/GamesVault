@@ -22,8 +22,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @WebSocketServer()
     server: Server;
 
-    // Track which users are in which sockets
+    // socketId → userId
     private userSockets = new Map<number, Set<string>>();
+    // chatId → Set of socketIds currently in that room
+    private chatRooms = new Map<number, Set<string>>();
 
     constructor(
         private readonly chatService: ChatService,
@@ -45,11 +47,10 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             client.data.userId = payload.id;
             client.data.email = payload.email;
 
-            // Track user socket
             if (!this.userSockets.has(payload.id)) {
                 this.userSockets.set(payload.id, new Set());
             }
-            this.userSockets.get(payload.id).add(client.id);
+            this.userSockets.get(payload.id)!.add(client.id);
 
             console.log(`Chat: User ${payload.email} connected (socket: ${client.id})`);
         } catch (error) {
@@ -61,10 +62,15 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     handleDisconnect(client: Socket) {
         const userId = client.data?.userId;
         if (userId && this.userSockets.has(userId)) {
-            this.userSockets.get(userId).delete(client.id);
-            if (this.userSockets.get(userId).size === 0) {
+            this.userSockets.get(userId)!.delete(client.id);
+            if (this.userSockets.get(userId)!.size === 0) {
                 this.userSockets.delete(userId);
             }
+        }
+        // Remove from all tracked chat rooms
+        for (const [chatId, sockets] of this.chatRooms) {
+            sockets.delete(client.id);
+            if (sockets.size === 0) this.chatRooms.delete(chatId);
         }
         console.log(`Chat: Client disconnected (socket: ${client.id})`);
     }
@@ -76,6 +82,12 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     ) {
         const room = `chat_${data.chatId}`;
         client.join(room);
+
+        if (!this.chatRooms.has(data.chatId)) {
+            this.chatRooms.set(data.chatId, new Set());
+        }
+        this.chatRooms.get(data.chatId)!.add(client.id);
+
         console.log(`User ${client.data.userId} joined room ${room}`);
         return { event: 'joinedChat', data: { chatId: data.chatId } };
     }
@@ -87,6 +99,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     ) {
         const room = `chat_${data.chatId}`;
         client.leave(room);
+        this.chatRooms.get(data.chatId)?.delete(client.id);
         return { event: 'leftChat', data: { chatId: data.chatId } };
     }
 
@@ -103,8 +116,41 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
                 data.message,
             );
 
-            // Broadcast to all clients in the chat room
+            // Broadcast to everyone currently viewing this chat
             this.server.to(`chat_${data.chatId}`).emit('newMessage', savedMessage);
+
+            // Notify the recipient if they are not in the room
+            const chat = await this.chatService.getChatById(data.chatId);
+            if (chat) {
+                const recipientId = chat.user1Id === userId ? chat.user2Id : chat.user1Id;
+                const sender = chat.user1Id === userId ? chat.user1 : chat.user2;
+                const recipientSockets = this.userSockets.get(recipientId);
+
+                if (recipientSockets && recipientSockets.size > 0) {
+                    const inRoom = this.chatRooms.get(data.chatId);
+                    const recipientInRoom = inRoom
+                        ? [...recipientSockets].some(sid => inRoom.has(sid))
+                        : false;
+
+                    if (!recipientInRoom) {
+                        const payload = {
+                            chat: {
+                                id: data.chatId,
+                                otherUser: {
+                                    id: sender.id,
+                                    username: sender.nickname || sender.firstName,
+                                    image: sender.profilePic || null,
+                                    isOnline: true,
+                                },
+                            },
+                            message: savedMessage,
+                        };
+                        for (const socketId of recipientSockets) {
+                            this.server.to(socketId).emit('newConversation', payload);
+                        }
+                    }
+                }
+            }
 
             return { event: 'messageSent', data: savedMessage };
         } catch (error) {

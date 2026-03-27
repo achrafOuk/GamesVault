@@ -93,6 +93,10 @@ export class ChatService {
             });
         }
 
+        if (!chat) {
+            throw new NotFoundException('Chat not found');
+        }
+
         const otherUserData = chat.user1Id === userId ? chat.user2 : chat.user1;
 
         return {
@@ -165,6 +169,13 @@ export class ChatService {
             createdAt: savedMessage.createdAt,
             read: false,
         };
+    }
+
+    async getChatById(chatId: number) {
+        return this.chatRepository.findOne({
+            where: { id: chatId },
+            relations: ['user1', 'user2'],
+        });
     }
 
     async markMessagesAsRead(chatId: number, userId: number) {

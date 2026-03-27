@@ -11,18 +11,17 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
-  ) {}
+  ) { }
 
   async create(createUserDto: CreateUserDto): Promise<User> {
     const user = this.usersRepository.create(createUserDto);
     return this.usersRepository.save(user);
   }
 
-  async getUserNameById(userId:number)
-  {
+  async getUserNameById(userId: number) {
     return this.usersRepository.findOne({
       where: { id: userId },
-      select: [ 'id', 'firstName', 'profilePic', ],
+      select: ['id', 'firstName', 'profilePic',],
     });
 
   }
@@ -66,7 +65,7 @@ export class UsersService {
       .createQueryBuilder('user')
       .where('user.id != :currentUserId', { currentUserId })
       .andWhere(
-        '(user.firstName ILIKE :searchTerm OR user.lastName ILIKE :searchTerm OR user.email ILIKE :searchTerm)',
+        '(user.firstName ILIKE :searchTerm OR user.lastName ILIKE :searchTerm OR user.email ILIKE :searchTerm OR user.nickname ILIKE :searchTerm)',
         { searchTerm },
       )
       .select([

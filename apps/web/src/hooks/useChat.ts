@@ -21,6 +21,8 @@ export function useChat() {
     const [loading, setLoading] = useState(true);
     const socketRef = useRef<Socket | null>(null);
     const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+    // Always reflects the latest selectedChat so socket handlers (registered once) can read it
+    const selectedChatRef = useRef<ChatThread | null>(null);
 
     // Initialize socket connection
     useEffect(() => {
@@ -44,12 +46,10 @@ export function useChat() {
 
         socket.on("newMessage", (message: ChatMessage) => {
             setMessages((prev) => {
-                // Avoid duplicates
                 if (prev.some((m) => m.id === message.id)) return prev;
                 return [...prev, message];
             });
 
-            // Update last message in chat list
             setChats((prev) =>
                 prev
                     .map((chat) =>
@@ -81,7 +81,6 @@ export function useChat() {
             (data: { username: string; isTyping: boolean }) => {
                 if (data.isTyping) {
                     setTypingUser(data.username);
-                    // Clear typing after 3 seconds
                     if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
                     typingTimeoutRef.current = setTimeout(
                         () => setTypingUser(null),
@@ -96,6 +95,62 @@ export function useChat() {
         socket.on("messagesRead", () => {
             setMessages((prev) => prev.map((m) => ({ ...m, read: true })));
         });
+
+        socket.on(
+            "newConversation",
+            (data: {
+                chat: { id: number; otherUser: { id: number; username: string; image: string | null; isOnline: boolean } };
+                message: ChatMessage;
+            }) => {
+                const updatedLastMessage = {
+                    id: data.message.id,
+                    message: data.message.message,
+                    createdAt: data.message.createdAt,
+                    senderId: data.message.senderId,
+                };
+
+                // Is this chat currently open? If so, skip the unread increment
+                // (the user is already reading it and newMessage already updated the preview)
+                const isOpen = selectedChatRef.current?.id === data.chat.id;
+
+                setChats((prev) => {
+                    const existingIndex = prev.findIndex((c) => c.id === data.chat.id);
+
+                    if (existingIndex === -1) {
+                        // Brand-new conversation — prepend to list
+                        const newThread: ChatThread = {
+                            id: data.chat.id,
+                            otherUser: data.chat.otherUser,
+                            lastMessage: updatedLastMessage,
+                            unreadCount: 1,
+                        };
+                        return [newThread, ...prev];
+                    }
+
+                    // Existing conversation — update preview; only bump badge if not open
+                    return prev
+                        .map((chat) =>
+                            chat.id === data.chat.id
+                                ? {
+                                    ...chat,
+                                    lastMessage: updatedLastMessage,
+                                    unreadCount: isOpen
+                                        ? chat.unreadCount
+                                        : (chat.unreadCount || 0) + 1,
+                                }
+                                : chat,
+                        )
+                        .sort((a, b) => {
+                            if (!a.lastMessage) return 1;
+                            if (!b.lastMessage) return -1;
+                            return (
+                                new Date(b.lastMessage.createdAt).getTime() -
+                                new Date(a.lastMessage.createdAt).getTime()
+                            );
+                        });
+                });
+            },
+        );
 
         socketRef.current = socket;
 
@@ -128,10 +183,11 @@ export function useChat() {
     const selectChat = useCallback(
         async (chat: ChatThread) => {
             // Leave previous room
-            if (selectedChat && socketRef.current) {
-                socketRef.current.emit("leaveChat", { chatId: selectedChat.id });
+            if (selectedChatRef.current && socketRef.current) {
+                socketRef.current.emit("leaveChat", { chatId: selectedChatRef.current.id });
             }
 
+            selectedChatRef.current = chat;
             setSelectedChat(chat);
             setMessages([]);
             setTypingUser(null);
@@ -161,48 +217,45 @@ export function useChat() {
                 // ignore read errors
             }
         },
-        [selectedChat],
+        [],
     );
 
     // Send a message via WebSocket
     const sendMessage = useCallback(
         (text: string) => {
-            if (!selectedChat || !socketRef.current || !text.trim()) return;
+            if (!selectedChatRef.current || !socketRef.current || !text.trim()) return;
             socketRef.current.emit("sendMessage", {
-                chatId: selectedChat.id,
+                chatId: selectedChatRef.current.id,
                 message: text.trim(),
             });
         },
-        [selectedChat],
+        [],
     );
 
     // Send typing indicator
     const sendTyping = useCallback(
         (isTyping: boolean) => {
-            if (!selectedChat || !socketRef.current) return;
+            if (!selectedChatRef.current || !socketRef.current) return;
             socketRef.current.emit("typing", {
-                chatId: selectedChat.id,
+                chatId: selectedChatRef.current.id,
                 isTyping,
             });
         },
-        [selectedChat],
+        [],
     );
 
     // Start a chat with a user (e.g. from friends list)
     const startOrSelectChat = useCallback(
         async (userId: number) => {
             try {
-                // Check if chat already exists
                 const existingChat = chats.find(c => c.otherUser.id === userId);
                 if (existingChat) {
                     await selectChat(existingChat);
                     return;
                 }
 
-                // Create new chat
                 const newChatInfo = await chatService.startChat(userId);
 
-                // Construct a new ChatThread object (assuming the backend returns enough info)
                 const newThread: ChatThread = {
                     id: newChatInfo.id,
                     otherUser: {

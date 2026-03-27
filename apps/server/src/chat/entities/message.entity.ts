@@ -26,7 +26,7 @@ export class Message {
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 
-  @Column({ name: 'sender_read_at', nullable: true })
+  @Column({ name: 'sender_read_at', type: 'timestamptz', nullable: true })
   senderReadAt: Date | null;
 
   @ManyToOne(() => Chat, (chat) => chat.messages, { onDelete: 'CASCADE' })

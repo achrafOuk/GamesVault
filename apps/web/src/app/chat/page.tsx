@@ -1,10 +1,10 @@
 import GlobalLayout from "@/components/layouts/global-layout";
-import { ChatLayout } from "@/features/chat";
+import { ChatLayoutClient } from "./chat-client";
 
 export default function ChatPage() {
 	return (
 		<GlobalLayout>
-			<ChatLayout />
+			<ChatLayoutClient />
 		</GlobalLayout>
 	);
 }

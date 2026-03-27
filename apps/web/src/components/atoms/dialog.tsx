@@ -72,6 +72,8 @@ Dialog.Body = ({ children }) => {
 
 	const bodyRef = useOutsideClick(closeDialog);
 
+	if (typeof document === "undefined") return null;
+
 	return createPortal(
 		<ViewTransition>
 			<dialog
