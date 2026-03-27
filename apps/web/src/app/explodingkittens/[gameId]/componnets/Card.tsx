@@ -1,14 +1,15 @@
-import type { tCard } from "../page";
+import type { Card as tCard } from '@ft_transcendence/shared';
 
-export function Card({ card, selectCard, selectedCards }: {
+export function Card({ card, selectCard, selectedCards, disabled }: {
   card: tCard;
   selectCard?: React.Dispatch<React.SetStateAction<tCard[]>>;
   selectedCards?: tCard[];
+  disabled?: boolean;
 }) {
   const isSelected = selectedCards?.some(c => c.id === card.id);
 
   const handleClick = () => {
-    if (!selectCard) return;
+    if (disabled || !selectCard) return;
 
     selectCard(prev => {
       if (isSelected) {
@@ -24,7 +25,7 @@ export function Card({ card, selectCard, selectedCards }: {
     <>
     <img
       src={card.asset}
-      className={`w-[149px] h-[208px] hover:cursor-pointer ${
+      className={`w-[149px] h-[208px] ${disabled ? "opacity-40 pointer-events-none cursor-not-allowed" : "hover:cursor-pointer"} ${
         isSelected ? "border-4 border-green-500" : ""
       }`}
       onClick={handleClick}

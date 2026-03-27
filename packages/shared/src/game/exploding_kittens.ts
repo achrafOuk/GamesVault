@@ -40,6 +40,7 @@ export interface Player {
   | 'defuse_exploding_kitten' 
   | 'waiting_for_favor_card'
   | 'waiting_for_play_or_not_nope_button'
+  | 'waiting_for_player_response'
   // the order of death
   order: number; 
   time_limit: number;

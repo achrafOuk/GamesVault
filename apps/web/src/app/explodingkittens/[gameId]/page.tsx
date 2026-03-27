@@ -3,7 +3,7 @@
 import { Button } from "@/components/atoms/button";
 import GlobalLayout from "@/components/layouts/global-layout";
 import { useParams } from "next/navigation";
-import { Fragment, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { io, Socket } from "socket.io-client";
 import { DisplayGameResult } from "./componnets/DisplayGameResult";
 import { DrawExplodingKittenModal } from "./componnets/DrawExplodingKittenModal";
@@ -30,20 +30,22 @@ function GameTable({
   SelectCard,
   handlePlayCard,
   handleEndTurn,
-  handleSelectCardToGive
+  handleSelectCardToGive,
+  handInteractionDisabled,
 }: {
   opponents: PlayerClient[]
   deck: number
   discard: tCard[]
   player: Player | null
   isPlayerTurn: boolean
-  action: "give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null
+  action: "give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null | "select_nope_card_or_not" | "nope_waiting_others"
   favorError: string | null
   selectedCard: tCard[]
   SelectCard: Dispatch<SetStateAction<tCard[]>>
   handlePlayCard: () => void
   handleEndTurn: () => void
   handleSelectCardToGive: () => void
+  handInteractionDisabled: boolean
 }) {
   return (
     <>
@@ -88,6 +90,7 @@ function GameTable({
             card={card}
             selectCard={SelectCard}
             selectedCards={selectedCard}
+            disabled={handInteractionDisabled}
           />
         ))}
       </div>
@@ -122,6 +125,36 @@ function CountdownTimer({playersTimeLimit}: { playersTimeLimit?: {id: number; na
           }
         </div>
   )
+}
+
+function GameErrorNotifications({
+  messages,
+  onDismiss,
+}: {
+  messages: { id: number; text: string }[];
+  onDismiss: (id: number) => void;
+}) {
+  if (messages.length === 0) return null;
+  return (
+    <div className="fixed top-4 right-4 z-[100] flex max-w-sm flex-col gap-2">
+      {messages.map((m) => (
+        <div
+          key={m.id}
+          className="flex items-start justify-between gap-2 rounded border border-red-500/40 bg-black/85 px-3 py-2 text-sm text-white shadow-lg"
+        >
+          <span className="leading-snug">{m.text}</span>
+          <button
+            type="button"
+            className="shrink-0 text-white/70 hover:text-white"
+            onClick={() => onDismiss(m.id)}
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 
@@ -208,7 +241,7 @@ export default function ExplotionKittens()
     const [isSeeTheFutureOpen, setIsSeeTheFutureOpen] = useState<boolean>(false);
     const [seeTheFutureCards, setSeeTheFutureCards] = useState<tCard[]>([]);
     const [canSelectPlayer, setCanSelectPlayer] = useState<boolean>(false);
-    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null | "select_nope_card_or_not">(null);
+    const [action, setAction] = useState<"give_card" | "favor" | "two_of_a_kind" | "three_of_a_kind" | null | "select_nope_card_or_not" | "nope_waiting_others">(null);
     const [favorError, setFavorError] = useState<string | null>(null);
     const [showNameCardModal, setShowNameCardModal] = useState<boolean>(false);
     const [nameCardOptions, setNameCardOptions] = useState<string[]>([]);
@@ -218,6 +251,16 @@ export default function ExplotionKittens()
     const [showDrawExplodingKittenModal, setShowDrawExplodingKittenModal] = useState<boolean>(false);
     const [drawExplodingKittenCard, setDrawExplodingKittenCard] = useState<tCard | null>(null);
     const [playersTimeLimit, setPlayersTimeLimit] = useState<{ id: number; name: string; time_limit: number; isAlive: boolean }[]>([]);
+    const [errorMessages, setErrorMessages] = useState<{ id: number; text: string }[]>([]);
+    const errorIdRef = useRef(0);
+
+    const pushGameError = useCallback((text: string) => {
+      const id = ++errorIdRef.current;
+      setErrorMessages((prev) => [...prev, { id, text }]);
+      setTimeout(() => {
+        setErrorMessages((prev) => prev.filter((e) => e.id !== id));
+      }, 6000);
+    }, []);
 
     useEffect(() => {
         socket.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`, { withCredentials: true, });
@@ -258,9 +301,10 @@ export default function ExplotionKittens()
             setPlayer(data.player);
             setDiscard(() => data.discard);
             if (data.status === 'ongoing') setGameReady(true);
-            // Restore action from player status on reconnect (e.g. after refresh during favor)
             if (data.player?.status === 'waiting_for_favor_card') setAction('favor');
             else if (data.player?.status === 'select_card_to_give') setAction('give_card');
+            else if (data.player?.status === 'waiting_for_play_or_not_nope_button') setAction('select_nope_card_or_not');
+            else if (data.player?.status === 'waiting_for_player_response') setAction('nope_waiting_others');
         });
 
 
@@ -288,9 +332,15 @@ export default function ExplotionKittens()
             setPlayer(data.player);
             setDiscard(data.discard);
             if (data.status === 'ongoing') setGameReady(true);
-            // Restore action from player status (e.g. after favor selection, reconnection)
             if (data.player?.status === 'waiting_for_favor_card') setAction('favor');
             else if (data.player?.status === 'select_card_to_give') setAction('give_card');
+            else if (data.player?.status === 'waiting_for_play_or_not_nope_button') setAction('select_nope_card_or_not');
+            else if (data.player?.status === 'waiting_for_player_response') setAction('nope_waiting_others');
+            else if (data.player?.status === 'thinking' || data.player?.status === 'waiting') {
+              setAction((a) =>
+                a === 'select_nope_card_or_not' || a === 'nope_waiting_others' ? null : a,
+              );
+            }
         })
 
         socket.current.on("game:select_player", (data:any) =>{
@@ -328,26 +378,27 @@ export default function ExplotionKittens()
           setGameResult(data);
         });
 
-        socket.current.onAny((event: string, data: any) => {
-          console.log('event:', event, 'data:', data);
-        });
-
-        //todo: change this event name into game:select_nope_card_or_not
         socket.current.on("game:waiting_for_play_or_not_nope_button", () =>{
-          //console.log("waiting_for_play_or_not_nope_button");
           setAction("select_nope_card_or_not");
         });
 
+        socket.current.on("game:player_disconnected", (data: { playerId: number }) => {
+          pushGameError(`Player disconnected (${data.playerId}).`);
+        });
+
+        socket.current.on("game:player_died", (data: { playerId: number; reason?: string }) => {
+          pushGameError(`Player eliminated (${data.playerId}${data.reason ? `: ${data.reason}` : ""}).`);
+        });
+
+        socket.current.on("game:exploding_kitten_drawn", (data: { playerId: number }) => {
+          pushGameError(`Exploding Kitten drawn by player ${data.playerId}.`);
+        });
+
         return () => {
-          socket.current?.off("game:update");
-          socket.current?.off("game:init");
-          socket.current?.off("game:game_ready");
-          socket.current?.off("game:draw_exploding_kitten");
-          socket.current?.off("game:favor_card_error");
-          socket.current?.off("game:name_card");
+          socket.current?.removeAllListeners();
           socket.current?.disconnect();
         };
-    }, []);
+    }, [pushGameError]);
 
     useEffect(() => {
       if (action === "give_card" && selectedCard.length > 0) {
@@ -357,15 +408,24 @@ export default function ExplotionKittens()
 
 
 
+  const spectatorOnly =
+    !!player &&
+    (!player.isAlive || player.status === "dead" || player.status === "offline");
+  const handInteractionDisabled =
+    spectatorOnly ||
+    action === "nope_waiting_others" ||
+    action === "select_nope_card_or_not";
+
   const handleEndTurn = () => {
     if (!socket.current) return;
-    ////console.log("end turn");
+    if (spectatorOnly || action === "nope_waiting_others" || action === "select_nope_card_or_not") return;
     socket.current.emit("game:play", { action: "end_turn" });
     SelectCard([]);
   }
 
   const handlePlayCard = () => {
     if (!socket.current) return;
+    if (spectatorOnly || action === "nope_waiting_others" || action === "select_nope_card_or_not") return;
     socket.current.emit("game:play", { action: "play_card", selected_card: selectedCard.map((card) => card.id) });
     SelectCard([]);
   };
@@ -387,14 +447,14 @@ export default function ExplotionKittens()
 
   const handleSelectPlayer = (playerId: number) => 
   {
-    if (!socket.current) return;
+    if (!socket.current || spectatorOnly) return;
     socket.current.emit("game:select_player", playerId);
     setCanSelectPlayer(false);
     // For favor: keep "waiting" UI; server will send game:wait_for_favor_card or game:update
     if (action !== 'favor') setAction(null);
   }
 
-  const handleDefusePlacement = (placement:  number) => {
+  const handleDefusePlacement = (placement: number) => {
     if (!socket.current) return;
     socket.current.emit("game:play", { action: "defuse", placement });
     setShowDrawExplodingKittenModal(false);
@@ -403,7 +463,6 @@ export default function ExplotionKittens()
 
   const handleRefuseToPlayNope = () => {
     if (!socket.current) return;
-    console.log("refuse to play nope");
     socket.current.emit("game:refuse_play_nope", {});
     setAction(null);
   }
@@ -430,6 +489,10 @@ export default function ExplotionKittens()
 
   return (
      <GlobalLayout>
+      <GameErrorNotifications
+        messages={errorMessages}
+        onDismiss={(id) => setErrorMessages((prev) => prev.filter((e) => e.id !== id))}
+      />
       <div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10 min-h-[90vh]">
         {!gameReady && ( < WaitinScreen />)}
 
@@ -466,7 +529,7 @@ export default function ExplotionKittens()
         />
 
         {
-          canSelectPlayer && (
+          canSelectPlayer && !spectatorOnly && (
             <div className="flex justify-center bg-red-600">
               <div>
                 <div>Select a player to active {action} card</div>
@@ -502,7 +565,7 @@ export default function ExplotionKittens()
               deck={deck}
               discard={discard}
               player={player}
-              isPlayerTurn={isPlayerTurn}
+              isPlayerTurn={isPlayerTurn && !spectatorOnly}
               action={action}
               favorError={favorError}
               selectedCard={selectedCard}
@@ -510,6 +573,7 @@ export default function ExplotionKittens()
               handlePlayCard={handlePlayCard}
               handleEndTurn={handleEndTurn}
               handleSelectCardToGive={handleSelectCardToGive}
+              handInteractionDisabled={handInteractionDisabled}
             />
             
           </div>

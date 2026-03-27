@@ -4,6 +4,19 @@ import { RemoteSocket } from 'socket.io';
 
 // class that handle the game logic of each room, and store the game data
 
+export const DEFAULT_EK_TURN_MS = 30_000;
+
+export type ExplodingKittensRoomCtorOptions = {
+    turnTimeLimitMs?: number;
+};
+
+export type TickTurnResult = {
+    countdownUpdate: { id: number; name: string; time_limit: number; isAlive: boolean }[];
+    gameEnded: boolean;
+    /** Set when a Nope response timer expired and refuse was applied (gateway mirrors refusePlayNope) */
+    nopeTimerRefuseResult?: unknown;
+};
+
 // TODO:
 /* 
 - handle disconnect player from the game, when a player select a player that disconnect before the action is resolved for 
@@ -12,7 +25,8 @@ action (favor, 3 of kind) the game should give random card to the player that se
 
 export class ExplodingkittensroomsService {
     private game: ExplodingkittensGame;
-    private timelimit:number = 1 * 60 * 1000;
+    private readonly timelimit: number;
+    private pendingDeathEvents: { playerId: number; reason: string }[] = [];
 
      private initPlayerData(player: Pick<Player, 'id' | 'name'>): Player {
         return { ...player, 
@@ -29,12 +43,25 @@ export class ExplodingkittensroomsService {
 
     private resetPlayerTimeLimit(player: Player)
     {
-        ////console.log('resetPlayerTimeLimit:', player.name, 'time_limit:', player.time_limit);
         player.time_limit = this.timelimit;
     }
 
-    constructor(roomId:ExplodingkittensGame['id'], players:  Pick<Player, 'id' | 'name'>[])
+    private resetAllAlivePlayersTimeLimits()
     {
+        this.game.Players.forEach((p) => {
+            if (p.isAlive) {
+                this.resetPlayerTimeLimit(p);
+            }
+        });
+    }
+
+    constructor(
+        roomId: ExplodingkittensGame['id'],
+        players: Pick<Player, 'id' | 'name'>[],
+        options?: ExplodingKittensRoomCtorOptions,
+    )
+    {
+        this.timelimit = options?.turnTimeLimitMs ?? DEFAULT_EK_TURN_MS;
         const players_data = players.map((p) => this.initPlayerData(p));
         this.game = {
             id: roomId,
@@ -245,8 +272,8 @@ export class ExplodingkittensroomsService {
             }
             game.currentTurnIndex += 1;
         } while (true);
-        ////console.log("setturn inside nextTurn:");
         this.setCurrentPlayer(game);
+        this.resetAllAlivePlayersTimeLimits();
     }
 
     // -------------------------------
@@ -421,8 +448,28 @@ export class ExplodingkittensroomsService {
     private resetNopeWindowStatuses()
     {
         this.game.Players.forEach((p) => {
-            if (p.status === 'waiting_for_play_or_not_nope_button') {
+            if (p.status === 'waiting_for_play_or_not_nope_button' || p.status === 'waiting_for_player_response') {
                 this.setPlayerStatus(p.id, p.isTurn ? 'thinking' : 'waiting');
+            }
+        });
+    }
+
+    /** While the Nope stack is active, players must respond or pass. */
+    public isNopeStackActive(): boolean
+    {
+        return this.game.active_card_stack.length > 0;
+    }
+
+    public applyNopePhaseStatuses()
+    {
+        this.game.Players.forEach((p) => {
+            if (!p.isAlive || p.status === 'dead' || p.status === 'offline') {
+                return;
+            }
+            if (this.playerHasNopeCard(p.id)) {
+                this.setPlayerStatus(p.id, 'waiting_for_play_or_not_nope_button');
+            } else {
+                this.setPlayerStatus(p.id, 'waiting_for_player_response');
             }
         });
     }
@@ -573,6 +620,18 @@ export class ExplodingkittensroomsService {
         return player != null && player.isAlive;
     }
 
+    /** Alive and not eliminated by timeout / disconnect (spectate-only otherwise). */
+    public canPlayerTakeAction(playerId: Player['id'])
+    {
+        const player = this.game.Players.find((p) => p.id === playerId);
+        if (!player) return false;
+        return (
+            player.isAlive &&
+            player.status !== 'offline' &&
+            player.status !== 'dead'
+        );
+    }
+
     public handleValidateNope(playerId: Player['id'])
     {
         const player = this.game.Players.find((p) => p.id === playerId);
@@ -632,6 +691,7 @@ export class ExplodingkittensroomsService {
             this.resetCanPlayNopeCard();
             return result;
         }
+        this.applyNopePhaseStatuses();
         return { action: 'waiting_for_play_or_not_nope_button' as const };
     }
 
@@ -653,7 +713,7 @@ export class ExplodingkittensroomsService {
         this.setCanPlayNopeCard(playerId, false);
         if (this.canPlayNopeCard())
         {
-            this.setPlayerStatus(playerId, 'waiting');
+            this.applyNopePhaseStatuses();
             return { action: 'waiting_for_play_or_not_nope_button' };
         }
         return { action: 'resolved_nope_card'  };
@@ -670,15 +730,11 @@ export class ExplodingkittensroomsService {
             const ekCard = player.hand.find((c) => c.name === 'exploding-kitten')!;
             if (player.hand.find((c) => c.name === 'defuse') === undefined)
             {
-                // put the exploding kitten back in the deck in random order if the current player is dead
-                player.isAlive = false;
-                player.order = this.game.Players.filter((p) => p.isAlive).length;
                 const ekIndex = player.hand.findIndex((c) => c.name === 'exploding-kitten')!;
-                // set exploding kitten in random plance when the player is dead
                 const [removedEk] = player.hand.splice(ekIndex, 1);
                 const randomIndex = Math.floor(Math.random() * (this.game.deck.length + 1));
                 this.game.deck.splice(randomIndex, 0, removedEk);
-                this.setPlayerStatus(player.id, 'dead');
+                this.setPlayerAsDead(player.id, 'exploding_kitten');
                 this.nextTurn();
             }
             else
@@ -874,7 +930,7 @@ export class ExplodingkittensroomsService {
             }
             this.insertCardToActiveCardStack(cards, player.id);
 
-            //console.log('inserting cards to active card stack:', this.canPlayNopeCard(player.id));
+            this.applyNopePhaseStatuses();
 
             return { action: 'waiting_for_play_or_not_nope_button' , cards: cards, playerId: player.id};
         }
@@ -943,14 +999,11 @@ export class ExplodingkittensroomsService {
         }
 
         if (move.action === 'ek_explode') {
-            player.isAlive = false;
             const [removedEk] = player.hand.splice(ekIndex, 1);
             this.game.discard.push(removedEk);
             game.pendingExplodingKittenPlayerId = undefined;
-            ////console.log('next turn');
+            this.setPlayerAsDead(playerId, 'exploding_kitten');
             this.nextTurn();
-            // store the order of the player that exploded
-            player.order = game.Players.filter((p) => p.isAlive).length;
             return true;
         }
 
@@ -1000,59 +1053,160 @@ export class ExplodingkittensroomsService {
         return player.time_limit;
     }
 
-    public getPlayersTimeLimit()
+    private buildCountdownPayload(): { id: number; name: string; time_limit: number; isAlive: boolean }[]
     {
-        const current_player = this.game.Players.find((p) => p.isTurn)!;
-        let current_player_turn = current_player;
+        return this.game.Players.map((p) => ({
+            id: p.id,
+            name: p.name,
+            time_limit: p.time_limit,
+            isAlive: p.isAlive,
+        }));
+    }
 
-        if (current_player.status === 'waiting_for_favor_card')
+    /**
+     * Advance timers by one second: during an active Nope stack, only eligible Nope players tick;
+     * otherwise the active turn / favor / defuse actor ticks.
+     */
+    public tickTurnTimers(): TickTurnResult
+    {
+        let nopeTimerRefuseResult: unknown = undefined;
+
+        if (this.game.status !== 'ongoing')
         {
-            current_player_turn = this.game.Players.find((p) => p.status === 'select_card_to_give')!;
-            if (current_player_turn.time_limit === 0) 
-            {
-                const [random_card] = current_player_turn.hand.splice(Math.floor(Math.random() * current_player_turn.hand.length), 1);
-                this.setPlayerStatus(current_player_turn.id, 'playing');
-                current_player.hand.push(random_card);
-                current_player.status = 'playing';
-            }
+            return {
+                countdownUpdate: this.buildCountdownPayload(),
+                gameEnded: this.isGameEnded(),
+                nopeTimerRefuseResult,
+            };
         }
-        else if (current_player.status === 'defuse_exploding_kitten')
+
+        if (this.isNopeStackActive())
         {
-            if (current_player.time_limit === 0) 
+            for (const p of this.game.Players)
             {
-                const defuse_card = current_player.hand.find((c) => c.name === 'defuse')!;
-                this.discardCards(current_player, [defuse_card]);
-                const explodingkittens_card = current_player.hand.find((c) => c.name === 'exploding-kitten')!;
-                current_player.hand = current_player.hand.filter((c) => c.name !== 'exploding-kitten');
-                const placement = Math.floor(Math.random() * (this.game.deck.length + 1));
-                this.game.deck.splice(placement, 0, explodingkittens_card);
-                this.game.pendingExplodingKittenPlayerId = undefined;
+                if (!p.isAlive || p.status === 'dead' || p.status === 'offline')
+                {
+                    continue;
+                }
+                if (this.playerHasNopeCard(p.id) && p.time_limit > 0)
+                {
+                    p.time_limit -= 1000;
+                }
             }
-        }
-        ////console.log('current_player_turn time_limit:', current_player_turn.time_limit);
-        if (current_player_turn.time_limit <= 0) 
-        {
-            ////console.log('player:', current_player_turn.status, this.isGameEnded());
-            this.setPlayerStatus(current_player_turn.id, 'offline');
-            this.setPlayerAsDead(current_player_turn.id);
-            ////console.log('game ended:',  this.isGameEnded());
-            if (!this.isGameEnded())
+
+            let guard = 0;
+            while (guard++ < 24 && this.isNopeStackActive())
             {
-                this.nextTurn();
+                const expired = this.game.Players.filter(
+                    (p) => p.isAlive && this.playerHasNopeCard(p.id) && p.time_limit <= 0,
+                );
+                if (expired.length === 0)
+                {
+                    break;
+                }
+                const pid = expired[0].id;
+                const result = this.handleRefuseToPlayNope(pid);
+                nopeTimerRefuseResult = result;
+                if (this.isGameEnded())
+                {
+                    return {
+                        countdownUpdate: this.buildCountdownPayload(),
+                        gameEnded: true,
+                        nopeTimerRefuseResult,
+                    };
+                }
+                if (result != null && typeof result === 'object' && 'error' in result)
+                {
+                    break;
+                }
+                if (!this.isNopeStackActive())
+                {
+                    break;
+                }
+                if (
+                    result != null &&
+                    typeof result === 'object' &&
+                    'action' in result &&
+                    (result as { action: string }).action === 'waiting_for_play_or_not_nope_button'
+                )
+                {
+                    this.applyNopePhaseStatuses();
+                    break;
+                }
             }
         }
         else
         {
-            current_player_turn.time_limit-=1000;
+            const current_player = this.game.Players.find((p) => p.isTurn);
+            if (!current_player)
+            {
+                return {
+                    countdownUpdate: this.buildCountdownPayload(),
+                    gameEnded: this.isGameEnded(),
+                    nopeTimerRefuseResult,
+                };
+            }
+            let current_player_turn = current_player;
+
+            if (current_player.status === 'waiting_for_favor_card')
+            {
+                const giver = this.game.Players.find((p) => p.status === 'select_card_to_give');
+                if (giver)
+                {
+                    current_player_turn = giver;
+                }
+                if (current_player_turn.time_limit === 0)
+                {
+                    const [random_card] = current_player_turn.hand.splice(
+                        Math.floor(Math.random() * current_player_turn.hand.length),
+                        1,
+                    );
+                    this.setPlayerStatus(current_player_turn.id, 'playing');
+                    current_player.hand.push(random_card);
+                    current_player.status = 'playing';
+                }
+            }
+            else if (current_player.status === 'defuse_exploding_kitten')
+            {
+                if (current_player.time_limit === 0)
+                {
+                    const defuse_card = current_player.hand.find((c) => c.name === 'defuse')!;
+                    this.discardCards(current_player, [defuse_card]);
+                    const explodingkittens_card = current_player.hand.find((c) => c.name === 'exploding-kitten')!;
+                    current_player.hand = current_player.hand.filter((c) => c.name !== 'exploding-kitten');
+                    const placement = Math.floor(Math.random() * (this.game.deck.length + 1));
+                    this.game.deck.splice(placement, 0, explodingkittens_card);
+                    this.game.pendingExplodingKittenPlayerId = undefined;
+                }
+            }
+
+            if (current_player_turn.time_limit <= 0)
+            {
+                this.setPlayerStatus(current_player_turn.id, 'offline');
+                this.setPlayerAsDead(current_player_turn.id, 'timer');
+                if (!this.isGameEnded())
+                {
+                    this.nextTurn();
+                }
+            }
+            else
+            {
+                current_player_turn.time_limit -= 1000;
+            }
         }
-        return this.game.Players.map((p) =>{
-            return {
-                id: p.id,
-                name: p.name,
-                time_limit: p.time_limit,
-                isAlive: p.isAlive,
-            } 
-        });
+
+        return {
+            countdownUpdate: this.buildCountdownPayload(),
+            gameEnded: this.isGameEnded(),
+            nopeTimerRefuseResult,
+        };
+    }
+
+    public pullPendingDeathEvents(): { playerId: number; reason: string }[]
+    {
+        const out = this.pendingDeathEvents;
+        this.pendingDeathEvents = [];
+        return out;
     }
 
     public setPlayerStatus(playerId: Player['id'], status: Player['status'])
@@ -1062,20 +1216,21 @@ export class ExplodingkittensroomsService {
         player.status = status;
     }
 
-    public setPlayerAsDead(playerId: Player['id'])
+    public setPlayerAsDead(playerId: Player['id'], reason: string = 'eliminated')
     {
         const player = this.game.Players.find((p) => p.id === playerId)!;
         if (!player) return;
         player.status = 'dead';
         player.isAlive = false;
         player.order = this.game.Players.filter((p) => p.isAlive).length;
+        this.pendingDeathEvents.push({ playerId, reason });
     }
 
     public getValidCardNames(): CardType[] {
         return [
             'defuse', 'skip', 'attack', 'shuffle', 'see-future',
             'favor', 'nope', 'cat-tacocat', 'cat-hairy',
-            'cat-cattermelon', 'cat-rainbow', 'cat-beard', 'exploding-kitten',
+            'cat-cattermelon', 'cat-rainbow', 'cat-beard', 
         ];
     }
 

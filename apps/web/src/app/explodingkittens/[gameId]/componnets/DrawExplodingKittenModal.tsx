@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { tCard } from "../page";
+import type { Card as tCard } from '@ft_transcendence/shared';
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import { Card } from "./Card";
 import { Button } from "@/components/atoms/button";
@@ -17,7 +17,7 @@ export function DrawExplodingKittenModal({
   isOpen: boolean;
   onClose: () => void;
   hasDefuse: boolean;
-  onDefuse: (placement: 'top' | 'bottom' | number) => void;
+  onDefuse: (placement: number) => void;
   onExplode: () => void;
   deckSize: number;
 }) {

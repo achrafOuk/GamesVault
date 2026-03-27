@@ -9,16 +9,25 @@ export interface User
   name: string;
 }
 
+export type CreateExplodingKittensRoomOptions = {
+  turnTimeLimitMs?: number;
+};
+
 // handle the actions of each game, 
 // @Injectable()
 export class ExplodingkittensService {
     private rooms: Map<number, ExplodingkittensroomsService> = new Map();
     private roomCounter: number = 0;
 
-    public createRoom(players:User[])
+    public createRoom(players:User[], options?: CreateExplodingKittensRoomOptions)
     {
         const roomId = this.roomCounter++;
-        const new_room = new ExplodingkittensroomsService(roomId, players);
+        const envMs = process.env.EXPLODING_KITTENS_TURN_MS;
+        const parsedEnv = envMs != null && envMs !== '' ? Number.parseInt(envMs, 10) : Number.NaN;
+        const turnTimeLimitMs =
+            options?.turnTimeLimitMs ??
+            (Number.isFinite(parsedEnv) ? parsedEnv : undefined);
+        const new_room = new ExplodingkittensroomsService(roomId, players, { turnTimeLimitMs });
         this.rooms.set(roomId, new_room);
         return roomId;
     }
@@ -126,6 +135,8 @@ export class ExplodingkittensService {
             select_player: 'game:select_player',
             name_card: 'game:name_card',
             defuse_exploding_kitten: 'game:draw_exploding_kitten',
+            waiting_for_play_or_not_nope_button: 'game:waiting_for_play_or_not_nope_button',
+            waiting_for_player_response: '', // state is in game:update
         };
         
         if (player_status === "select_player")
