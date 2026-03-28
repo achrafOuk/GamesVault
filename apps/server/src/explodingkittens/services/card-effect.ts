@@ -1,5 +1,6 @@
 import {
 	Card,
+	CARDS_ASSETS,
 	CardType,
 	ExplodingkittensGame,
 	Player,
@@ -91,14 +92,7 @@ export class CardEffectHandler {
 		return { action: "attack", targetPlayerId: attackerId };
 	}
 
-	public handleMultipleCardsEffect(
-		cards: Card[],
-		player: Player,
-		options?: {
-			selected_player_id?: Player["id"];
-			selected_card_name?: CardType;
-		},
-	) {
+	public handleMultipleCardsEffect(player: Player) {
 		this.game.active_card_data = {
 			selector_player_id: player.id,
 			selected_player_id: undefined,
@@ -106,5 +100,95 @@ export class CardEffectHandler {
 		};
 		this.playerAction.setPlayerStatus(player, "select_player");
 		return { action: "two_of_a_kind" as const };
+	}
+
+	public handleCardsEffect(cards: Card[], player: Player) {
+		switch (cards.length) {
+			case 1:
+				return this.handle(cards[0], player);
+			case 2:
+				return this.handleMultipleCardsEffect(player);
+			case 3:
+				this.game.active_card_data = {
+					selector_player_id: player.id,
+					selected_player_id: undefined,
+					selected_card_name: "three_of_a_kind",
+				};
+				player.status = "select_player";
+				return { action: "three_of_a_kind" as const };
+		}
+	}
+
+	public hanldeGiveFavorCard(
+		player: Player,
+		selectedCardId: Card["id"],
+		timelimit: number,
+	) {
+		const requesterPlayer = this.game.Players.find(
+			(p) => p.id === this.game.active_card_data.selector_player_id,
+		)!;
+		const selectedCard = player?.hand.find((c) => c.id === selectedCardId)!;
+		player.hand = player.hand.filter((c) => c.id !== selectedCardId);
+		this.playerAction.resetPlayerTimeLimit(requesterPlayer, timelimit);
+		//console.log('hanldeGiveFavorCard: requesterPlayer:', requesterPlayer.time_limit);
+		// change the status of the players
+		this.playerAction.setPlayerStatus(requesterPlayer, "waiting");
+		this.playerAction.setPlayerStatus(player, "playing");
+		requesterPlayer.hand.push(selectedCard);
+	}
+
+	public handleDrawExplodingKittens(player: Player) {
+		const ekIndex = this.playerAction.getCardIndex(player, "exploding-kitten");
+		if (!this.playerAction.playerHasDefuseCard(player)) {
+			const [removedEk] = player.hand.splice(ekIndex, 1);
+			const randomIndex = Math.floor(
+				Math.random() * (this.game.deck.length + 1),
+			);
+			this.game.deck.splice(randomIndex, 0, removedEk);
+			this.playerAction.setPlayerAsDead(player);
+			this.turnService.nextTurn();
+		} else {
+			this.playerAction.setPlayerStatus(player, "defuse_exploding_kitten");
+		}
+		this.game.pendingExplodingKittenPlayerId = player.id;
+		return {
+			action: "draw_exploding_kitten",
+			card: CARDS_ASSETS["exploding-kitten"],
+		};
+	}
+
+	public resolveNameCard(
+		playerId: Player["id"],
+		cardName: CardType,
+		validCardNames: CardType[],
+	) {
+		const player = this.game.Players.find((p) => p.id === playerId);
+		if (!player) return { error: "player not found" };
+		if (player.status !== "name_card")
+			return { error: "you are not in name_card state" };
+
+		const targetId = this.game.active_card_data.selected_player_id;
+		if (targetId == null) return { error: "no target player selected" };
+
+		const target = this.game.Players.find((p) => p.id === targetId);
+		if (!target || !target.isAlive) return { error: "invalid target player" };
+
+		if (!validCardNames.includes(cardName))
+			return { error: "invalid card name" };
+
+		const cardIndex = target.hand.findIndex((c) => c.name === cardName);
+		if (cardIndex !== -1) {
+			const [transferredCard] = target.hand.splice(cardIndex, 1);
+			player.hand.push(transferredCard);
+		}
+
+		this.game.active_card_data = {
+			selector_player_id: undefined,
+			selected_player_id: undefined,
+			selected_card_name: undefined,
+		};
+		this.playerAction.resetStatusesAfterInteraction(player.id);
+
+		return { action: "resolved_three_of_a_kind" as const };
 	}
 }

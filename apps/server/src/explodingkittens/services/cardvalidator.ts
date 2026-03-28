@@ -50,7 +50,9 @@ export class CardValidator {
 			return { error: `you cannot select one of ${card}` };
 		}
 
-		return this.validateOwnership(player, selectedCards);
+		if (!this.validateOwnership(player, selectedCards)) {
+			return { error: `you cannot play cards you don't own` };
+		}
 	}
 
 	public handleValidateCards(
@@ -66,7 +68,7 @@ export class CardValidator {
 		}
 		// Validate the selected cards
 		const validateSelectedCards = this.validatePlayedCards(player!, cards);
-		if (typeof validateSelectedCards !== "boolean") {
+		if (validateSelectedCards) {
 			return validateSelectedCards.error;
 		}
 	}

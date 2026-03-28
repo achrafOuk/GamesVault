@@ -162,14 +162,6 @@ export class ExplodingkittensroomsService {
 		return this.game.Players;
 	}
 
-	// private shuffle(cards: Card[]): Card[] {
-	// 	for (let i = cards.length - 1; i > 0; i--) {
-	// 		const j = Math.floor(Math.random() * (i + 1));
-	// 		[cards[i], cards[j]] = [cards[j], cards[i]];
-	// 	}
-	// 	return cards;
-	// }
-
 	private giveDefuseCards(players: Player[], idCounter: number): Player[] {
 		return players.map((p) => ({
 			...p,
@@ -186,20 +178,6 @@ export class ExplodingkittensroomsService {
 		}
 		return players;
 	}
-
-	// private insertExplodingKittens(deck: Card[], idCounter: number): Card[] {
-	// 	// TODO: remove this
-	// 	// const count = 20;
-	// 	const count = this.game.Players.length - 1;
-	// 	for (let i = 0; i < count; i++) {
-	// 		const index = Math.floor(Math.random() * deck.length);
-	// 		deck.splice(index, 0, {
-	// 			id: idCounter++,
-	// 			...CARDS_ASSETS["exploding-kitten"],
-	// 		});
-	// 	}
-	// 	return deck;
-	// }
 
 	public nextTurn(
 		currentPlayerDrawCount: number = 1,
@@ -229,31 +207,6 @@ export class ExplodingkittensroomsService {
 		}
 	}
 
-	// player can skip the turn
-	// private skipTurn(player: Player) {
-	// 	const game = this.game;
-	// 	let currentPlayer = game.Players.find((p) => {
-	// 		return p.id === player.id;
-	// 	});
-	// 	if (currentPlayer?.draw_count != null) {
-	// 		currentPlayer.draw_count = 0;
-	// 	}
-	// 	// this.turnService.nextTurn(game);
-	// 	this.nextTurn();
-	// }
-
-	// private seeTheFuture() {
-	// 	//  see the future: see the 3 top cards from the deck
-	// 	return this.game.deck.slice(0, 3);
-	// }
-
-	// private attack_player(attackerId: Player["id"]) {
-	// 	// the attacker skip its turn and does not draw a card and the next player draw 2 cards
-	// 	const attacker = this.game.Players.find((p) => p.id === attackerId);
-	// 	this.nextTurn(0, 2);
-	// 	attacker!.draw_count = 0;
-	// }
-
 	private discardCards(player: Player, cards: Card[]) {
 		// for (const card of cards) { // }
 		cards.forEach((card) => {
@@ -263,39 +216,6 @@ export class ExplodingkittensroomsService {
 				this.game.discard.push(removed);
 			}
 		});
-	}
-
-	private handleOneCardEffect(card: Card, player: Player) {
-		const result = this.cardEffect.handle(card, player);
-		if (result && (result.action === "skip" || result.action === "attack")) {
-			this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
-		}
-		return result;
-	}
-
-	private resetStatusesAfterInteraction(requesterPlayerId: Player["id"]) {
-		this.game.Players.forEach((p) => {
-			if (p.id === requesterPlayerId) {
-				p.status = "thinking";
-			} else if (p.isAlive) {
-				p.status = "waiting";
-			}
-		});
-	}
-
-	private hanldeGiveFavorCard(player: Player, selectedCardId: Card["id"]) {
-		// TODO: handle protection: check if the player is the selector player and see if the selected card is the same as the active card
-		const requesterPlayer = this.game.Players.find(
-			(p) => p.id === this.game.active_card_data.selector_player_id,
-		)!;
-		const selectedCard = player?.hand.find((c) => c.id === selectedCardId)!;
-		player.hand = player.hand.filter((c) => c.id !== selectedCardId);
-		this.playerAction.resetPlayerTimeLimit(requesterPlayer, this.timelimit);
-		//console.log('hanldeGiveFavorCard: requesterPlayer:', requesterPlayer.time_limit);
-		// change the status of the players
-		this.setPlayerStatus(requesterPlayer.id, "waiting");
-		this.setPlayerStatus(player.id, "playing");
-		requesterPlayer.hand.push(selectedCard);
 	}
 
 	// nope card logic
@@ -369,48 +289,6 @@ export class ExplodingkittensroomsService {
 		});
 	}
 
-	private handleMultipleCardsEffect(cards: Card[], player: Player) {
-		// return this.cardEffect.handleMultipleCardsEffect(cards, player);
-		if (cards.length === 2) {
-			this.game.active_card_data = {
-				selector_player_id: player.id,
-				selected_player_id: undefined,
-				selected_card_name: "two_of_a_kind",
-			};
-			this.setPlayerStatus(player.id, "select_player");
-			return { action: "two_of_a_kind" as const };
-		}
-		// if (
-		// 	cards.length === 3 &&
-		// 	options?.selected_player_id != null &&
-		// 	options?.selected_card_name != null
-		// ) {
-		// 	const target = this.game.Players.find(
-		// 		(p) => p.id === options.selected_player_id,
-		// 	);
-		// 	if (!target || !target.isAlive) {
-		// 		return { error: "invalid target player" };
-		// 	}
-		// 	const cardIndex = target.hand.findIndex(
-		// 		(c) => c.name === options.selected_card_name,
-		// 	);
-		// 	let transferred = false;
-		// 	if (cardIndex !== -1) {
-		// 		const [transferredCard] = target.hand.splice(cardIndex, 1);
-		// 		player.hand.push(transferredCard);
-		// 		transferred = true;
-		// 	}
-		// 	this.game.active_card_data = {
-		// 		selector_player_id: undefined,
-		// 		selected_player_id: undefined,
-		// 		selected_card_name: undefined,
-		// 	};
-		// 	this.resetStatusesAfterInteraction(player.id);
-		// 	return { action: "resolved_three_of_a_kind" as const, transferred };
-		// }
-		return true;
-	}
-
 	private resolveTwoOfAKind(attacker: Player, attacked: Player) {
 		if (attacked.hand.length === 0) {
 			return { error: "target player has no cards" as const };
@@ -423,7 +301,7 @@ export class ExplodingkittensroomsService {
 			selected_player_id: undefined,
 			selected_card_name: undefined,
 		};
-		this.resetStatusesAfterInteraction(attacker.id);
+		this.playerAction.resetStatusesAfterInteraction(attacker.id);
 		return { action: "resolved_two_of_a_kind" as const };
 	}
 
@@ -559,68 +437,42 @@ export class ExplodingkittensroomsService {
 		// check if the player draw exploding kitten
 		const draw_exploding_kitten =
 			this.playerAction.playerDrawExplotionKittens(player);
-		// this.nextTurn();
 		if (draw_exploding_kitten) {
-			// const ekCard = player.hand.find((c) => c.name === "exploding-kitten")!;
-			const ekIndex = this.playerAction.getCardIndex(
-				player,
-				"exploding-kitten",
-			);
-			if (!this.playerAction.playerHasDefuseCard(player)) {
-				const [removedEk] = player.hand.splice(ekIndex, 1);
-				const randomIndex = Math.floor(
-					Math.random() * (this.game.deck.length + 1),
-				);
-				this.game.deck.splice(randomIndex, 0, removedEk);
-				this.setPlayerAsDead(player.id);
-				this.nextTurn();
-			} else {
-				this.setPlayerStatus(player.id, "defuse_exploding_kitten");
-			}
-			this.game.pendingExplodingKittenPlayerId = player.id;
-			return {
-				action: "draw_exploding_kitten",
-				card: CARDS_ASSETS["exploding-kitten"],
-			};
+			return this.cardEffect.handleDrawExplodingKittens(player);
 		}
+		// if (draw_exploding_kitten) {
+		// 	// const ekCard = player.hand.find((c) => c.name === "exploding-kitten")!;
+		// 	const ekIndex = this.playerAction.getCardIndex(
+		// 		player,
+		// 		"exploding-kitten",
+		// 	);
+		// 	if (!this.playerAction.playerHasDefuseCard(player)) {
+		// 		const [removedEk] = player.hand.splice(ekIndex, 1);
+		// 		const randomIndex = Math.floor(
+		// 			Math.random() * (this.game.deck.length + 1),
+		// 		);
+		// 		this.game.deck.splice(randomIndex, 0, removedEk);
+		// 		this.setPlayerAsDead(player.id);
+		// 		this.nextTurn();
+		// 	} else {
+		// 		this.setPlayerStatus(player.id, "defuse_exploding_kitten");
+		// 	}
+		// 	this.game.pendingExplodingKittenPlayerId = player.id;
+		// 	return {
+		// 		action: "draw_exploding_kitten",
+		// 		card: CARDS_ASSETS["exploding-kitten"],
+		// 	};
+		// }
 		this.nextTurn();
 		return true;
 	}
 
-	// public handleValidateCards(
-	// 	move: Extract<MakeMove, { action: "play_card" }>,
-	// 	player: Player,
-	// ) {
-	// 	const cardIds: number[] = move.selected_card as number[];
-	// 	// resolve the cards from the hand
-	// 	const cards = this.resolveCardsFromHand(player!, cardIds);
-	// 	//////console.log("resolved cards:", cards);
-	// 	if (!cards) {
-	// 		return { error: "you cannot play card(s) you don't have" };
-	// 	}
-	// 	// Validate the selected cards
-	// 	const validateSelectedCards = this.validatePlayedCards(player!, cards);
-	// 	if (typeof validateSelectedCards !== "boolean") {
-	// 		return validateSelectedCards.error;
-	// 	}
-	// }
-
 	private handleCardsEffect(cards: Card[], player: Player) {
-		if (cards.length === 1) {
-			return this.handleOneCardEffect(cards[0], player);
-		} else if (cards.length === 2) {
-			const result = this.handleMultipleCardsEffect(cards, player!);
-			console.log("result of 2 kind:", result);
-			return result;
-		} else if (cards.length === 3) {
-			this.game.active_card_data = {
-				selector_player_id: player.id,
-				selected_player_id: undefined,
-				selected_card_name: "three_of_a_kind",
-			};
-			player.status = "select_player";
-			return { action: "three_of_a_kind" as const };
+		const effect = this.cardEffect.handleCardsEffect(cards, player);
+		if (effect && (effect.action === "skip" || effect.action === "attack")) {
+			this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 		}
+		return effect;
 	}
 
 	public resolveActiveCardStack():
@@ -678,14 +530,14 @@ export class ExplodingkittensroomsService {
 		if (!cards) {
 			return { error: "you cannot give a card you don't have" };
 		}
-		this.hanldeGiveFavorCard(player, cardId);
+		this.cardEffect.hanldeGiveFavorCard(player, cardId, this.timelimit);
 		this.game.active_card_data = {
 			selector_player_id: undefined,
 			selected_player_id: undefined,
 			selected_card_name: undefined,
 		};
 		const requesterId = this.game.active_card_data.selector_player_id!;
-		this.resetStatusesAfterInteraction(requesterId);
+		this.playerAction.resetStatusesAfterInteraction(requesterId);
 		return {
 			action: "resolved_favor_card" as const,
 			requesterPlayerId: requesterId,
@@ -1000,48 +852,43 @@ export class ExplodingkittensroomsService {
 	}
 
 	public resolveNameCard(playerId: Player["id"], cardName: CardType) {
-		const player = this.game.Players.find((p) => p.id === playerId);
-		if (!player) return { error: "player not found" };
-		if (player.status !== "name_card")
-			return { error: "you are not in name_card state" };
-
-		const targetId = this.game.active_card_data.selected_player_id;
-		if (targetId == null) return { error: "no target player selected" };
-
-		const target = this.game.Players.find((p) => p.id === targetId);
-		if (!target || !target.isAlive) return { error: "invalid target player" };
-
 		const validCardNames = this.getValidCardNames();
-		if (!validCardNames.includes(cardName))
-			return { error: "invalid card name" };
+		return this.cardEffect.resolveNameCard(playerId, cardName, validCardNames);
+		// const player = this.game.Players.find((p) => p.id === playerId);
+		// if (!player) return { error: "player not found" };
+		// if (player.status !== "name_card")
+		// 	return { error: "you are not in name_card state" };
 
-		const cardIndex = target.hand.findIndex((c) => c.name === cardName);
-		if (cardIndex !== -1) {
-			const [transferredCard] = target.hand.splice(cardIndex, 1);
-			player.hand.push(transferredCard);
-		}
+		// const targetId = this.game.active_card_data.selected_player_id;
+		// if (targetId == null) return { error: "no target player selected" };
 
-		this.game.active_card_data = {
-			selector_player_id: undefined,
-			selected_player_id: undefined,
-			selected_card_name: undefined,
-		};
-		this.resetStatusesAfterInteraction(player.id);
+		// const target = this.game.Players.find((p) => p.id === targetId);
+		// if (!target || !target.isAlive) return { error: "invalid target player" };
 
-		return { action: "resolved_three_of_a_kind" as const };
+		// const validCardNames = this.getValidCardNames();
+		// if (!validCardNames.includes(cardName))
+		// 	return { error: "invalid card name" };
+
+		// const cardIndex = target.hand.findIndex((c) => c.name === cardName);
+		// if (cardIndex !== -1) {
+		// 	const [transferredCard] = target.hand.splice(cardIndex, 1);
+		// 	player.hand.push(transferredCard);
+		// }
+
+		// this.game.active_card_data = {
+		// 	selector_player_id: undefined,
+		// 	selected_player_id: undefined,
+		// 	selected_card_name: undefined,
+		// };
+		// this.playerAction.resetStatusesAfterInteraction(player.id);
+
+		// return { action: "resolved_three_of_a_kind" as const };
 	}
 
 	public setFvorPlayerStatus(
 		requesterPlayerId: Player["id"],
 		selectedPlayerId: Player["id"],
 	) {
-		// const requesterPlayer = this.game.Players.find(
-		// 	(p) => p.id === requesterPlayerId,
-		// )!;
-		// const selectedPlayer = this.game.Players.find(
-		// 	(p) => p.id === selectedPlayerId,
-		// )!;
-
 		this.setPlayerStatus(requesterPlayerId, "waiting_for_favor_card");
 		this.setPlayerStatus(selectedPlayerId, "select_card_to_give");
 	}

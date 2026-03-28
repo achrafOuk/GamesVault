@@ -61,7 +61,6 @@ export class DeckServiceService {
 	public buildDeck(): void {
 		this.addCardsIntoDeck();
 		this.shuffleDeck();
-		console.log("deck:", this.deck.length);
 	}
 
 	public getDeck(): Card[] {

@@ -157,4 +157,14 @@ export class PlayerAction {
 			// console.log('player status:', p.status);
 		});
 	}
+
+	public resetStatusesAfterInteraction(requesterPlayerId: Player["id"]) {
+		this.game.Players.forEach((p) => {
+			if (p.id === requesterPlayerId) {
+				p.status = "thinking";
+			} else if (p.isAlive) {
+				p.status = "waiting";
+			}
+		});
+	}
 }
