@@ -5,7 +5,7 @@ export class PlayerAdapter {
 		player: Pick<Player, "id" | "name">,
 		timelimit: number,
 	): Player {
-		return {
+		const result: Player = {
 			...player,
 			hand: [],
 			isAlive: true,
@@ -16,6 +16,8 @@ export class PlayerAdapter {
 			time_limit: timelimit,
 			response_to_nope: false,
 		};
+		console.log("result;", result);
+		return result;
 	}
 
 	playerToOpponents(player: Player, isTurn: boolean) {

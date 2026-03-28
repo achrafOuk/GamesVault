@@ -51,6 +51,7 @@ export class TurnService {
 	}
 
 	public determinePlayOrder() {
+		console.log("turn service:", this.game);
 		this.game.turnOrder = [...this.game.Players]
 			.sort(() => Math.random() - 0.5)
 			.map((p) => p.id);

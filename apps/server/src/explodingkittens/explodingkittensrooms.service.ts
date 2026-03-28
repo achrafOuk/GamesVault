@@ -15,6 +15,7 @@ import { RemoteSocket } from "socket.io";
 import { DeckServiceService } from "./services/deck-service.service";
 import { TurnService } from "./services/turn.service";
 import { PlayerAdapter } from "./services/player.adapter";
+import { PlayerAction } from "./services/playeraction";
 
 // class that handle the game logic of each room, and store the game data
 //  this class does: handle turn, handle effect, validate player movement
@@ -39,41 +40,17 @@ export class ExplodingkittensroomsService {
 	private readonly timelimit: number;
 	private readonly turnService: TurnService;
 	private readonly playerAdapter: PlayerAdapter;
-
-	private initPlayerData(player: Pick<Player, "id" | "name">): Player {
-		return {
-			...player,
-			hand: [],
-			isAlive: true,
-			draw_count: 1,
-			status: "waiting",
-			order: 0,
-			isTurn: false,
-			time_limit: this.timelimit,
-			response_to_nope: false,
-		};
-	}
-
-	private resetPlayerTimeLimit(player: Player) {
-		player.time_limit = this.timelimit;
-	}
-
-	private resetAllAlivePlayersTimeLimits() {
-		this.game.Players.forEach((p) => {
-			if (p.isAlive) {
-				this.resetPlayerTimeLimit(p);
-			}
-		});
-	}
+	private readonly playerAction: PlayerAction;
 
 	constructor(
 		roomId: ExplodingkittensGame["id"],
 		players: Pick<Player, "id" | "name">[],
 	) {
 		this.timelimit = DEFAULT_EK_TURN_MS;
-		const players_data = players.map((p) => this.initPlayerData(p));
-		this.turnService = new TurnService(this.game);
 		this.playerAdapter = new PlayerAdapter();
+		const players_data = players.map((p) =>
+			this.playerAdapter.initPlayerData(p, this.timelimit),
+		);
 		this.game = {
 			id: roomId,
 			Players: players_data,
@@ -90,6 +67,8 @@ export class ExplodingkittensroomsService {
 			active_card_stack: [],
 			currentTurnIndex: 0,
 		};
+		this.turnService = new TurnService(this.game);
+		this.playerAction = new PlayerAction(this.game);
 		this.turnService.determinePlayOrder();
 	}
 
@@ -113,8 +92,7 @@ export class ExplodingkittensroomsService {
 	}
 
 	public getPlayerStatus(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId)!;
-		return player.status;
+		return this.playerAction.getPlayerStatus(playerId);
 	}
 
 	public getGameData(clientId: Player["id"]) {
@@ -160,26 +138,18 @@ export class ExplodingkittensroomsService {
 			discard: [],
 			player: { ...player, isTurn: false, status: "waiting" },
 			opponents: this.game.Players.filter((p) => p.id !== clientId).map(
-				(p) => ({
-					hand_count: 0,
-					id: p.id,
-					name: p.name,
-					isAlive: p.isAlive,
-					isTurn: false,
-					draw_count: p.draw_count,
-					status: "waiting" as const,
-					time_limit: p.time_limit,
-				}),
+				(player) => {
+					return this.playerAdapter.playerToOpponents(
+						player,
+						this.turnService.isPlayerTurn(player.id),
+					);
+				},
 			),
 		};
 	}
 
 	public getRoomPlayers() {
 		return this.game.Players;
-	}
-
-	public isPlayerInRoom(playerId: Player["id"]) {
-		return this.game.Players.some((p) => p.id === playerId);
 	}
 
 	private shuffle(cards: Card[]): Card[] {
@@ -225,28 +195,25 @@ export class ExplodingkittensroomsService {
 		currentPlayerDrawCount: number = 1,
 		nextPlayerDrawCount: number = 1,
 	) {
-		this.turnService.nextTurn();
+		this.turnService.nextTurn(currentPlayerDrawCount, nextPlayerDrawCount);
 		this.turnService.setCurrentPlayerTurn();
-		this.resetAllAlivePlayersTimeLimits();
+		this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 	}
 
 	// -------------------------------
 	// Game management
 	// -------------------------------
 	private isPlayerTurn(playerId: Player["id"]) {
-		if (!this.isPlayerInRoom(playerId)) {
+		if (!this.playerAction.isPlayerInRoom(playerId)) {
 			return;
 		}
 		return this.turnService.isPlayerTurn(playerId);
-		////console.log("is player turn:", this.game.turnOrder[this.game.currentTurnIndex] === playerId);
-		// return this.game.turnOrder[this.game.currentTurnIndex] === playerId;
 	}
 
 	private drawCard(player: Pick<Player, "id" | "draw_count">) {
 		const game = this.game;
-		// this won't be empty
+		// the deck will never be empty
 		for (let i = 0; i < player.draw_count; i++) {
-			// the deck will never be empty
 			const card = game.deck.shift()!;
 			const p1 = game.Players.find((p: Player) => {
 				return p.id === player.id;
@@ -303,7 +270,6 @@ export class ExplodingkittensroomsService {
 	private attack_player(attackerId: Player["id"]) {
 		// the attacker skip its turn and does not draw a card and the next player draw 2 cards
 		const attacker = this.game.Players.find((p) => p.id === attackerId);
-		const game = this.game;
 		this.nextTurn(0, 2);
 		attacker!.draw_count = 0;
 	}
@@ -325,9 +291,6 @@ export class ExplodingkittensroomsService {
 		// for (const card of cards) { // }
 		cards.forEach((card) => {
 			const idx = player.hand.findIndex((c) => c.id === card.id);
-			if (cards[0].name === "nope") {
-				//console.log('discarding card:', card.name, 'idx:', idx);
-			}
 			if (idx !== -1) {
 				const [removed] = player.hand.splice(idx, 1);
 				this.game.discard.push(removed);
@@ -352,7 +315,8 @@ export class ExplodingkittensroomsService {
 				selected_player_id: undefined,
 				selected_card_name: card.name,
 			};
-			this.setPlayerStatus(player.id, "select_player");
+			// this.setPlayerStatus(player.id, "select_player");
+			this.playerAction.setPlayerStatus(player, "select_player");
 			////console.log('handleOneCardEffect: favor card:', card.name, 'playerId:', player.id, 'status:', player.status)
 			return { action: "favor" };
 		}
@@ -375,7 +339,7 @@ export class ExplodingkittensroomsService {
 		)!;
 		const selectedCard = player?.hand.find((c) => c.id === selectedCardId)!;
 		player.hand = player.hand.filter((c) => c.id !== selectedCardId);
-		this.resetPlayerTimeLimit(requesterPlayer);
+		this.playerAction.resetPlayerTimeLimit(requesterPlayer, this.timelimit);
 		//console.log('hanldeGiveFavorCard: requesterPlayer:', requesterPlayer.time_limit);
 		// change the status of the players
 		this.setPlayerStatus(requesterPlayer.id, "waiting");
@@ -567,18 +531,9 @@ export class ExplodingkittensroomsService {
 		return this.game.Players.filter((p) => p.id !== playerId);
 	}
 
-	public isPlayerAlive(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId);
-		return player != null && player.isAlive;
-	}
-
 	/** Alive and not eliminated by timeout / disconnect (spectate-only otherwise). */
 	public canPlayerTakeAction(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId);
-		if (!player) return false;
-		return (
-			player.isAlive && player.status !== "offline" && player.status !== "dead"
-		);
+		return this.playerAction.isPlayerAlive(playerId);
 	}
 
 	public handleValidateNope(playerId: Player["id"]) {
@@ -603,10 +558,7 @@ export class ExplodingkittensroomsService {
 	}
 
 	public getCurrentPlayerWhoIsPLaying() {
-		// console.log('active players:', this.game.Players );
-
-		const currentPlayer = this.game.Players.find((p) => p.isTurn)!;
-		return currentPlayer;
+		return this.playerAction.getCurrentPlayerWhoIsPlaying();
 	}
 
 	public handleRefuseToPlayNope(playerId: Player["id"]) {
@@ -660,30 +612,30 @@ export class ExplodingkittensroomsService {
 		this.drawCard(player);
 		this.clearActiveCardStack();
 		// check if the player draw exploding kitten
-		if (this.playerDrawExplotionKittens(player.hand)) {
-			const ekCard = player.hand.find((c) => c.name === "exploding-kitten")!;
-			if (player.hand.find((c) => c.name === "defuse") === undefined) {
-				const ekIndex = player.hand.findIndex(
-					(c) => c.name === "exploding-kitten",
-				)!;
+		const draw_exploding_kitten =
+			this.playerAction.playerDrawExplotionKittens(player);
+		// this.nextTurn();
+		if (draw_exploding_kitten) {
+			// const ekCard = player.hand.find((c) => c.name === "exploding-kitten")!;
+			const ekIndex = this.playerAction.getCardIndex(
+				player,
+				"exploding-kitten",
+			);
+			if (!this.playerAction.playerHasDefuseCard(player)) {
 				const [removedEk] = player.hand.splice(ekIndex, 1);
 				const randomIndex = Math.floor(
 					Math.random() * (this.game.deck.length + 1),
 				);
 				this.game.deck.splice(randomIndex, 0, removedEk);
-				this.setPlayerAsDead(player.id, "exploding_kitten");
+				this.setPlayerAsDead(player.id);
 				this.nextTurn();
 			} else {
 				this.setPlayerStatus(player.id, "defuse_exploding_kitten");
-				////console.log('player status after defuse exploding kitten:', player.status);
 			}
 			this.game.pendingExplodingKittenPlayerId = player.id;
-			// this.nextTurn();
-			return { action: "draw_exploding_kitten", card: ekCard };
+			return { action: "draw_exploding_kitten", card: [] };
 		}
 		this.nextTurn();
-		// this.turnService.nextTurn(this.game);
-		// player.status = 'waiting';
 		return true;
 	}
 
@@ -883,25 +835,7 @@ export class ExplodingkittensroomsService {
 	}
 
 	public playerHasNopeCard(playerId: Player["id"]) {
-		let last_nope_owner = -1;
-		if (this.game.active_card_stack.length) {
-			last_nope_owner =
-				this.game.active_card_stack[this.game.active_card_stack.length - 1]
-					.player_id;
-			if (last_nope_owner === playerId) {
-				return false;
-			}
-		}
-		const player = this.game.Players.find((p) => p.id === playerId)!;
-		if (!player.isAlive) {
-			return false;
-		}
-		const hasNope = player.hand.some((c) => c.name === "nope");
-		return hasNope && !player.response_to_nope;
-	}
-
-	private playerDrawExplotionKittens(hand: Card[]) {
-		return hand.some((card) => card.name === "exploding-kitten");
+		return this.playerAction.canPlayerPlaysNope(playerId);
 	}
 
 	private handleExplodingKittenResolution(
@@ -940,7 +874,7 @@ export class ExplodingkittensroomsService {
 			const [removedEk] = player.hand.splice(ekIndex, 1);
 			this.game.discard.push(removedEk);
 			game.pendingExplodingKittenPlayerId = undefined;
-			this.setPlayerAsDead(playerId, "exploding_kitten");
+			this.setPlayerAsDead(playerId);
 			this.nextTurn();
 			// this.turnService.nextTurn(this.game);
 			return true;
@@ -949,26 +883,13 @@ export class ExplodingkittensroomsService {
 		return { error: "invalid move" };
 	}
 
-	public getPlayerHand(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId);
-		if (!player) return [];
-		return player.hand;
-	}
-	public getAlivePlayersCount() {
-		return this.game.Players.filter((p) => p.isAlive).length;
-	}
 	public isGameEnded() {
-		return this.game.Players.filter((p) => p.isAlive).length <= 1;
+		return this.playerAction.getAlivePlayersCount() <= 1;
 	}
 
+	// get the order of each player when the game, lower the better
 	public getGameOrder() {
-		return this.game.Players.map((p: Player) => {
-			return {
-				id: p.id,
-				name: p.name,
-				order: p.order,
-			};
-		}).sort((a, b) => a.order - b.order);
+		return this.playerAction.getGameOrder();
 	}
 
 	public getPlayers() {
@@ -977,12 +898,6 @@ export class ExplodingkittensroomsService {
 
 	public setGameStatus(status: "waiting" | "ongoing" | "ended") {
 		this.game.status = status;
-	}
-
-	public getPlayerTimeLimit(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId)!;
-		if (!player) return null;
-		return player.time_limit;
 	}
 
 	private buildCountdownPayload(): {
@@ -1108,7 +1023,7 @@ export class ExplodingkittensroomsService {
 
 			if (current_player_turn.time_limit <= 0) {
 				this.setPlayerStatus(current_player_turn.id, "offline");
-				this.setPlayerAsDead(current_player_turn.id, "timer");
+				this.setPlayerAsDead(current_player_turn.id);
 				if (!this.isGameEnded()) {
 					this.nextTurn();
 					// this.turnService.nextTurn(this.game);
@@ -1127,20 +1042,13 @@ export class ExplodingkittensroomsService {
 
 	public setPlayerStatus(playerId: Player["id"], status: Player["status"]) {
 		const player = this.game.Players.find((p) => p.id === playerId)!;
-		if (!player) return;
-		player.status = status;
+		this.playerAction.setPlayerStatus(player, status);
 	}
 
-	public setPlayerAsDead(
-		playerId: Player["id"],
-		reason: string = "eliminated",
-	) {
+	public setPlayerAsDead(playerId: Player["id"]) {
 		const player = this.game.Players.find((p) => p.id === playerId)!;
 		if (!player) return;
-		player.status = "dead";
-		player.isAlive = false;
-		player.order = this.game.Players.filter((p) => p.isAlive).length;
-		// this.pendingDeathEvents.push({ playerId, reason });
+		this.playerAction.setPlayerAsDead(player);
 	}
 
 	public getValidCardNames(): CardType[] {
@@ -1241,7 +1149,6 @@ export class ExplodingkittensroomsService {
 	}
 
 	getPlayerTime(playerId: Player["id"]) {
-		const player = this.game.Players.find((p) => p.id === playerId)!;
-		return player.time_limit;
+		return this.playerAction.getPlayerTime(playerId);
 	}
 }
