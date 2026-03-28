@@ -1,6 +1,7 @@
 import {
 	CardType,
 	ExplodingkittensGame,
+	MakeMove,
 	Player,
 } from "@ft_transcendence/shared";
 
@@ -129,6 +130,31 @@ export class PlayerAction {
 			if (p.isAlive) {
 				this.resetPlayerTimeLimit(p, timelimit);
 			}
+		});
+	}
+
+	public getOtherPlayersInTheRoom(playerId: Player["id"]) {
+		// get other players in the room except the player itself
+		return this.game.Players.filter((p) => p.id !== playerId);
+	}
+
+	public canPlayCard(move: MakeMove, player: Player) {
+		return move.action === "play_card" && player.status !== "thinking";
+	}
+
+	public canEndTurn(move: MakeMove, player: Player) {
+		return move.action === "end_turn" && player.status !== "thinking";
+	}
+
+	public setCanPlayNopeCard(playerId: Player["id"], canNegate: boolean) {
+		const player = this.game.Players.find((p) => p.id === playerId)!;
+		player.response_to_nope = canNegate;
+	}
+
+	public resetCanPlayNopeCard() {
+		this.game.Players.forEach((p) => {
+			this.setCanPlayNopeCard(p.id, false);
+			// console.log('player status:', p.status);
 		});
 	}
 }
