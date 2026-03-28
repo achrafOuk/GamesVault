@@ -31,12 +31,21 @@ export class TurnService {
 				(this.game.currentTurnIndex + 1) % totalPlayers;
 			const nextPlayerId = this.game.turnOrder[this.game.currentTurnIndex];
 			const nextPlayer = this.game.Players.find((p) => p.id === nextPlayerId);
+			console.log(
+				"in turn before:",
+				this.game.Players.map((p) => `${p.id} ${p.status}`),
+			);
 			if (nextPlayer?.isAlive) {
 				nextPlayer.draw_count = nextPlayerDrawCount;
+				console.log(
+					"in turn:",
+					this.game.Players.map((p) => `${p.id} ${p.status}`),
+				);
 				break;
 			}
 			this.game.currentTurnIndex += 1;
 		} while (true);
+		this.setCurrentPlayer(this.game);
 	}
 
 	public setCurrentPlayerTurn() {
@@ -60,5 +69,15 @@ export class TurnService {
 
 	public getCurrentPlayer() {
 		return this.game.Players.find((p) => p.isTurn);
+	}
+
+	private setCurrentPlayer(game: ExplodingkittensGame) {
+		////console.log("setCurrentPlayer: game.turnOrder:", );
+		game.Players = game.Players.map((p) => ({
+			...p,
+			isTurn: p.id === game.turnOrder[game.currentTurnIndex],
+			status:
+				p.id === game.turnOrder[game.currentTurnIndex] ? "thinking" : "waiting",
+		}));
 	}
 }

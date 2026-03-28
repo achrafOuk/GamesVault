@@ -45,7 +45,7 @@ export class CardValidator {
 		if (!this.validateCardsAreSame(selectedCards)) {
 			return { error: "All cards must be of the same type" };
 		}
-		if (!this.validateSingleCardRules(selectedCards)) {
+		if (this.validateSingleCardRules(selectedCards)) {
 			const card = selectedCards[0].name;
 			return { error: `you cannot select one of ${card}` };
 		}

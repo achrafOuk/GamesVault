@@ -138,11 +138,11 @@ export class PlayerAction {
 		return this.game.Players.filter((p) => p.id !== playerId);
 	}
 
-	public canPlayCard(move: MakeMove, player: Player) {
+	public cannotPlayCard(move: MakeMove, player: Player) {
 		return move.action === "play_card" && player.status !== "thinking";
 	}
 
-	public canEndTurn(move: MakeMove, player: Player) {
+	public cannotEndTurn(move: MakeMove, player: Player) {
 		return move.action === "end_turn" && player.status !== "thinking";
 	}
 

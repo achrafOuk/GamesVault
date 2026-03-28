@@ -17,6 +17,7 @@ import { TurnService } from "./services/turn.service";
 import { PlayerAdapter } from "./services/player.adapter";
 import { PlayerAction } from "./services/playeraction";
 import { CardValidator } from "./services/cardvalidator";
+import { CardEffectHandler } from "./services/card-effect";
 
 // class that handle the game logic of each room, and store the game data
 //  this class does: handle turn, handle effect, validate player movement
@@ -43,6 +44,7 @@ export class ExplodingkittensroomsService {
 	private readonly playerAdapter: PlayerAdapter;
 	private readonly playerAction: PlayerAction;
 	private readonly cardValidator: CardValidator;
+	private readonly cardEffect: CardEffectHandler;
 
 	constructor(
 		roomId: ExplodingkittensGame["id"],
@@ -72,6 +74,11 @@ export class ExplodingkittensroomsService {
 		this.turnService = new TurnService(this.game);
 		this.playerAction = new PlayerAction(this.game);
 		this.cardValidator = new CardValidator();
+		this.cardEffect = new CardEffectHandler(
+			this.game,
+			this.playerAction,
+			this.turnService,
+		);
 		this.turnService.determinePlayOrder();
 	}
 
@@ -86,10 +93,10 @@ export class ExplodingkittensroomsService {
 		const deckService = new DeckServiceService(game.Players.length);
 		deckService.buildDeck();
 		game.deck = deckService.getDeck();
-
 		game.Players = this.giveDefuseCards(game.Players, game.deck.length);
 		game.Players = this.dealInitialCards(game.deck, game.Players);
-		game.deck = this.insertExplodingKittens(game.deck, game.deck.length);
+		deckService.insertExplodingKittens();
+		game.deck = deckService.getDeck();
 		this.turnService.setCurrentPlayerTurn();
 		game.status = "ongoing";
 	}
@@ -203,9 +210,6 @@ export class ExplodingkittensroomsService {
 		this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 	}
 
-	// -------------------------------
-	// Game management
-	// -------------------------------
 	private isPlayerTurn(playerId: Player["id"]) {
 		if (!this.playerAction.isPlayerInRoom(playerId)) {
 			return;
@@ -225,7 +229,7 @@ export class ExplodingkittensroomsService {
 		}
 	}
 
-	// player can skip it turn
+	// player can skip the turn
 	private skipTurn(player: Player) {
 		const game = this.game;
 		let currentPlayer = game.Players.find((p) => {
@@ -250,19 +254,6 @@ export class ExplodingkittensroomsService {
 		attacker!.draw_count = 0;
 	}
 
-	private resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {
-		const resolved: Card[] = [];
-		for (const id of ids) {
-			////console.log("id:", typeof id, typeof  player.hand[0].id);
-			const card = player.hand.find((c) => c.id === id);
-			if (!card) {
-				return null;
-			}
-			resolved.push(card);
-		}
-		return resolved;
-	}
-
 	private discardCards(player: Player, cards: Card[]) {
 		// for (const card of cards) { // }
 		cards.forEach((card) => {
@@ -275,27 +266,38 @@ export class ExplodingkittensroomsService {
 	}
 
 	private handleOneCardEffect(card: Card, player: Player) {
-		if (card.name === "skip") {
-			this.skipTurn(player);
-			return { action: "skip" };
-		} else if (card.name === "see-future") {
-			return { action: "see_future", cards: this.seeTheFuture() };
-		} else if (card.name === "shuffle") {
-			this.shuffle(this.game.deck);
-			return { action: "shuffle" };
-		} else if (card.name === "attack") {
-			return this.attack_player(player.id);
-		} else if (card.name === "favor") {
-			this.game.active_card_data = {
-				selector_player_id: player.id,
-				selected_player_id: undefined,
-				selected_card_name: card.name,
-			};
-			// this.setPlayerStatus(player.id, "select_player");
-			this.playerAction.setPlayerStatus(player, "select_player");
-			////console.log('handleOneCardEffect: favor card:', card.name, 'playerId:', player.id, 'status:', player.status)
-			return { action: "favor" };
+		console.log(
+			"before:",
+			this.game.Players.map((p) => `${p.id} ${p.status}`),
+		);
+		const result = this.cardEffect.handle(card, player);
+		if (result && (result.action === "skip" || result.action === "attack")) {
+			this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 		}
+
+		return result;
+
+		// if (card.name === "skip") {
+		// 	this.skipTurn(player);
+		// 	return { action: "skip" };
+		// } else if (card.name === "see-future") {
+		// 	return { action: "see_future", cards: this.seeTheFuture() };
+		// } else if (card.name === "shuffle") {
+		// 	this.shuffle(this.game.deck);
+		// 	return { action: "shuffle" };
+		// } else if (card.name === "attack") {
+		// 	return this.attack_player(player.id);
+		// } else if (card.name === "favor") {
+		// 	this.game.active_card_data = {
+		// 		selector_player_id: player.id,
+		// 		selected_player_id: undefined,
+		// 		selected_card_name: card.name,
+		// 	};
+		// 	// this.setPlayerStatus(player.id, "select_player");
+		// 	this.playerAction.setPlayerStatus(player, "select_player");
+		// 	////console.log('handleOneCardEffect: favor card:', card.name, 'playerId:', player.id, 'status:', player.status)
+		// 	return { action: "favor" };
+		// }
 	}
 
 	private resetStatusesAfterInteraction(requesterPlayerId: Player["id"]) {
@@ -609,7 +611,10 @@ export class ExplodingkittensroomsService {
 				this.setPlayerStatus(player.id, "defuse_exploding_kitten");
 			}
 			this.game.pendingExplodingKittenPlayerId = player.id;
-			return { action: "draw_exploding_kitten", card: [] };
+			return {
+				action: "draw_exploding_kitten",
+				card: CARDS_ASSETS["exploding-kitten"],
+			};
 		}
 		this.nextTurn();
 		return true;
@@ -700,7 +705,7 @@ export class ExplodingkittensroomsService {
 		if (cardId == null || typeof cardId !== "number") {
 			return { error: "please select a valid card from your hand" };
 		}
-		const cards = this.resolveCardsFromHand(player, [cardId]);
+		const cards = this.cardValidator.resolveCardsFromHand(player, [cardId]);
 		if (!cards) {
 			return { error: "you cannot give a card you don't have" };
 		}
@@ -748,8 +753,8 @@ export class ExplodingkittensroomsService {
 		}
 
 		if (
-			!this.playerAction.canEndTurn(move, player) ||
-			!this.playerAction.canPlayCard(move, player)
+			this.playerAction.cannotPlayCard(move, player) ||
+			this.playerAction.cannotEndTurn(move, player)
 		) {
 			return { error: "you cannot do this move right now" };
 		}
@@ -761,6 +766,7 @@ export class ExplodingkittensroomsService {
 				return { error: "you cannot play card(s) you don't have" };
 			}
 			const error = this.cardValidator.handleValidateCards(move, player);
+			// console.log("error:", error);
 			if (error) return error;
 			// discard cards from hand into the discard
 			//console.log('discarding cards:', cards);
@@ -1060,12 +1066,12 @@ export class ExplodingkittensroomsService {
 		requesterPlayerId: Player["id"],
 		selectedPlayerId: Player["id"],
 	) {
-		const requesterPlayer = this.game.Players.find(
-			(p) => p.id === requesterPlayerId,
-		)!;
-		const selectedPlayer = this.game.Players.find(
-			(p) => p.id === selectedPlayerId,
-		)!;
+		// const requesterPlayer = this.game.Players.find(
+		// 	(p) => p.id === requesterPlayerId,
+		// )!;
+		// const selectedPlayer = this.game.Players.find(
+		// 	(p) => p.id === selectedPlayerId,
+		// )!;
 
 		this.setPlayerStatus(requesterPlayerId, "waiting_for_favor_card");
 		this.setPlayerStatus(selectedPlayerId, "select_card_to_give");

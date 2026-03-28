@@ -47,7 +47,7 @@ export class DeckServiceService {
 		}
 	}
 
-	private insertExplodingKittens(): void {
+	public insertExplodingKittens(): void {
 		const count = this.playerCount - 1;
 		for (let i = 0; i < count; i++) {
 			const index = Math.floor(Math.random() * this.deck.length);
@@ -61,7 +61,7 @@ export class DeckServiceService {
 	public buildDeck(): void {
 		this.addCardsIntoDeck();
 		this.shuffleDeck();
-		this.insertExplodingKittens();
+		console.log("deck:", this.deck.length);
 	}
 
 	public getDeck(): Card[] {
