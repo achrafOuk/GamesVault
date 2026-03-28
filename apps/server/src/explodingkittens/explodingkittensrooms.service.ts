@@ -12,8 +12,12 @@ import {
 	DefaultEventsMap,
 } from "node_modules/socket.io/dist/typed-events";
 import { RemoteSocket } from "socket.io";
+import { DeckServiceService } from "./services/deck-service.service";
+import { TurnService } from "./services/turn.service";
+import { PlayerAdapter } from "./services/player.adapter";
 
 // class that handle the game logic of each room, and store the game data
+//  this class does: handle turn, handle effect, validate player movement
 
 export const DEFAULT_EK_TURN_MS = 3 * 1000 * 60;
 
@@ -29,16 +33,12 @@ export type TickTurnResult = {
 	nopeTimerRefuseResult?: unknown;
 };
 
-// TODO:
-/* 
-- handle disconnect player from the game, when a player select a player that disconnect before the action is resolved for 
-action (favor, 3 of kind) the game should give random card to the player that select the disconnected player
-*/
-
 export class ExplodingkittensroomsService {
 	private game: ExplodingkittensGame;
+
 	private readonly timelimit: number;
-	private pendingDeathEvents: { playerId: number; reason: string }[] = [];
+	private readonly turnService: TurnService;
+	private readonly playerAdapter: PlayerAdapter;
 
 	private initPlayerData(player: Pick<Player, "id" | "name">): Player {
 		return {
@@ -72,6 +72,8 @@ export class ExplodingkittensroomsService {
 	) {
 		this.timelimit = DEFAULT_EK_TURN_MS;
 		const players_data = players.map((p) => this.initPlayerData(p));
+		this.turnService = new TurnService(this.game);
+		this.playerAdapter = new PlayerAdapter();
 		this.game = {
 			id: roomId,
 			Players: players_data,
@@ -88,6 +90,7 @@ export class ExplodingkittensroomsService {
 			active_card_stack: [],
 			currentTurnIndex: 0,
 		};
+		this.turnService.determinePlayOrder();
 	}
 
 	public getActiveCardData() {
@@ -98,13 +101,14 @@ export class ExplodingkittensroomsService {
 	public loadGameAssets() {
 		const game = this.game;
 		if (game.Players.length <= 1) throw new Error("Not enough players");
-		game.deck = this.buildDeck();
-		game.deck = this.shuffle(game.deck);
-		game.Players = this.giveDefuseCards(game.Players, game.idCounter);
+		const deckService = new DeckServiceService(game.Players.length);
+		deckService.buildDeck();
+		game.deck = deckService.getDeck();
+
+		game.Players = this.giveDefuseCards(game.Players, game.deck.length);
 		game.Players = this.dealInitialCards(game.deck, game.Players);
 		game.deck = this.insertExplodingKittens(game.deck, game.deck.length);
-		this.determinePlayOrder(game);
-		this.setCurrentPlayer(game);
+		this.turnService.setCurrentPlayerTurn();
 		game.status = "ongoing";
 	}
 
@@ -125,18 +129,14 @@ export class ExplodingkittensroomsService {
 			deck: this.game.deck.length,
 			discard: this.game.discard,
 			player: this.game.Players.find((p) => p.id === clientId)!,
-			opponents: this.game.Players.filter((p) => p.id !== clientId).map((p) => {
-				return {
-					hand_count: p.hand.length,
-					id: p.id,
-					name: p.name,
-					isAlive: p.isAlive,
-					isTurn: game.turnOrder[game.currentTurnIndex] === p.id,
-					draw_count: p.draw_count,
-					status: this.getPlayerStatus(p.id),
-					time_limit: p.time_limit,
-				};
-			}),
+			opponents: this.game.Players.filter((p) => p.id !== clientId).map(
+				(player) => {
+					return this.playerAdapter.playerToOpponents(
+						player,
+						this.turnService.isPlayerTurn(player.id),
+					);
+				},
+			),
 			currentTurnIndex: game.currentTurnIndex,
 			turnOrder: game.turnOrder,
 		};
@@ -221,67 +221,12 @@ export class ExplodingkittensroomsService {
 		return deck;
 	}
 
-	private determinePlayOrder(game: ExplodingkittensGame) {
-		game.turnOrder = [...game.Players]
-			.sort(() => Math.random() - 0.5)
-			.map((p) => p.id);
-		game.currentTurnIndex = 0;
-	}
-
-	private setCurrentPlayer(game: ExplodingkittensGame) {
-		////console.log("setCurrentPlayer: game.turnOrder:", );
-		game.Players = game.Players.map((p) => ({
-			...p,
-			isTurn: p.id === game.turnOrder[game.currentTurnIndex],
-			status:
-				p.id === game.turnOrder[game.currentTurnIndex] ? "thinking" : "waiting",
-		}));
-	}
-
-	private buildDeck(): Card[] {
-		const deck: Card[] = [];
-		const add = (name: CardType, count: number) => {
-			for (let i = 0; i < count; i++)
-				deck.push({ id: deck.length, ...CARDS_ASSETS[name] });
-		};
-		add("defuse", 6);
-		add("attack", 4);
-		add("skip", 4);
-		add("favor", 4);
-		add("shuffle", 4);
-		add("see-future", 5);
-		add("nope", 5);
-		add("cat-beard", 4);
-		add("cat-hairy", 4);
-		add("cat-cattermelon", 4);
-		add("cat-rainbow", 4);
-		add("cat-tacocat", 4);
-		return deck;
-	}
-
 	public nextTurn(
 		currentPlayerDrawCount: number = 1,
 		nextPlayerDrawCount: number = 1,
 	) {
-		const game = this.game;
-		const totalPlayers = game.turnOrder.length;
-		const currentPlayerId = game.turnOrder[game.currentTurnIndex];
-		const currentPlayer = game.Players.find((p) => p.id === currentPlayerId);
-		if (currentPlayer?.draw_count != null) {
-			currentPlayer.draw_count = currentPlayerDrawCount;
-			currentPlayer.time_limit = this.timelimit;
-		}
-		do {
-			game.currentTurnIndex = (game.currentTurnIndex + 1) % totalPlayers;
-			const nextPlayerId = game.turnOrder[game.currentTurnIndex];
-			const nextPlayer = game.Players.find((p) => p.id === nextPlayerId);
-			if (nextPlayer?.isAlive) {
-				nextPlayer.draw_count = nextPlayerDrawCount;
-				break;
-			}
-			game.currentTurnIndex += 1;
-		} while (true);
-		this.setCurrentPlayer(game);
+		this.turnService.nextTurn();
+		this.turnService.setCurrentPlayerTurn();
 		this.resetAllAlivePlayersTimeLimits();
 	}
 
@@ -292,8 +237,9 @@ export class ExplodingkittensroomsService {
 		if (!this.isPlayerInRoom(playerId)) {
 			return;
 		}
+		return this.turnService.isPlayerTurn(playerId);
 		////console.log("is player turn:", this.game.turnOrder[this.game.currentTurnIndex] === playerId);
-		return this.game.turnOrder[this.game.currentTurnIndex] === playerId;
+		// return this.game.turnOrder[this.game.currentTurnIndex] === playerId;
 	}
 
 	private drawCard(player: Pick<Player, "id" | "draw_count">) {
@@ -333,7 +279,6 @@ export class ExplodingkittensroomsService {
 		}
 		// Count how many of that card the player has
 		const ownedCount = player.hand.filter((c) => c.name === cardName).length;
-
 		return ownedCount >= selectedCards.length;
 	}
 
@@ -346,6 +291,7 @@ export class ExplodingkittensroomsService {
 		if (currentPlayer?.draw_count != null) {
 			currentPlayer.draw_count = 0;
 		}
+		// this.turnService.nextTurn(game);
 		this.nextTurn();
 	}
 
@@ -586,7 +532,7 @@ export class ExplodingkittensroomsService {
 				error: "the player you are trying to attack is not in the room",
 			};
 		}
-		if (!this.isPlayerTurn(attacker.id)) {
+		if (!this.turnService.isPlayerTurn(attacker.id)) {
 			return { error: "it is not your turn to play" };
 		}
 		if (attacked.id === attacker.id) {
@@ -736,6 +682,7 @@ export class ExplodingkittensroomsService {
 			return { action: "draw_exploding_kitten", card: ekCard };
 		}
 		this.nextTurn();
+		// this.turnService.nextTurn(this.game);
 		// player.status = 'waiting';
 		return true;
 	}
@@ -984,6 +931,7 @@ export class ExplodingkittensroomsService {
 			game.deck.splice(placement, 0, removedEk);
 			game.pendingExplodingKittenPlayerId = undefined;
 			// this.drawCard(player);
+			// this.turnService.nextTurn(this.game);
 			this.nextTurn();
 			return true;
 		}
@@ -994,6 +942,7 @@ export class ExplodingkittensroomsService {
 			game.pendingExplodingKittenPlayerId = undefined;
 			this.setPlayerAsDead(playerId, "exploding_kitten");
 			this.nextTurn();
+			// this.turnService.nextTurn(this.game);
 			return true;
 		}
 
@@ -1162,6 +1111,7 @@ export class ExplodingkittensroomsService {
 				this.setPlayerAsDead(current_player_turn.id, "timer");
 				if (!this.isGameEnded()) {
 					this.nextTurn();
+					// this.turnService.nextTurn(this.game);
 				}
 			} else {
 				current_player_turn.time_limit -= 1000;
@@ -1173,12 +1123,6 @@ export class ExplodingkittensroomsService {
 			gameEnded: this.isGameEnded(),
 			nopeTimerRefuseResult,
 		};
-	}
-
-	public pullPendingDeathEvents(): { playerId: number; reason: string }[] {
-		const out = this.pendingDeathEvents;
-		this.pendingDeathEvents = [];
-		return out;
 	}
 
 	public setPlayerStatus(playerId: Player["id"], status: Player["status"]) {
@@ -1196,7 +1140,7 @@ export class ExplodingkittensroomsService {
 		player.status = "dead";
 		player.isAlive = false;
 		player.order = this.game.Players.filter((p) => p.isAlive).length;
-		this.pendingDeathEvents.push({ playerId, reason });
+		// this.pendingDeathEvents.push({ playerId, reason });
 	}
 
 	public getValidCardNames(): CardType[] {

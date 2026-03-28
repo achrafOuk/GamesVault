@@ -51,9 +51,10 @@ export class ExplodingkittendsGateway
 
 	private flushPendingDeathEvents(roomId: number) {
 		const room = this.gameService.getRoom(roomId);
-		for (const e of room.pullPendingDeathEvents()) {
-			this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
-		}
+		//todo : impliment this
+		// for (const e of room.pullPendingDeathEvents()) {
+		// 	this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
+		// }
 	}
 
 	private startRoomCountdown(roomId: number) {
