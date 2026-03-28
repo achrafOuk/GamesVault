@@ -1,4 +1,9 @@
-import { Card, ExplodingkittensGame, Player } from "@ft_transcendence/shared";
+import {
+	Card,
+	CardType,
+	ExplodingkittensGame,
+	Player,
+} from "@ft_transcendence/shared";
 import { PlayerAction } from "./playeraction";
 import { TurnService } from "./turn.service";
 
@@ -61,6 +66,7 @@ export class CardEffectHandler {
 	private skipTurn(player: Player) {
 		player.draw_count = 0;
 		this.turnService.nextTurn();
+
 		console.log("player:", player.status);
 	}
 
@@ -83,5 +89,22 @@ export class CardEffectHandler {
 		attacker!.draw_count = 0;
 
 		return { action: "attack", targetPlayerId: attackerId };
+	}
+
+	public handleMultipleCardsEffect(
+		cards: Card[],
+		player: Player,
+		options?: {
+			selected_player_id?: Player["id"];
+			selected_card_name?: CardType;
+		},
+	) {
+		this.game.active_card_data = {
+			selector_player_id: player.id,
+			selected_player_id: undefined,
+			selected_card_name: "two_of_a_kind",
+		};
+		this.playerAction.setPlayerStatus(player, "select_player");
+		return { action: "two_of_a_kind" as const };
 	}
 }

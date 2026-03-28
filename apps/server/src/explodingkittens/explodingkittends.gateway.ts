@@ -511,6 +511,7 @@ export class ExplodingkittendsGateway
 		}
 
 		const gameData = room.hanlePlayerMovement(move, playerId);
+		console.log("result in ws:", gameData);
 		if (move.action === "defuse" || move.action === "ek_explode") {
 			if (typeof gameData === "object" && "error" in gameData) {
 				return this.broadcastGameData(user.id, "game:error", {

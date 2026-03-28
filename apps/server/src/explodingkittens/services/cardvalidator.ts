@@ -24,7 +24,7 @@ export class CardValidator {
 	}
 
 	private validateSingleCardRules(selectedCards: Card[]) {
-		if (selectedCards.length !== 1) return true;
+		if (selectedCards.length !== 1) return false;
 		const name = selectedCards[0].name;
 		const forbidden = ["nope", "defuse", "exploding-kitten"];
 		return name.includes("cat") || forbidden.includes(name);

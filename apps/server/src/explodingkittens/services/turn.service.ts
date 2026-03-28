@@ -31,16 +31,9 @@ export class TurnService {
 				(this.game.currentTurnIndex + 1) % totalPlayers;
 			const nextPlayerId = this.game.turnOrder[this.game.currentTurnIndex];
 			const nextPlayer = this.game.Players.find((p) => p.id === nextPlayerId);
-			console.log(
-				"in turn before:",
-				this.game.Players.map((p) => `${p.id} ${p.status}`),
-			);
+
 			if (nextPlayer?.isAlive) {
 				nextPlayer.draw_count = nextPlayerDrawCount;
-				console.log(
-					"in turn:",
-					this.game.Players.map((p) => `${p.id} ${p.status}`),
-				);
 				break;
 			}
 			this.game.currentTurnIndex += 1;
