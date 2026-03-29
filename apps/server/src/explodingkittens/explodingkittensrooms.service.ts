@@ -48,6 +48,7 @@ export class ExplodingkittensroomsService {
 	private readonly cardEffect: CardEffectHandler;
 	private readonly nopeManager: NopeManager;
 	private readonly gameRuleValidator: GameRuleValidator;
+	private pendingDeathEvents: { playerId: number; reason: string }[] = [];
 
 	constructor(
 		roomId: ExplodingkittensGame["id"],
@@ -677,5 +678,11 @@ export class ExplodingkittensroomsService {
 
 	getPlayer(playerId: Player["id"]) {
 		return this.game.Players.find((p) => p.id === playerId);
+	}
+
+	public pullPendingDeathEvents(): { playerId: number; reason: string }[] {
+		const out = this.pendingDeathEvents;
+		this.pendingDeathEvents = [];
+		return out;
 	}
 }

@@ -28,4 +28,13 @@ export class BroadcasterService {
 	broadcastToRoom(roomId: string, event: string, payload: any) {
 		this.server.to(roomId).emit(event, payload);
 	}
+
+	broardcastToRoomExceptCurrentClient(
+		client: Socket,
+		roomId: string,
+		event: string,
+		payload: any,
+	) {
+		client.to(roomId).emit(event, payload);
+	}
 }

@@ -13,6 +13,7 @@ import type { ExplodingkittensroomsService } from "./explodingkittensrooms.servi
 import { WsGuardGuard } from "src/auth/guards/ws-guard.guard";
 import type { CardType, MakeMove, Player } from "@ft_transcendence/shared";
 import { UsersSessionService } from "src/users/users-session.service";
+import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 
 @WebSocketGateway({
 	namespace: "explotion-kittens",
@@ -35,9 +36,11 @@ export class ExplodingkittendsGateway
 		private gameService: ExplodingkittensService,
 		private wsAuthMiddleware: WsGuardGuard,
 		private userSessionService: UsersSessionService,
+		private broadcaster: BroadcasterService,
 	) {}
 
 	afterInit(server: any) {
+		this.broadcaster.bindServer(server);
 		server.use(this.wsAuthMiddleware.create());
 	}
 
@@ -51,10 +54,9 @@ export class ExplodingkittendsGateway
 
 	private flushPendingDeathEvents(roomId: number) {
 		const room = this.gameService.getRoom(roomId);
-		//todo : implement this
-		// for (const e of room.pullPendingDeathEvents()) {
-		// 	this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
-		// }
+		for (const e of room.pullPendingDeathEvents()) {
+			this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
+		}
 	}
 
 	private startRoomCountdown(roomId: number) {
@@ -70,9 +72,11 @@ export class ExplodingkittendsGateway
 				return;
 			}
 			const tick = room.tickTurnTimers();
-			this.server
-				.to(`roomId-${roomId}`)
-				.emit("game:countdown_update", tick.countdownUpdate);
+			this.broadcaster.broadcastToRoom(
+				`roomId-${roomId}`,
+				"game:countdown_update",
+				tick.countdownUpdate,
+			);
 			this.flushPendingDeathEvents(roomId);
 			if (tick.nopeTimerRefuseResult != null) {
 				this.applyNopeRefuseResult(room, roomId, tick.nopeTimerRefuseResult);
@@ -535,10 +539,16 @@ export class ExplodingkittendsGateway
 			this.broadcastGameData(user.id, "game:draw_exploding_kitten", {
 				card: gameData.card,
 			});
-			this.server.to(`roomId-${roomId}`).emit("game:exploding_kitten_drawn", {
-				playerId: user.name,
+			const payload = {
+				playerId: room.getPlayer(user.id)?.name,
 				card: gameData.card,
-			});
+			};
+			this.broadcaster.broardcastToRoomExceptCurrentClient(
+				client,
+				`roomId-${roomId}`,
+				"game:exploding_kitten_drawn",
+				payload,
+			);
 		}
 
 		if (move.action === "play_card" && typeof gameData === "object") {

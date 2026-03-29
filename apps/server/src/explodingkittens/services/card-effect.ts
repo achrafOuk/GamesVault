@@ -284,23 +284,17 @@ export class CardEffectHandler {
 		};
 	}
 
-	private resloveFavor(attacker: Player, attacked: Player) {
-		if (attacked.hand.length === 0) {
-			this.playerAction.setPlayerStatus(attacked, "waiting");
-			this.playerAction.setPlayerStatus(attacker, "thinking");
-		} else {
-			this.playerAction.setPlayerStatus(attacked, "select_card_to_give");
-			this.playerAction.setPlayerStatus(attacker, "waiting_for_favor_card");
-			// this.playerAction.broadcastGameData(selectedPlayerId, "game:select_give_card", {});
-			// this.broadcastGameData(
-			// 	requesterPlayer.id,
-			// 	"game:wait_for_favor_card",
-			// 	{},
-			// );
-		}
+	// private resloveFavor(attacker: Player, attacked: Player) {
+	// 	if (attacked.hand.length === 0) {
+	// 		this.playerAction.setPlayerStatus(attacked, "waiting");
+	// 		this.playerAction.setPlayerStatus(attacker, "thinking");
+	// 	} else {
+	// 		this.playerAction.setPlayerStatus(attacked, "select_card_to_give");
+	// 		this.playerAction.setPlayerStatus(attacker, "waiting_for_favor_card");
+	// 	}
 
-		////console.log('player statuses in select:', room.getPlayers().map((p) => p.status));
-	}
+	// 	////console.log('player statuses in select:', room.getPlayers().map((p) => p.status));
+	// }
 
 	public selectPlayer(attacker: Player, attacked: Player) {
 		const selectCard = this.game.active_card_data.selected_card_name;
@@ -318,7 +312,6 @@ export class CardEffectHandler {
 			selected_player_id: attacked.id,
 			selected_card_name: this.game.active_card_data.selected_card_name,
 		};
-		return { action: "favor", canAttack: attacked.hand.length };
-		// return action;
+		return { action: "favor", canAttack: attacked.hand.length > 0 };
 	}
 }
