@@ -80,6 +80,11 @@ export class ExplodingkittensroomsService {
 			this.playerAction,
 			this.turnService,
 		);
+		this.nopeManager = new NopeManager(
+			this.game,
+			this.playerAction,
+			this.cardEffect,
+		);
 		this.turnService.determinePlayOrder();
 	}
 
@@ -330,13 +335,17 @@ export class ExplodingkittensroomsService {
 			const result = this.cardEffect.resolveTwoOfAKind(attacker, attacked);
 			return result;
 		}
-		const action = this.cardEffect.resloveThreeOfAKind(attacker, attacked);
+
+		if (this.game.active_card_data.selected_card_name === "three_of_a_kind") {
+			const action = this.cardEffect.resloveThreeOfAKind(attacker, attacked);
+			return action;
+		}
 		this.game.active_card_data = {
 			selector_player_id: attacker.id,
 			selected_player_id: attacked.id,
 			selected_card_name: this.game.active_card_data.selected_card_name,
 		};
-		return action;
+		// return action;
 	}
 
 	public getOtherPlayersInTheRoom(playerId: Player["id"]) {
@@ -442,6 +451,7 @@ export class ExplodingkittensroomsService {
 
 	private handleCardsEffect(cards: Card[], player: Player) {
 		const effect = this.cardEffect.handleCardsEffect(cards, player);
+		console.log("effect:", effect);
 		if (effect && (effect.action === "skip" || effect.action === "attack")) {
 			this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 		}
