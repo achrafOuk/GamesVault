@@ -488,7 +488,7 @@ export class ExplodingkittendsGateway
 		}
 
 		const gameData = room.hanlePlayerMovement(move, playerId);
-		console.log("result in ws:", gameData);
+		// console.log("result in ws:", gameData);
 		if (move.action === "defuse" || move.action === "ek_explode") {
 			if (typeof gameData === "object" && "error" in gameData) {
 				return this.broadcastGameData(user.id, "game:error", {
@@ -510,6 +510,7 @@ export class ExplodingkittendsGateway
 			});
 		}
 
+		console.log("resolved:", gameData);
 		if (
 			typeof gameData === "object" &&
 			"action" in gameData &&
@@ -535,7 +536,7 @@ export class ExplodingkittendsGateway
 				card: gameData.card,
 			});
 			this.server.to(`roomId-${roomId}`).emit("game:exploding_kitten_drawn", {
-				playerId: user.id,
+				playerId: user.name,
 				card: gameData.card,
 			});
 		}

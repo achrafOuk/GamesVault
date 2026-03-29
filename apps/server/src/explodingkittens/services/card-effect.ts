@@ -270,13 +270,13 @@ export class CardEffectHandler {
 		timelimit: number,
 	) {
 		const cardId = move.card_id;
+		const requesterId = this.game.active_card_data.selector_player_id!;
 		this.hanldeGiveFavorCard(player, cardId, timelimit);
 		this.game.active_card_data = {
 			selector_player_id: undefined,
 			selected_player_id: undefined,
 			selected_card_name: undefined,
 		};
-		const requesterId = this.game.active_card_data.selector_player_id!;
 		this.playerAction.resetStatusesAfterInteraction(requesterId);
 		return {
 			action: "resolved_favor_card" as const,
