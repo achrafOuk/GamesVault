@@ -1,18 +1,18 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { ExplodingkittendsGateway } from './explodingkittends.gateway';
+import { Test, TestingModule } from "@nestjs/testing";
+import { ExplodingkittendsGateway } from "./explodingkittends.gateway";
 
-describe('ExplodingkittendsGateway', () => {
-  let gateway: ExplodingkittendsGateway;
+describe("ExplodingkittendsGateway", () => {
+	let gateway: ExplodingkittendsGateway;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [ExplodingkittendsGateway],
-    }).compile();
+	beforeEach(async () => {
+		const module: TestingModule = await Test.createTestingModule({
+			providers: [ExplodingkittendsGateway],
+		}).compile();
 
-    gateway = module.get<ExplodingkittendsGateway>(ExplodingkittendsGateway);
-  });
+		gateway = module.get<ExplodingkittendsGateway>(ExplodingkittendsGateway);
+	});
 
-  it('should be defined', () => {
-    expect(gateway).toBeDefined();
-  });
+	it("should be defined", () => {
+		expect(gateway).toBeDefined();
+	});
 });

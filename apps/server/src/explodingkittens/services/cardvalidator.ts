@@ -1,4 +1,9 @@
-import { Card, MakeMove, Player } from "@ft_transcendence/shared";
+import {
+	Card,
+	ExplodingkittensGame,
+	MakeMove,
+	Player,
+} from "@ft_transcendence/shared";
 
 export class CardValidator {
 	public resolveCardsFromHand(player: Player, ids: number[]): Card[] | null {

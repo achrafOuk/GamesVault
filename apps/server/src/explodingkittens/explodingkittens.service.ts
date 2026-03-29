@@ -147,4 +147,13 @@ export class ExplodingkittensService {
 		// map the player status to the ws event
 		return { status: playerStatusEventMap[player_status], payload: {} };
 	}
+
+	public getRoomContext(userId: User["id"]) {
+		// const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
+		const roomId = this.getPlayerRoom(userId);
+		if (roomId == null) return null;
+		const room = this.getRoomById(roomId);
+		if (room == null) return null;
+		return { roomId, room };
+	}
 }

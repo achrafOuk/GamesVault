@@ -168,11 +168,11 @@ export class CardEffectHandler {
 		if (player.status !== "name_card")
 			return { error: "you are not in name_card state" };
 
-		const targetId = this.game.active_card_data.selected_player_id;
-		if (targetId == null) return { error: "no target player selected" };
+		// if (targetId == null) return { error: "no target player selected" };
 
-		const target = this.game.Players.find((p) => p.id === targetId);
-		if (!target || !target.isAlive) return { error: "invalid target player" };
+		const targetId = this.game.active_card_data.selected_player_id;
+		const target = this.game.Players.find((p) => p.id === targetId)!;
+		// if (!target || !target.isAlive) return { error: "invalid target player" };
 
 		if (!validCardNames.includes(cardName))
 			return { error: "invalid card name" };
@@ -212,7 +212,7 @@ export class CardEffectHandler {
 			if (move.placement < 0 || move.placement > game.deck.length - 1) {
 				move.placement = 0;
 			}
-			const defuseCard = player.hand.find((c) => c.name === "defuse")!;
+			// const defuseCard = player.hand.find((c) => c.name === "defuse")!;
 			// this.discardCards(player, [defuseCard]);
 			const ekIdx = player.hand.findIndex((c) => c.name === "exploding-kitten");
 			const [removedEk] = player.hand.splice(ekIdx, 1);
@@ -282,5 +282,43 @@ export class CardEffectHandler {
 			action: "resolved_favor_card" as const,
 			requesterPlayerId: requesterId,
 		};
+	}
+
+	private resloveFavor(attacker: Player, attacked: Player) {
+		if (attacked.hand.length === 0) {
+			this.playerAction.setPlayerStatus(attacked, "waiting");
+			this.playerAction.setPlayerStatus(attacker, "thinking");
+		} else {
+			this.playerAction.setPlayerStatus(attacked, "select_card_to_give");
+			this.playerAction.setPlayerStatus(attacker, "waiting_for_favor_card");
+			// this.playerAction.broadcastGameData(selectedPlayerId, "game:select_give_card", {});
+			// this.broadcastGameData(
+			// 	requesterPlayer.id,
+			// 	"game:wait_for_favor_card",
+			// 	{},
+			// );
+		}
+
+		////console.log('player statuses in select:', room.getPlayers().map((p) => p.status));
+	}
+
+	public selectPlayer(attacker: Player, attacked: Player) {
+		const selectCard = this.game.active_card_data.selected_card_name;
+		if (selectCard === "two_of_a_kind") {
+			const result = this.resolveTwoOfAKind(attacker, attacked);
+			return result;
+		}
+
+		if (selectCard === "three_of_a_kind") {
+			const action = this.resloveThreeOfAKind(attacker, attacked);
+			return action;
+		}
+		this.game.active_card_data = {
+			selector_player_id: attacker.id,
+			selected_player_id: attacked.id,
+			selected_card_name: this.game.active_card_data.selected_card_name,
+		};
+		return { action: "favor", canAttack: attacked.hand.length };
+		// return action;
 	}
 }

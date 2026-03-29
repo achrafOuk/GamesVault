@@ -7,11 +7,11 @@ import {
 	WebSocketServer,
 } from "@nestjs/websockets";
 
-import { DefaultEventsMap, Server, Socket } from "socket.io";
+import { Server, Socket } from "socket.io";
 import { ExplodingkittensService } from "./explodingkittens.service";
 import type { ExplodingkittensroomsService } from "./explodingkittensrooms.service";
 import { WsGuardGuard } from "src/auth/guards/ws-guard.guard";
-import type { MakeMove, Player } from "@ft_transcendence/shared";
+import type { CardType, MakeMove, Player } from "@ft_transcendence/shared";
 import { UsersSessionService } from "src/users/users-session.service";
 
 @WebSocketGateway({
@@ -51,7 +51,7 @@ export class ExplodingkittendsGateway
 
 	private flushPendingDeathEvents(roomId: number) {
 		const room = this.gameService.getRoom(roomId);
-		//todo : impliment this
+		//todo : implement this
 		// for (const e of room.pullPendingDeathEvents()) {
 		// 	this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
 		// }
@@ -153,7 +153,7 @@ export class ExplodingkittendsGateway
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
 		const game_status = await this.gameService.getGameStatus(roomId, userId);
-		console.log("game status:", game_status);
+		// console.log("game status:", game_status);
 		if (game_status === "waiting") {
 			// Check if all expected players have joined the room
 			const socketsInRoom = await this.server
@@ -240,87 +240,64 @@ export class ExplodingkittendsGateway
 		if (!user) {
 			return;
 		}
-		////console.log("ask for favor card");
-		const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
-		if (roomId === undefined) {
+		const ctx = this.gameService.getRoomContext(user.id);
+		if (!ctx) {
 			this.broadcastGameData(Number(user.id), "game:error", {
 				error: "room does not exists",
 			});
 			client.disconnect();
 			return;
 		}
-		const room = this.gameService.getRoom(roomId);
-		if (!room.canPlayerTakeAction(Number(user.id))) {
-			this.broadcastGameData(Number(user.id), "game:error", {
-				error: "cannot take action",
-			});
-			return;
-		}
+		const { room, roomId } = ctx;
 		const gameData = room.selectPlayer(user.id, selectedPlayerId);
 		if (typeof gameData === "object" && "error" in gameData) {
 			return this.broadcastGameData(Number(user.id), "game:error", {
 				error: gameData.error,
 			});
 		}
-		if (
-			typeof gameData === "object" &&
-			"action" in gameData &&
-			gameData.action === "resolved_two_of_a_kind"
-		) {
-			return this.broadcastGameStatus(roomId);
-		}
-		if (
-			typeof gameData === "object" &&
-			"action" in gameData &&
-			gameData.action === "name_card"
-		) {
-			const validCardNames = room.getValidCardNames();
-			this.broadcastGameData(user.id, "game:name_card", {
-				cards: validCardNames,
-			});
-			return;
-		}
-		const activeCardData = room.getActiveCardData();
-		if (activeCardData.selected_card_name === "favor") {
-			room.setFvorPlayerStatus(user.id, selectedPlayerId);
-			const selectedPlayer = room
-				.getRoomPlayers()
-				.find((p) => p.id === selectedPlayerId)!;
-			const requesterPlayer = room
-				.getRoomPlayers()
-				.find((p) => p.id === user.id)!;
-			if (selectedPlayer.hand.length === 0) {
-				room.setPlayerStatus(selectedPlayerId, "waiting");
-				room.setPlayerStatus(requesterPlayer.id, "thinking");
-			} else {
-				room.setPlayerStatus(selectedPlayerId, "select_card_to_give");
-				room.setPlayerStatus(requesterPlayer.id, "waiting_for_favor_card");
-				this.broadcastGameData(selectedPlayerId, "game:select_give_card", {});
-				this.broadcastGameData(
-					requesterPlayer.id,
-					"game:wait_for_favor_card",
-					{},
-				);
-			}
 
-			this.broadcastGameStatus(roomId);
-			////console.log('player statuses in select:', room.getPlayers().map((p) => p.status));
+		if (typeof gameData === "object" && "action" in gameData) {
+			switch (gameData.action) {
+				case "resolved_two_of_a_kind":
+					return this.broadcastGameStatus(roomId);
+
+				case "name_card":
+					this.broadcastGameData(user.id, "game:name_card", {
+						cards: room.getValidCardNames(),
+					});
+					return;
+				case "favor":
+					if (!gameData.canAttack) {
+						room.setPlayerStatus(selectedPlayerId, "waiting");
+						room.setPlayerStatus(user.id, "thinking");
+					} else {
+						room.setPlayerStatus(selectedPlayerId, "select_card_to_give");
+						room.setPlayerStatus(user.id, "waiting_for_favor_card");
+						this.broadcastGameData(
+							selectedPlayerId,
+							"game:select_give_card",
+							{},
+						);
+						this.broadcastGameData(user.id, "game:wait_for_favor_card", {});
+					}
+			}
 		}
+		this.broadcastGameStatus(roomId);
 	}
 
 	@SubscribeMessage("game:name_card")
 	handleNameCard(client: Socket, data: { selected_card_name: string }) {
 		const user = client.data.user;
 		if (!user) return;
-		const roomId = this.gameService.getPlayerRoom(parseInt(user.id));
-		if (roomId === undefined) {
+		const ctx = this.gameService.getRoomContext(user.id);
+		if (!ctx) {
 			this.broadcastGameData(Number(user.id), "game:error", {
 				error: "room does not exists",
 			});
 			client.disconnect();
 			return;
 		}
-		const room = this.gameService.getRoom(roomId);
+		const { room, roomId } = ctx;
 		if (!room.canPlayerTakeAction(Number(user.id))) {
 			this.broadcastGameData(Number(user.id), "game:error", {
 				error: "cannot take action",
@@ -329,7 +306,7 @@ export class ExplodingkittendsGateway
 		}
 		const result = room.resolveNameCard(
 			user.id,
-			data.selected_card_name as any,
+			data.selected_card_name as CardType,
 		);
 		if (typeof result === "object" && "error" in result) {
 			return this.broadcastGameData(Number(user.id), "game:error", {
@@ -587,6 +564,7 @@ export class ExplodingkittendsGateway
 			}
 		});
 	}
+
 	private resetPlayersStatusAfterNope(room: ExplodingkittensroomsService) {
 		const current_player = room.getCurrentPlayerWhoIsPLaying();
 		room.setPlayerStatus(current_player.id, "thinking");
@@ -634,15 +612,11 @@ export class ExplodingkittendsGateway
 		}
 		room.clearActiveCardStack();
 		const e = effect as { action: string; cards?: unknown };
-		if (e.action === "favor") {
-			const otherPlayers = room.getOtherPlayersInTheRoom(originPlayerId);
-			room.setPlayerStatus(originPlayerId, "select_player");
-			this.broadcastGameData(originPlayerId, "game:select_player", {
-				players: otherPlayers,
-				action: e.action,
-			});
-		}
-		if (e.action === "two_of_a_kind" || e.action === "three_of_a_kind") {
+		if (
+			e.action === "favor" ||
+			e.action === "two_of_a_kind" ||
+			e.action === "three_of_a_kind"
+		) {
 			const otherPlayers = room.getOtherPlayersInTheRoom(originPlayerId);
 			room.setPlayerStatus(originPlayerId, "select_player");
 			this.broadcastGameData(originPlayerId, "game:select_player", {
