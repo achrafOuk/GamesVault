@@ -30,7 +30,7 @@ export class PlayerAction {
 		return this.playerHasCard(player, "defuse");
 	}
 
-	private playerHasCard(player: Player, cardname: CardType) {
+	public playerHasCard(player: Player, cardname: CardType) {
 		return player.hand.some((card) => card.name === cardname);
 	}
 
@@ -164,6 +164,17 @@ export class PlayerAction {
 				p.status = "thinking";
 			} else if (p.isAlive) {
 				p.status = "waiting";
+			}
+		});
+	}
+
+	public resetNopeWindowStatuses() {
+		this.game.Players.forEach((p) => {
+			if (
+				p.status === "waiting_for_play_or_not_nope_button" ||
+				p.status === "waiting_for_player_response"
+			) {
+				this.setPlayerStatus(p, p.isTurn ? "thinking" : "waiting");
 			}
 		});
 	}

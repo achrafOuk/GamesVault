@@ -3,6 +3,7 @@ import {
 	CARDS_ASSETS,
 	CardType,
 	ExplodingkittensGame,
+	MakeMove,
 	Player,
 } from "@ft_transcendence/shared";
 import { PlayerAction } from "./playeraction";
@@ -190,5 +191,96 @@ export class CardEffectHandler {
 		this.playerAction.resetStatusesAfterInteraction(player.id);
 
 		return { action: "resolved_three_of_a_kind" as const };
+	}
+
+	public handleExplodingKittenResolution(
+		playerId: Player["id"],
+		move: { action: "defuse"; placement: number } | { action: "ek_explode" },
+	): { error: string } | { action: string } {
+		const game = this.game;
+		const player = game.Players.find((p) => p.id === playerId);
+		if (!player) return { error: "you are not in the room" };
+		if (game.pendingExplodingKittenPlayerId !== playerId) {
+			return { error: "you are not resolving an exploding kitten draw" };
+		}
+		const ekIndex = player.hand.findIndex((c) => c.name === "exploding-kitten");
+		if (ekIndex === -1) return { error: "no exploding kitten in hand" };
+
+		if (move.action === "defuse") {
+			const hasDefuse = player.hand.some((c) => c.name === "defuse");
+			if (!hasDefuse) return { error: "you do not have a defuse card" };
+			if (move.placement < 0 || move.placement > game.deck.length - 1) {
+				move.placement = 0;
+			}
+			const defuseCard = player.hand.find((c) => c.name === "defuse")!;
+			// this.discardCards(player, [defuseCard]);
+			const ekIdx = player.hand.findIndex((c) => c.name === "exploding-kitten");
+			const [removedEk] = player.hand.splice(ekIdx, 1);
+			const placement = move.placement;
+			game.deck.splice(placement, 0, removedEk);
+			game.pendingExplodingKittenPlayerId = undefined;
+			// this.drawCard(player);
+			// this.turnService.nextTurn(this.game);
+			this.turnService.nextTurn();
+			return { action: "defuse" };
+		}
+
+		if (move.action === "ek_explode") {
+			const [removedEk] = player.hand.splice(ekIndex, 1);
+			this.game.discard.push(removedEk);
+			game.pendingExplodingKittenPlayerId = undefined;
+			this.playerAction.setPlayerAsDead(player);
+			this.turnService.nextTurn();
+			// this.turnService.nextTurn(this.game);
+			return { action: move.action };
+		}
+
+		return { error: "invalid move" };
+	}
+
+	public resolveTwoOfAKind(attacker: Player, attacked: Player) {
+		if (attacked.hand.length === 0) {
+			return { error: "target player has no cards" as const };
+		}
+		const idx = Math.floor(Math.random() * attacked.hand.length);
+		const [selectedCard] = attacked.hand.splice(idx, 1);
+		attacker.hand.push(selectedCard);
+		this.game.active_card_data = {
+			selector_player_id: undefined,
+			selected_player_id: undefined,
+			selected_card_name: undefined,
+		};
+		this.playerAction.resetStatusesAfterInteraction(attacker.id);
+		return { action: "resolved_two_of_a_kind" as const };
+	}
+
+	public resloveThreeOfAKind(attacker: Player, attacked: Player) {
+		attacker.status = "name_card";
+		this.game.active_card_data = {
+			selector_player_id: attacker.id,
+			selected_player_id: attacked.id,
+			selected_card_name: "three_of_a_kind",
+		};
+		return { action: "name_card" as const };
+	}
+
+	public handleSelectCardToGive(
+		move: Extract<MakeMove, { action: "select_card_to_give" }>,
+		player: Player,
+		timelimit: number,
+	) {
+		const cardId = move.card_id;
+		this.hanldeGiveFavorCard(player, cardId, timelimit);
+		this.game.active_card_data = {
+			selector_player_id: undefined,
+			selected_player_id: undefined,
+			selected_card_name: undefined,
+		};
+		const requesterId = this.game.active_card_data.selector_player_id!;
+		this.playerAction.resetStatusesAfterInteraction(requesterId);
+		return {
+			action: "resolved_favor_card" as const,
+			requesterPlayerId: requesterId,
+		};
 	}
 }
