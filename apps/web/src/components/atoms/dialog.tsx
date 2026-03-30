@@ -2,6 +2,7 @@ import React, {
 	type ReactNode,
 	startTransition,
 	useCallback,
+	useEffect,
 	useState,
 	ViewTransition,
 } from "react";
@@ -62,6 +63,7 @@ Dialog.Trigger = ({ children }) => {
 
 Dialog.Body = ({ children }) => {
 	const { open, setOpen, canDismiss } = useDialogContext();
+	const [isDoc, setIsDoc] = useState(false);
 
 	const closeDialog = useCallback(() => {
 		if (!canDismiss) return;
@@ -72,7 +74,11 @@ Dialog.Body = ({ children }) => {
 
 	const bodyRef = useOutsideClick(closeDialog);
 
-	if (typeof document === "undefined") return null;
+	useEffect(() => {
+		if (typeof document !== "undefined") setIsDoc(true);
+	}, []);
+
+	if (!isDoc) return;
 
 	return createPortal(
 		<ViewTransition>
