@@ -36,8 +36,8 @@ export class TurnService {
 				break;
 			}
 			// this.game.currentTurnIndex += 1;
-			this.game.currentTurnIndex =
-				(this.game.currentTurnIndex + 1) % totalPlayers;
+			// this.game.currentTurnIndex =
+			// 	(this.game.currentTurnIndex + 1) % totalPlayers;
 		} while (true);
 		this.setCurrentPlayer(this.game);
 	}

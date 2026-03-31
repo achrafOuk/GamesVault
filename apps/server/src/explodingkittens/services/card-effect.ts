@@ -68,7 +68,7 @@ export class CardEffectHandler {
 	private skipTurn(player: Player) {
 		player.draw_count = 0;
 		this.turnService.nextTurn();
-
+		this.turnService.setCurrentPlayerTurn();
 		console.log("player:", player.status);
 	}
 
@@ -88,6 +88,7 @@ export class CardEffectHandler {
 		// the attacker skip its turn and does not draw a card and the next player draw 2 cards
 		const attacker = this.game.Players.find((p) => p.id === attackerId);
 		this.turnService.nextTurn(0, 2);
+		this.turnService.setCurrentPlayerTurn();
 		attacker!.draw_count = 0;
 
 		return { action: "attack", targetPlayerId: attackerId };
@@ -148,6 +149,7 @@ export class CardEffectHandler {
 			this.game.deck.splice(randomIndex, 0, removedEk);
 			this.playerAction.setPlayerAsDead(player);
 			this.turnService.nextTurn();
+			this.turnService.setCurrentPlayerTurn();
 		} else {
 			this.playerAction.setPlayerStatus(player, "defuse_exploding_kitten");
 		}
@@ -222,6 +224,7 @@ export class CardEffectHandler {
 			// this.drawCard(player);
 			// this.turnService.nextTurn(this.game);
 			this.turnService.nextTurn();
+			this.turnService.setCurrentPlayerTurn();
 			return { action: "defuse" };
 		}
 
@@ -231,6 +234,7 @@ export class CardEffectHandler {
 			game.pendingExplodingKittenPlayerId = undefined;
 			this.turnService.nextTurn();
 			this.playerAction.setPlayerAsDead(player);
+			this.turnService.setCurrentPlayerTurn();
 			// this.turnService.nextTurn(this.game);
 			return { action: move.action };
 		}

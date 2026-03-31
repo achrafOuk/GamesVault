@@ -9,6 +9,7 @@ export class WsGuardGuard {
   create() {
     return async (socket: Socket, next: (err?: Error) => void) => {
       try {
+        // console.log('socket cookie:', socket.handshake.headers.cookie);
         const cookie = socket.handshake.headers.cookie;
         const token = cookie
           ?.split('; ')

@@ -292,6 +292,7 @@ export class ExplodingkittensroomsService {
 			return this.cardEffect.handleDrawExplodingKittens(player);
 		}
 		this.turnService.nextTurn();
+		this.turnService.setCurrentPlayerTurn();
 		return true;
 	}
 
@@ -573,6 +574,7 @@ export class ExplodingkittensroomsService {
 				this.setPlayerAsDead(current_player_turn.id);
 				if (!this.isGameEnded()) {
 					this.turnService.nextTurn();
+					this.turnService.setCurrentPlayerTurn();
 					// this.turnService.nextTurn(this.game);
 				}
 			} else {

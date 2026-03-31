@@ -18,7 +18,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
-		origin: '*',
+		origin: ['http://localhost:3001'],
 		methods: ["GET", "POST"],
 		credentials: true,
 	},
@@ -26,7 +26,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server!: Server;
+	@WebSocketServer() server: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>

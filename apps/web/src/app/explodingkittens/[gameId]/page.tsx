@@ -315,7 +315,7 @@ export default function ExplotionKittens() {
 	useEffect(() => {
 		socket.current = io(
 			`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`,
-			{ withCredentials: true },
+			{ withCredentials: true, transports: ["websocket", "polling"] },
 		);
 		if (!socket.current) {
 			////console.log('socket is not connected');
