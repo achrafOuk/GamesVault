@@ -163,7 +163,7 @@ export class FriendsService {
       firstName: request.user.firstName,
       lastName: request.user.lastName,
       email: request.user.email,
-      nickname: request.user.nickname,
+      // phoneNumber: request.user.phoneNumber,
       profilePic: request.user.profilePic,
       created_at: request.created_at,
     }));

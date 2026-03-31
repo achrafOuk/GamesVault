@@ -76,7 +76,7 @@ export class MatchmakingGateway
   }
 
   async handleTeamChange(team: TeamDto) {
-    log('handleTeamChange', team);
+    //log('handleTeamChange', team);
     this.server.to(`team-${team.id}`).emit('matchmaking:get-team', team);
   }
 
@@ -123,13 +123,13 @@ export class MatchmakingGateway
     // 1. Notify existing room members
     client.to(`team-${team.id}`).emit('matchmaking:get-team', team);
     client.emit('matchmaking:get-team', team);
-    // console.log('matchmaking:get-team:', team);
+    // //////console.log('matchmaking:get-team:', team);
   }
 
   @SubscribeMessage('matchmaking:handle-matchmaking')
   async handleMatchMaking(client: Socket) {
     // try
-    {
+    // {
       const user = client.data.user;
       const team = await this.teamService.getUserTeam(user.id);
       if (!team)
@@ -138,21 +138,39 @@ export class MatchmakingGateway
         client.disconnect();
         return;
       }
+      
       const res = await this.matchmakingQueueService.matchMaking(user.id);
+      // first game
       if (res && res.team1 && res.team2)
       {
-        this.server.to(`team-${res.team1.id}`).emit('matchmaking:match-found', {
-          opponentTeam: res.team2,
-          roomId: res.roomId,
-        });
-        this.server.to(`team-${res.team2.id}`).emit('matchmaking:match-found', {
-          opponentTeam: res.team1,
-          roomId: res.roomId,
-        });
+        let teams = [...res.team1.players, ...res.team2.players];
+        teams.forEach((p)=>{
+          const sockets = this.usersStatusService.getUserSession(p.id);
+          sockets?.sockets.forEach((s:string) =>{
+            this.server.to(s).emit('matchmaking:match-found', {
+            opponentTeam: res.team2,
+            roomId: res.roomId,
+          });
+          })
+        })
       }
-      
-      this.handleTeamChange(team);
-    }
+      // second game
+      else if (res && res.team1)
+      {
+        res?.team1.players.forEach((p)=>{
+          const sockets = this.usersStatusService.getUserSession(p.id);
+          sockets?.sockets.forEach((s:string) =>{
+            this.server.to(s).emit('matchmaking:match-found', {
+            roomId: res.roomId,
+          });
+          })
+        })
+      }
+      else if (!res)
+      {
+        this.handleTeamChange(team);
+      }
+
   }
 
   @SubscribeMessage('matchmaking:cancel-matchmaking')
@@ -164,7 +182,7 @@ export class MatchmakingGateway
       if (!team)
       {
         client.emit('matchmaking:error', { message: 'you are not in any team' });
-      client.disconnect();
+        client.disconnect();
         return;
       }
       await this.matchmakingQueueService.CancelMatchMaking(user.id);

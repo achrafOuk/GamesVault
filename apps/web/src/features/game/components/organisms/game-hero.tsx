@@ -5,7 +5,7 @@ import { startTransition } from "react";
 import { Button } from "@/components/atoms/button";
 import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
 import { tomorrowSans } from "@/components/organism/header";
-import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
+import { ChevronPx } from "@/features/game/compo()nents/atoms/chevron-px";
 import { GameOptionsSection } from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
@@ -37,7 +37,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => 
 				"relative flex min-h-100 grow cursor-pointer items-center justify-between"
 			}
 		>
-			<Image
+			<img
 				className={"absolute top-0 h-full w-full filter"}
 				alt={""}
 				quality={100}

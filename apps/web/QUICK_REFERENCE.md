@@ -22,7 +22,7 @@ import { $api } from "@/utils/api";
 ### Listen to Socket Event
 ```typescript
 useSocketEvent<PayloadType>("namespace", "event", (data) => {
-  console.log(data);
+  //////console.log(data);
 });
 ```
 
@@ -142,7 +142,7 @@ Organize by feature:
 ```typescript
 import { socketManager } from "@/features/game/utils/socket-manager";
 
-console.log(socketManager.isConnected("namespace")); // true/false
+//////console.log(socketManager.isConnected("namespace")); // true/false
 ```
 
 ### Monitor Socket Events
@@ -157,7 +157,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 const queryClient = useQueryClient();
 const data = queryClient.getQueryData(queryKey);
-console.log("Cache data:", data);
+//////console.log("Cache data:", data);
 ```
 
 ## Best Practices

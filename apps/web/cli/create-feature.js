@@ -15,7 +15,7 @@ const featureName = process.argv[2];
 
 if (!featureName) {
 	console.error("❌ Please provide a feature name.");
-	console.log("Example: node create-feature.js auth");
+	//////console.log("Example: node create-feature.js auth");
 	process.exit(1);
 }
 
@@ -33,5 +33,5 @@ if (!fs.existsSync(indexFile)) {
 	fs.writeFileSync(indexFile, `// ${featureName} feature entry\nexport {};`);
 }
 
-console.log(`✅ Feature '${featureName}' created successfully!`);
-console.log(`📂 Location: ${baseDir}`);
+//////console.log(`✅ Feature '${featureName}' created successfully!`);
+//////console.log(`📂 Location: ${baseDir}`);

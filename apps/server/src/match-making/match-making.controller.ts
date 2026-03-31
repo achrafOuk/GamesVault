@@ -73,11 +73,11 @@ export class MatchMakingController {
   }
 
   @Get('/team')
-  @ApiOperation({ summary: 'Get current user team' })
-  @ApiOkResponse({
-    description: 'Current user team',
-    type: TeamDto,
-  })
+  // @ApiOperation({ summary: 'Get current user team' })
+  // @ApiOkResponse({
+  //   description: 'Current user team',
+  //   type: TeamDto,
+  // })
   public async fetchTeam(@CurrentUser() user: { id: number }) {
     try {
       let team = await this.teamService.getUserTeam(user.id);
@@ -85,7 +85,7 @@ export class MatchMakingController {
       if (team) {
         return team;
       }
-      console.log('team:', user_session?.teamId);
+      //////console.log('team:', user_session?.teamId);
       if (user_session?.teamId != null) {
         let result = await this.teamService.getUserTeam(user.id);
         return result;

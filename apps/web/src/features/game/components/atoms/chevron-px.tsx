@@ -19,7 +19,7 @@ export const ChevronPx: React.FC<ChevronPxProps> = ({
 			onClick={onClick}
 			className={cn("cursor-pointer", className)}
 		>
-			<Image
+			<img
 				className={side === "left" ? "rotate-180" : ""}
 				src={"/chevron-px.svg"}
 				height={50}

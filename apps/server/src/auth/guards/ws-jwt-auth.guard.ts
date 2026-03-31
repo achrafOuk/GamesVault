@@ -11,6 +11,7 @@ import { AuthService } from '../auth.service';
  */
 @Injectable()
 export class WsJwtAuthGuard extends AuthGuard('jwt') {
+
   canActivate(context: ExecutionContext): boolean | Promise<boolean> {
     const client = context.switchToWs().getClient<Socket>();
     // If user is already authenticated (via middleware), skip re-verification
