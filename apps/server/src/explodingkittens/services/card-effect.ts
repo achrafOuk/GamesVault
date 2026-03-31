@@ -229,8 +229,8 @@ export class CardEffectHandler {
 			const [removedEk] = player.hand.splice(ekIndex, 1);
 			this.game.discard.push(removedEk);
 			game.pendingExplodingKittenPlayerId = undefined;
-			this.playerAction.setPlayerAsDead(player);
 			this.turnService.nextTurn();
+			this.playerAction.setPlayerAsDead(player);
 			// this.turnService.nextTurn(this.game);
 			return { action: move.action };
 		}

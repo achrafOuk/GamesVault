@@ -24,7 +24,6 @@ export class TurnService {
 		);
 		if (currentPlayer?.draw_count != null) {
 			currentPlayer.draw_count = currentPlayerDrawCount;
-			// currentPlayer.time_limit = this.timelimit;
 		}
 		do {
 			this.game.currentTurnIndex =
@@ -32,11 +31,13 @@ export class TurnService {
 			const nextPlayerId = this.game.turnOrder[this.game.currentTurnIndex];
 			const nextPlayer = this.game.Players.find((p) => p.id === nextPlayerId);
 
-			if (nextPlayer?.isAlive) {
+			if (nextPlayer?.isAlive && nextPlayer.status !== "offline") {
 				nextPlayer.draw_count = nextPlayerDrawCount;
 				break;
 			}
-			this.game.currentTurnIndex += 1;
+			// this.game.currentTurnIndex += 1;
+			this.game.currentTurnIndex =
+				(this.game.currentTurnIndex + 1) % totalPlayers;
 		} while (true);
 		this.setCurrentPlayer(this.game);
 	}

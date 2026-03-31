@@ -13,15 +13,15 @@ import {
 	type SetStateAction,
 } from "react";
 import { io, Socket } from "socket.io-client";
-import { DisplayGameResult } from "./componnets/DisplayGameResult";
-import { DrawExplodingKittenModal } from "./componnets/DrawExplodingKittenModal";
-import { SeeTheFutureCards } from "./componnets/SeeTheFutureCards";
+import { DisplayGameResult } from "./components/DisplayGameResult";
+import { DrawExplodingKittenModal } from "./components/DrawExplodingKittenModal";
+import { SeeTheFutureCards } from "./components/SeeTheFutureCards";
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
-import { OpponentProfiles } from "./componnets/OpponentProfiles";
-import { DeckAndDiscardCards } from "./componnets/DeckAndDiscardCards";
-import { ActionButtons } from "./componnets/ActionButtons";
-import { Card } from "./componnets/Card";
-import WaitinScreen from "./componnets/WaitingScreen";
+import { OpponentProfiles } from "./components/OpponentProfiles";
+import { DeckAndDiscardCards } from "./components/DeckAndDiscardCards";
+import { ActionButtons } from "./components/ActionButtons";
+import { Card } from "./components/Card";
+import WaitinScreen from "./components/WaitingScreen";
 
 import {
 	type Card as tCard,

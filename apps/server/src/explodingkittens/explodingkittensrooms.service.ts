@@ -247,23 +247,6 @@ export class ExplodingkittensroomsService {
 		}
 		// biome-ignore lint/style/noNonNullAssertion: those won't be null
 		return this.cardEffect.selectPlayer(attacker!, attacked!);
-		// if (!attacker) {
-		// 	return { error: "you are not in the room" };
-		// }
-		// if (!attacked) {
-		// 	return {
-		// 		error: "the player you are trying to attack is not in the room",
-		// 	};
-		// }
-		// if (!this.turnService.isPlayerTurn(attacker.id)) {
-		// 	return { error: "it is not your turn to play" };
-		// }
-		// if (attacked.id === attacker.id) {
-		// 	return { error: "you cannot attack yourself" };
-		// }
-		// if (this.game.active_card_data.selected_card_name === undefined) {
-		// 	return { error: "no active card to select a player to active" };
-		// }
 	}
 
 	public getOtherPlayersInTheRoom(playerId: Player["id"]) {
@@ -308,8 +291,7 @@ export class ExplodingkittensroomsService {
 		if (draw_exploding_kitten) {
 			return this.cardEffect.handleDrawExplodingKittens(player);
 		}
-
-		this.nextTurn();
+		this.turnService.nextTurn();
 		return true;
 	}
 
@@ -361,8 +343,8 @@ export class ExplodingkittensroomsService {
 		//  2 of a kind: player get one random card from a choosen player (done)
 		// 3 of a kind: player name a card and get it (done)
 		// handle explotion kittens draw and draw and defuse (done)
-		// nope (need to handle multiple nopes)
-		// handle disconnect and reconnection and
+		// nope (done)
+		// handle disconnect and reconnection (done)
 		// update the ui of the game
 		// add input validation
 		// store the data inside db
@@ -386,6 +368,7 @@ export class ExplodingkittensroomsService {
 		) {
 			return { error: "you cannot do this move right now" };
 		}
+		console.log("end turn:", move);
 		if (move.action === "play_card") {
 			const cardIds: number[] = move.selected_card as number[];
 			// resolve the cards from the hand
@@ -413,6 +396,12 @@ export class ExplodingkittensroomsService {
 			};
 		} else if (move.action === "end_turn") {
 			this.playerAction.resetCanPlayNopeCard();
+			console.log(
+				"turn",
+				this.game.Players.map(
+					(p) => `${p.name}: ${p.status} : ${p.isAlive} : ${p.isTurn}`,
+				),
+			);
 			return this.handleEndTurn(player);
 		}
 	}
@@ -583,7 +572,7 @@ export class ExplodingkittensroomsService {
 				this.setPlayerStatus(current_player_turn.id, "offline");
 				this.setPlayerAsDead(current_player_turn.id);
 				if (!this.isGameEnded()) {
-					this.nextTurn();
+					this.turnService.nextTurn();
 					// this.turnService.nextTurn(this.game);
 				}
 			} else {
