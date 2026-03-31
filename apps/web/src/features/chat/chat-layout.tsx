@@ -1,10 +1,10 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { EllipsisVertical, Search, SendHorizontal } from "lucide-react";
 import type { FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
-import { Search, SendHorizontal, EllipsisVertical } from "lucide-react";
 import { useChat } from "@/hooks/useChat";
 import type { ChatThread } from "@/services/chat.service";
 import type { FriendUser } from "@/services/friends.service";
@@ -26,7 +26,7 @@ export const ChatLayout = () => {
 	return (
 		<div
 			className={
-				"flex w-full min-h-[calc(100vh-150px)] flex-col gap-4 text-foreground md:flex-row md:gap-6"
+				"flex min-h-[calc(100vh-150px)] w-full flex-col gap-4 text-foreground md:flex-row md:gap-6"
 			}
 		>
 			<ChatThreadsSidebar
@@ -46,7 +46,7 @@ export const ChatLayout = () => {
 					onTyping={sendTyping}
 				/>
 			) : (
-				<div className="flex flex-1 items-center justify-center bg-background/40 border border-border">
+				<div className="flex flex-1 items-center justify-center border border-border bg-background/40">
 					<p className="text-muted-foreground text-sm">
 						Select a conversation to start chatting
 					</p>
@@ -72,31 +72,33 @@ const ChatThreadsSidebar = ({
 	loading: boolean;
 }) => {
 	const [search, setSearch] = useState("");
-	const [activeTab, setActiveTab] = useState<"messages" | "friends">("messages");
+	const [activeTab, setActiveTab] = useState<"messages" | "friends">(
+		"messages",
+	);
 
 	const filteredChats = chats.filter((chat) =>
-		chat.otherUser.username.toLowerCase().includes(search.toLowerCase()),
+		chat.otherUser.username?.toLowerCase().includes(search.toLowerCase()),
 	);
 
 	const filteredFriends = friends.filter((friend) =>
-		friend.username.toLowerCase().includes(search.toLowerCase())
+		friend.username.toLowerCase().includes(search.toLowerCase()),
 	);
 
 	return (
-		<section
-			className={
-				"flex h-full w-full flex-col bg-background/40 md:w-80"
-			}
-		>
-			<header className={"flex items-center gap-6 px-6 py-4 md:py-5 border-b border-border/50 mb-4"}>
+		<section className={"flex h-full w-full flex-col bg-background/40 md:w-80"}>
+			<header
+				className={
+					"mb-4 flex items-center gap-6 border-border/50 border-b px-6 py-4 md:py-5"
+				}
+			>
 				<button
-					className={`text-sm font-bold uppercase transition-colors ${activeTab === "messages" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground"}`}
+					className={`font-bold text-sm uppercase transition-colors ${activeTab === "messages" ? "border-primary border-b-2 text-foreground" : "text-muted-foreground"}`}
 					onClick={() => setActiveTab("messages")}
 				>
 					Messages <span className="text-xs">({chats.length})</span>
 				</button>
 				<button
-					className={`text-sm font-bold uppercase transition-colors ${activeTab === "friends" ? "text-foreground border-b-2 border-primary" : "text-muted-foreground"}`}
+					className={`font-bold text-sm uppercase transition-colors ${activeTab === "friends" ? "border-primary border-b-2 text-foreground" : "text-muted-foreground"}`}
 					onClick={() => setActiveTab("friends")}
 				>
 					Friends <span className="text-xs">({friends.length})</span>
@@ -105,7 +107,7 @@ const ChatThreadsSidebar = ({
 
 			<div className={"flex w-full px-4 pb-3"}>
 				<div className="relative w-full">
-					<Search className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground" />
+					<Search className="-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 h-5 w-5 text-muted-foreground" />
 					<Input
 						placeholder="Search friend"
 						className="w-full pl-9"
@@ -118,12 +120,12 @@ const ChatThreadsSidebar = ({
 			<div className={"flex-1 space-y-1 overflow-y-auto px-2 py-3"}>
 				{loading ? (
 					<div className="flex items-center justify-center py-8">
-						<span className="text-xs text-muted-foreground">Loading...</span>
+						<span className="text-muted-foreground text-xs">Loading...</span>
 					</div>
 				) : activeTab === "messages" ? (
 					filteredChats.length === 0 ? (
 						<div className="flex items-center justify-center py-8">
-							<span className="text-xs text-muted-foreground">
+							<span className="text-muted-foreground text-xs">
 								{chats.length === 0 ? "No conversations yet" : "No results"}
 							</span>
 						</div>
@@ -137,25 +139,23 @@ const ChatThreadsSidebar = ({
 							/>
 						))
 					)
+				) : filteredFriends.length === 0 ? (
+					<div className="flex items-center justify-center py-8">
+						<span className="text-muted-foreground text-xs">
+							{friends.length === 0 ? "You have no friends yet" : "No results"}
+						</span>
+					</div>
 				) : (
-					filteredFriends.length === 0 ? (
-						<div className="flex items-center justify-center py-8">
-							<span className="text-xs text-muted-foreground">
-								{friends.length === 0 ? "You have no friends yet" : "No results"}
-							</span>
-						</div>
-					) : (
-						filteredFriends.map((friend) => (
-							<ChatFriendListItem
-								key={friend.id}
-								friend={friend}
-								onClick={() => {
-									onStartChat(friend.id);
-									setActiveTab("messages");
-								}}
-							/>
-						))
-					)
+					filteredFriends.map((friend) => (
+						<ChatFriendListItem
+							key={friend.id}
+							friend={friend}
+							onClick={() => {
+								onStartChat(friend.id);
+								setActiveTab("messages");
+							}}
+						/>
+					))
 				)}
 			</div>
 		</section>
@@ -172,7 +172,7 @@ const ChatThreadListItem = ({
 	onClick: () => void;
 }) => {
 	const initials = chat.otherUser.username
-		.split(/[\s_-]/)
+		?.split(/[\s_-]/)
 		.map((p) => p[0])
 		.join("")
 		.toUpperCase()
@@ -180,28 +180,25 @@ const ChatThreadListItem = ({
 
 	const timeStr = chat.lastMessage
 		? new Date(chat.lastMessage.createdAt).toLocaleTimeString([], {
-			hour: "2-digit",
-			minute: "2-digit",
-		})
+				hour: "2-digit",
+				minute: "2-digit",
+			})
 		: "";
 
 	return (
 		<button
 			type={"button"}
 			onClick={onClick}
-			className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
-				}`}
+			className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent ${
+				isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
+			}`}
 		>
-			<div
-				className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
-			>
-				<span className={"text-xs font-semibold text-white"}>
-					{initials}
-				</span>
+			<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
+				<span className={"font-semibold text-white text-xs"}>{initials}</span>
 			</div>
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<div className={"flex items-center justify-between"}>
-					<span className={"truncate text-xs font-medium text-foreground"}>
+					<span className={"truncate font-medium text-foreground text-xs"}>
 						{chat.otherUser.username}
 					</span>
 					<span className={"ml-2 shrink-0 text-[10px] text-muted-foreground"}>
@@ -213,7 +210,7 @@ const ChatThreadListItem = ({
 						{chat.lastMessage?.message || "No messages yet"}
 					</p>
 					{chat.unreadCount > 0 && (
-						<span className="ml-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-pink-500 text-[9px] font-bold text-white">
+						<span className="ml-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-pink-500 font-bold text-[9px] text-white">
 							{chat.unreadCount}
 						</span>
 					)}
@@ -231,7 +228,7 @@ const ChatFriendListItem = ({
 	onClick: () => void;
 }) => {
 	const initials = friend.username
-		.split(/[\s_-]/)
+		?.split(/[\s_-]/)
 		.map((p) => p[0])
 		.join("")
 		.toUpperCase()
@@ -241,22 +238,20 @@ const ChatFriendListItem = ({
 		<button
 			type={"button"}
 			onClick={onClick}
-			className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors hover:bg-accent text-muted-foreground`}
+			className={
+				"flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-muted-foreground text-sm transition-colors hover:bg-accent"
+			}
 		>
 			<div className="relative">
-				<div
-					className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
-				>
-					<span className={"text-xs font-semibold text-white"}>
-						{initials}
-					</span>
+				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
+					<span className={"font-semibold text-white text-xs"}>{initials}</span>
 				</div>
 				{friend.isOnline && (
-					<span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
+					<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 				)}
 			</div>
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
-				<span className={"truncate text-xs font-medium text-foreground"}>
+				<span className={"truncate font-medium text-foreground text-xs"}>
 					{friend.username}
 				</span>
 				<span className={"truncate text-[11px] text-muted-foreground"}>
@@ -275,7 +270,14 @@ const ChatConversation = ({
 	onTyping,
 }: {
 	chat: ChatThread;
-	messages: { id: number; message: string; senderId: number; senderUsername: string; createdAt: string; read: boolean }[];
+	messages: {
+		id: number;
+		message: string;
+		senderId: number;
+		senderUsername: string;
+		createdAt: string;
+		read: boolean;
+	}[];
 	typingUser: string | null;
 	onSendMessage: (text: string) => void;
 	onTyping: (isTyping: boolean) => void;
@@ -288,15 +290,13 @@ const ChatConversation = ({
 				const payload = JSON.parse(atob(token.split(".")[1]));
 				return payload.id ?? null;
 			}
-		} catch { }
+		} catch {}
 		return null;
 	})();
 
 	return (
 		<section
-			className={
-				"flex flex-1 flex-col border border-border bg-background/40"
-			}
+			className={"flex flex-1 flex-col border border-border bg-background/40"}
 		>
 			<ChatConversationHeader chat={chat} />
 			<ChatMessagesArea
@@ -311,7 +311,7 @@ const ChatConversation = ({
 
 const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 	const initials = chat.otherUser.username
-		.split(/[\s_-]/)
+		?.split(/[\s_-]/)
 		.map((p) => p[0])
 		.join("")
 		.toUpperCase()
@@ -321,17 +321,21 @@ const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
 			<div className={"flex items-center gap-3"}>
 				<div className="relative">
-					<div className={"flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"}>
-						<span className={"text-sm font-semibold text-white"}>
+					<div
+						className={
+							"flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
+						}
+					>
+						<span className={"font-semibold text-sm text-white"}>
 							{initials}
 						</span>
 					</div>
 					{chat.otherUser.isOnline && (
-						<span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
+						<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 					)}
 				</div>
 				<div className={"flex flex-col"}>
-					<span className={"text-sm font-semibold text-foreground"}>
+					<span className={"font-semibold text-foreground text-sm"}>
 						{chat.otherUser.username}
 					</span>
 					<span className={"text-[11px] text-muted-foreground"}>
@@ -340,11 +344,14 @@ const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 				</div>
 			</div>
 			<div className="flex items-center gap-2">
-				<Button variant={"glow"} className={"px-6 py-2 text-xs uppercase tracking-[0.2em]"}>
+				<Button
+					variant={"glow"}
+					className={"px-6 py-2 text-xs uppercase tracking-[0.2em]"}
+				>
 					Challenge
 				</Button>
-				<div className="flex items-center justify-center border-[2.22px] border-solid border-[#B3B3B3] rounded-[10px] h-8 w-8">
-					<Button className={"px-6 py-2 bg-transparent"}>
+				<div className="flex h-8 w-8 items-center justify-center rounded-[10px] border-[#B3B3B3] border-[2.22px] border-solid">
+					<Button className={"bg-transparent px-6 py-2"}>
 						<EllipsisVertical className="h-4 w-4" />
 					</Button>
 				</div>
@@ -358,7 +365,12 @@ const ChatMessagesArea = ({
 	currentUserId,
 	typingUser,
 }: {
-	messages: { id: number; message: string; senderId: number; createdAt: string }[];
+	messages: {
+		id: number;
+		message: string;
+		senderId: number;
+		createdAt: string;
+	}[];
 	currentUserId: number | null;
 	typingUser: string | null;
 }) => {
@@ -369,7 +381,9 @@ const ChatMessagesArea = ({
 	}, [messages, typingUser]);
 
 	return (
-		<div className={"flex flex-1 flex-col gap-3 overflow-y-auto px-8 py-6 text-xs"}>
+		<div
+			className={"flex flex-1 flex-col gap-3 overflow-y-auto px-8 py-6 text-xs"}
+		>
 			{messages.length === 0 && (
 				<div className="flex flex-1 items-center justify-center">
 					<p className="text-muted-foreground text-xs">
@@ -389,7 +403,7 @@ const ChatMessagesArea = ({
 				/>
 			))}
 			{typingUser && (
-				<div className="flex items-center gap-2 text-[11px] text-muted-foreground animate-pulse">
+				<div className="flex animate-pulse items-center gap-2 text-[11px] text-muted-foreground">
 					<span>{typingUser} is typing...</span>
 				</div>
 			)}
@@ -411,16 +425,17 @@ const ChatMessageBubble = ({
 		<div className={`flex gap-2 ${isOwn ? "justify-end" : "justify-start"}`}>
 			<div className="flex flex-col gap-1">
 				<div
-					className={`inline-block max-w-xs px-4 py-2 text-[11px] ${isOwn
-						? "bg-[#1C2F8D] text-foreground rounded-tl-lg rounded-bl-lg rounded-br-lg"
-						: "bg-white/10 text-muted-foreground rounded-tr-lg rounded-br-lg rounded-bl-lg"
-						}`}
+					className={`inline-block max-w-xs px-4 py-2 text-[11px] ${
+						isOwn
+							? "rounded-tl-lg rounded-br-lg rounded-bl-lg bg-[#1C2F8D] text-foreground"
+							: "rounded-tr-lg rounded-br-lg rounded-bl-lg bg-white/10 text-muted-foreground"
+					}`}
 				>
-					<div className="text-base font-[400] md:text-base text-white">
+					<div className="font-[400] text-base text-white md:text-base">
 						{text}
 					</div>
 					<div className="flex items-center gap-2">
-						<span className="mt-0.5 text-[12px] text-muted-foreground font-light">
+						<span className="mt-0.5 font-light text-[12px] text-muted-foreground">
 							{time}
 						</span>
 					</div>
@@ -460,20 +475,18 @@ const ChatInputBar = ({
 	return (
 		<form
 			onSubmit={handleSubmit}
-			className={
-				"flex items-center gap-3 bg-background/60 px-6 py-4 text-xs"
-			}
+			className={"flex items-center gap-3 bg-background/60 px-6 py-4 text-xs"}
 		>
 			<div className="relative flex-1">
 				<Input
 					placeholder="Type something to send..."
-					className="w-full rounded-full border-none bg-[#d9d9d9]/10 px-4 pr-10 text-xs text-foreground"
+					className="w-full rounded-full border-none bg-[#d9d9d9]/10 px-4 pr-10 text-foreground text-xs"
 					value={text}
 					onChange={(e) => handleChange(e.target.value)}
 				/>
 				<button
 					type="submit"
-					className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+					className="-translate-y-1/2 absolute top-1/2 right-3 text-muted-foreground hover:text-foreground"
 				>
 					<SendHorizontal className="h-4 w-4" />
 				</button>
