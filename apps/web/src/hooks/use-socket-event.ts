@@ -18,8 +18,9 @@ export function useSocketEvent<T>(
 	}, [callback]);
 	useEffect(() => {
 		if (!enabled) return;
-		// Connect to namespace
-		socketManager.connect(namespace);
+		// Connect to namespace (returns null if no auth token)
+		const socket = socketManager.connect(namespace);
+		if (!socket) return;
 		// Stable callback wrapper
 		const handler = (data: T) => {
 			callbackRef.current(data);

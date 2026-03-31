@@ -3,8 +3,8 @@ import Image from "next/image";
 import { Button } from "@/components/atoms/button";
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import { tomorrowSans } from "@/components/organism/header";
+import { useMatchmakingContext } from "@/features/game/providers/matchmaking-provider";
 import { PROFILE_IMG_PLACEHOLDER } from "../../constants";
-import { useMatchmaking } from "../../hooks/use-matchmaking";
 
 interface InvitedDialogProps {
 	a?: string;
@@ -17,7 +17,7 @@ export const InvitedDialog: React.FC<InvitedDialogProps> = () => {
 		declineInvite,
 		isInviteDialogOpen,
 		setIsInviteDialogOpen,
-	} = useMatchmaking();
+	} = useMatchmakingContext();
 	if (!inviteData) return null;
 	return (
 		<Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>

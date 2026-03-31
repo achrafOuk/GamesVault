@@ -1,15 +1,6 @@
-import {
-	ASPECT_RATIO,
-	DEFAULT_TEXT_STYLE,
-	FIELD,
-} from "@/features/game/constants";
-import type { TextStyle } from "@/features/game/interfaces/text-style";
+import { ASPECT_RATIO, FIELD } from "@/features/game/constants";
 import type { TextBuilder } from "@/features/game/render/text-builder";
-import {
-	recScaler,
-	recUnscaler,
-	scaler,
-} from "@/features/game/utils/canvas-helpers";
+import { recScaler, scaler } from "@/features/game/utils/canvas-helpers";
 
 export class Draw {
 	readonly context: CanvasRenderingContext2D;
@@ -114,12 +105,12 @@ export class Draw {
 			fontSize--;
 		}
 		text.draw(this.context, sX + sW / 2, sY + sH / 2);
-	};
+	}
 	drawText = (text: TextBuilder, x: number, y: number) => {
 		const [sX, sY] = scaler(x, y, this.scale);
 		text.apply(this.context);
 		text.draw(this.context, sX, sY);
-	}
+	};
 	drawLine = (
 		startX: number,
 		startY: number,

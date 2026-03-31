@@ -8,16 +8,15 @@ import { WORLD_WIDTH, WORLD_HEIGHT, PLAYER_RADIUS, TICK_RATE } from '../constant
  */
 export const POWERUP_CONSTANTS = {
   SPAWN_INTERVAL: 5 * TICK_RATE, // Spawn check every 5 seconds
-  SPAWN_PROBABILITY: 0.3, // 30% chance to spawn each interval
+  SPAWN_PROBABILITY: 0.5, // 30% chance to spawn each interval
   EFFECT_DURATION: 10 * TICK_RATE, // Effect lasts 10 seconds
   PICKUP_RADIUS: 0.12, // Radius for powerup pickup detection
-  MAX_ACTIVE_POWERUPS: 3, // Maximum powerups on field at once
+  MAX_ACTIVE_POWERUPS: 2, // Maximum powerups on field at once
   FIELD_MARGIN: 0.3, // Margin from field edges for spawning
   POWERUP_LIFETIME: 20 * TICK_RATE, // Powerup exists for 20 seconds if not picked up
   // Effect magnitudes
   SPEED_MULTIPLIER: 1.5,
   POWER_SHOT_MULTIPLIER: 2.0,
-  SHIELD_MULTIPLIER: 1.0,
 };
 
 /**
@@ -84,8 +83,6 @@ export function getMagnitudeForType(type: PowerupType): number {
       return POWERUP_CONSTANTS.SPEED_MULTIPLIER;
     case PowerupType.POWER_SHOT:
       return POWERUP_CONSTANTS.POWER_SHOT_MULTIPLIER;
-    case PowerupType.SHIELD:
-      return POWERUP_CONSTANTS.SHIELD_MULTIPLIER;
     default:
       return 1.0;
   }

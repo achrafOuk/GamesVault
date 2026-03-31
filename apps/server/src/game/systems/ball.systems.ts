@@ -2,7 +2,6 @@ import {
   FRICTION_DECREMENT, SPEED
 } from '../constants/game';
 import { Ball } from '../objects/ball';
-import { Room } from '../objects/room';
 import { checkGoalBoundaries, checkWorldBoundaries } from '../extra/boundaries';
 import { Player } from '../interfaces/player';
 
@@ -15,6 +14,10 @@ export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
     dist < player.radius + ball.radius &&
     ball.friction < (SPEED * 3 * 95) / 100
   ) {
+    if (ball.status === 'power_kicked') {
+      // if the ball was power kicked, it should be harder to pick up
+      return;
+    }
     if (ball.ownerId !== playerId) {
       ball.lastAssistId = ball.lastOwnerId;
       ball.lastOwnerId = playerId;
@@ -62,14 +65,9 @@ export function moveBallSystem(ball: Ball, owner: Player | null) {
   ball.position.y += ball.velocity.y * ball.d.y;
 }
 
-export class goalDecisionSystem {
-  static check(room: Room) {
-    const ball = room.ball;
-    const {right, left} = checkGoalBoundaries(ball);
-
-    if (right)
-      room.goalOnRight();
-    if (left)
-      room.goalOnLeft();
-  }
+export function checkGoalScored(ball: Ball): 'A' | 'B' | null {
+  const { right, left } = checkGoalBoundaries(ball);
+  if (right) return 'A';
+  if (left) return 'B';
+  return null;
 }

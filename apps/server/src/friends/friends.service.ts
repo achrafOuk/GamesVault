@@ -11,6 +11,7 @@ import { Repository } from 'typeorm';
 import { Friend } from './entities/friend.entity';
 import { UsersService } from '../users/users.service';
 import { BlocklistService } from '../blocklist/blocklist.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class FriendsService {
@@ -20,6 +21,7 @@ export class FriendsService {
     private usersService: UsersService,
     @Inject(forwardRef(() => BlocklistService))
     private blocklistService: BlocklistService,
+    private notificationsService: NotificationsService,
   ) {}
 
   async sendFriendRequest(userId: number, friendId: number) {
@@ -60,7 +62,17 @@ export class FriendsService {
       is_accepted: false,
     });
 
-    return this.friendsRepository.save(friendRequest);
+    const saved = await this.friendsRepository.save(friendRequest);
+
+    const sender = await this.usersService.findOne(userId);
+    const senderName = sender?.nickname || sender?.firstName || 'Someone';
+    await this.notificationsService.create(
+      friendId,
+      'friend_request',
+      `You received a friend request from "${senderName}"`,
+    );
+
+    return saved;
   }
 
   async acceptFriendRequest(userId: number, requesterId: number) {
@@ -77,7 +89,17 @@ export class FriendsService {
     }
 
     friendRequest.is_accepted = true;
-    return this.friendsRepository.save(friendRequest);
+    const saved = await this.friendsRepository.save(friendRequest);
+
+    const accepter = await this.usersService.findOne(userId);
+    const accepterName = accepter?.nickname || accepter?.firstName || 'Someone';
+    await this.notificationsService.create(
+      requesterId,
+      'friend_accept',
+      `${accepterName} accepted your friend request`,
+    );
+
+    return saved;
   }
 
   async rejectFriendRequest(userId: number, requesterId: number) {
@@ -161,7 +183,7 @@ export class FriendsService {
       firstName: request.friend.firstName,
       lastName: request.friend.lastName,
       email: request.friend.email,
-      // phoneNumber: request.friend.phoneNumber,
+      nickname: request.friend.nickname,
       profilePic: request.friend.profilePic,
       created_at: request.created_at,
     }));

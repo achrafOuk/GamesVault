@@ -1,6 +1,6 @@
 import { Button } from "@/components/atoms/button";
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
-import { useMatchmaking } from "../../hooks/use-matchmaking";
+import { useMatchmakingContext } from "@/features/game/providers/matchmaking-provider";
 
 interface ResumeDialogProps {
 	a?: string;
@@ -8,7 +8,7 @@ interface ResumeDialogProps {
 
 export const ResumeDialog: React.FC<ResumeDialogProps> = () => {
 	const { resumeGame, setResumeGame, leaveTeam, continueWithTeam } =
-		useMatchmaking();
+		useMatchmakingContext();
 	return (
 		<Dialog open={resumeGame} onOpenChange={setResumeGame}>
 			<DialogBody>

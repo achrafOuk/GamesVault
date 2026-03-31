@@ -9,7 +9,7 @@ export type {
   PlayerInput,
   PlayerData,
   BallData,
-  PlayerStats,
+  PlayerMatchStats,
   MatchResult,
   MatchWinner,
   Snapshot,

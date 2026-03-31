@@ -10,7 +10,13 @@ class SocketManager {
 	/**
 	 * Connect to a socket namespace
 	 */
-	public connect(namespace: string): Socket {
+	public connect(namespace: string): Socket | null {
+		// Don't connect if there's no auth token
+		const token = tokenStorage.get();
+		if (!token) {
+			return null;
+		}
+
 		// Return existing connection if already connected
 		if (this.sockets.has(namespace)) {
 			// biome-ignore lint/style/noNonNullAssertion: <sure>

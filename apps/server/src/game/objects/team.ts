@@ -23,6 +23,10 @@ export class Team {
     this.goals += 1;
   }
 
+  setGoals(goals: number) {
+    this.goals = Math.max(0, goals);
+  }
+
   getGoals() {
     return this.goals;
   }

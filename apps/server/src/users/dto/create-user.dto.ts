@@ -11,7 +11,7 @@ export class CreateUserDto {
     email: string;
 
     @ApiProperty()
-    phoneNumber: string;
+    nickname: string;
 
     @ApiProperty()
     password: string;

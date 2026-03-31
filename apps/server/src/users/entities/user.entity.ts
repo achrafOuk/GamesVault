@@ -14,8 +14,8 @@ export class User {
     @Column({ type: 'varchar', length: 100, nullable: false, unique: true })
     email: string;
 
-    // @Column({ type: 'varchar', length: 20, nullable: false })
-    // phoneNumber: string;
+    @Column({ type: 'varchar', length: 50, nullable: true, unique: true })
+    nickname: string;
 
     @Column({ type: 'varchar', length: 255, nullable: false, select: false })
     password: string;
@@ -25,4 +25,10 @@ export class User {
 
     @Column({ type: 'boolean', default: false })
     isOnline: boolean;
+
+    @Column({ type: 'boolean', default: false })
+    isTwoFaEnabled: boolean;
+
+    @Column({ type: 'varchar', length: 255, nullable: true, select: false })
+    twoFaSecret: string;
 }

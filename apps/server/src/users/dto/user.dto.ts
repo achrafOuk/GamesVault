@@ -15,12 +15,15 @@ export class UserDto {
   @ApiProperty()
   email: string;
 
-  // @ApiProperty()
-  // phoneNumber: string;
+  @ApiProperty()
+  nickname: string;
 
   @ApiProperty({ required: false })
   profilePic?: string;
 
   @ApiProperty()
   isOnline: boolean;
+
+  @ApiProperty()
+  isTwoFaEnabled: boolean;
 }

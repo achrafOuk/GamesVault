@@ -12,8 +12,8 @@ import { TeamSizeControl } from "@/features/game/components/molecules/team-size-
 import { useCurrentPlayer } from "@/features/game/hooks/use-current-player";
 import { useGameOptions } from "@/features/game/hooks/use-game-options";
 import { useTeamValidation } from "@/features/game/hooks/use-team-validation";
+import { useMatchmakingContext } from "@/features/game/providers/matchmaking-provider";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
-import { useMatchmaking } from "../../hooks/use-matchmaking";
 
 /**
  * Game options panel displaying team configuration and player actions
@@ -26,12 +26,9 @@ export const GameOptionsSection: React.FC = () => {
 		unreadyForMatch,
 		startMatchmaking,
 		cancelMatchmaking,
-	} = useMatchmaking();
+	} = useMatchmakingContext();
 
-	const {setTime, setSize, teamQuery } = useGameOptions(
-		game,
-		teamId,
-	);
+	const { setTime, setSize, teamQuery } = useGameOptions(game, teamId);
 
 	const { player: currentPlayer, isLeader } = useCurrentPlayer();
 	const { team, readyCount } = useTeamValidation();

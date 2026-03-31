@@ -80,7 +80,7 @@ export class BlocklistService {
             firstName: block.blockedUser.firstName,
             lastName: block.blockedUser.lastName,
             email: block.blockedUser.email,
-            // phoneNumber: block.blockedUser.phoneNumber,
+            nickname: block.blockedUser.nickname,
             profilePic: block.blockedUser.profilePic,
             blocked_at: block.created_at,
         }));

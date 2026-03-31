@@ -1,51 +1,21 @@
 "use client";
-
-import { zodResolver } from "@hookform/resolvers/zod";
-import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
-import { Button } from "@/components/atoms/button";
-import { Input } from "@/components/atoms/input";
-import GlobalLayout from "@/components/layouts/global-layout";
-
-const mySchema = z.object({
-	name: z.string().min(1, { message: "error sdd" }),
-	age: z.number(),
-	title: z.string().min(1, { message: "sss" }),
-});
+import Loader from "@/components/loader";
+import { LoginDialog } from "@/features/login/components/login-dialog";
+import { $api } from "@/utils/api";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 
 export default function Home() {
-	const {
-		handleSubmit,
-		formState: { isValid, errors },
-		control,
-	} = useForm({
-		resolver: zodResolver(mySchema),
-		reValidateMode: "onChange",
-		defaultValues: {
-			name: "",
-			age: 1,
-		},
-	});
+	const router = useRouter();
+	const { data: me, isLoading, isError } = $api.useQuery("get", "/auth/me");
 
-	return (
-		<GlobalLayout>
-			<div className={"h-full w-full bg-red-300 p-10"} />
-			<form
-				onSubmit={handleSubmit((data) => {
-					//////console.log(data.name);
-				})}
-			>
-				<Controller
-					render={({ field, fieldState }) => (
-						<Input {...field} aria-invalid={fieldState.invalid} />
-					)}
-					control={control}
-					name={"name"}
-				/>
-				{errors["name"] && <p>{errors["name"].message}</p>}
-				<p>hello world</p>
-				<Button variant={"glow"}>sss</Button>
-			</form>
-		</GlobalLayout>
-	);
+	useEffect(() => {
+		if (me) {
+			router.replace("/dashboard");
+		}
+	}, [me, router]);
+
+	if (isLoading) return <Loader />;
+	if (isError || !me) return <LoginDialog />;
+	return <Loader />;
 }

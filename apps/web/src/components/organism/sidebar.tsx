@@ -1,12 +1,7 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, {
-	type ReactNode,
-	startTransition,
-	useState,
-	ViewTransition,
-} from "react";
+import React, { type ReactNode, useState } from "react";
 import { cn } from "@/lib/utils";
 import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
 
@@ -17,11 +12,14 @@ export const SideBar: React.FC<{
 }> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
+	Footer: React.FC<{ children: ReactNode }>;
 	Element: React.FC<{
 		children: ReactNode;
 		title: string;
 		isActive: boolean;
-		href: string;
+		href?: string;
+		onClick?: () => void;
+		className?: string;
 	}>;
 } = ({ children, className, state }) => {
 	const [open, setOpen] = useState(state);
@@ -31,25 +29,36 @@ export const SideBar: React.FC<{
 		<SidebarProvider value={value}>
 			{/** biome-ignore lint/a11y/noStaticElementInteractions: <gg> */}
 			{/** biome-ignore lint/a11y/useKeyWithClickEvents: <gg> */}
+			{/* biome-ignore lint/a11y/noStaticElementInteractions: overlay */}
+			{/* biome-ignore lint/a11y/useKeyWithClickEvents: overlay */}
 			<div
-				onClick={() =>
-					startTransition(() => {
-						setOpen(false);
-					})
-				}
-				className={`fixed inset-0 z-40 bg-black/40 transition-opacity md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}
-        `}
+				onKeyDown={(k) => k}
+				onClick={() => setOpen(false)}
+				className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
 			/>
-			<ViewTransition>
-				<aside
-					className={cn(
-						`fixed top-0 left-0 z-50 min-h-full transform bg-gray-900 text-gray-300 transition-transform duration-300 ${open ? "min-w-64 translate-x-0" : "-translate-x-full"} border-r md:static md:translate-x-0`,
-						className,
-					)}
-				>
-					{children}
-				</aside>
-			</ViewTransition>
+			<aside
+				className={cn(
+					"flex flex-col overflow-visible border-white/10 border-r transition-all duration-300 ease-in-out md:static",
+					open ? "w-64" : "w-20",
+					className,
+				)}
+			>
+				<div className="sticky top-0 flex grow flex-col">{children}</div>
+			</aside>
+			<button
+				onClick={() => setOpen(!open)}
+				type="button"
+				className={cn(
+					"-translate-y-1/2 fixed top-[43%] z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white text-gray-800 transition-all duration-300",
+					open ? "left-61" : "left-16",
+				)}
+			>
+				{!open ? (
+					<ChevronRight className="h-3.5 w-3.5" strokeWidth={4} />
+				) : (
+					<ChevronLeft className="h-3.5 w-3.5" strokeWidth={4} />
+				)}
+			</button>
 		</SidebarProvider>
 	);
 };
@@ -57,57 +66,81 @@ export const SideBar: React.FC<{
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open, setOpen } = useSidebarContext();
 	return (
-		<div className={"relative flex items-center gap-4 border-b p-6 uppercase"}>
-			<img src="/logo.svg" alt="logo" width={32} height={32} />
-			{open && <div>{children}</div>}
-			<button
-				onClick={() =>
-					startTransition(() => {
-						setOpen(!open);
-					})
-				}
-				type={"button"}
-				className={
-					"-mr-2.5 absolute right-0 cursor-pointer rounded-full border-r-2 bg-gray-900"
-				}
-			>
-				{!open ? (
-					<ChevronRight className={"h-5 w-5"} />
-				) : (
-					<ChevronLeft className={"h-5 w-5"} />
-				)}
-			</button>
+		<div
+			className={cn(
+				"flex items-center font-bold text-2xl uppercase",
+				open ? "gap-4 py-9 pt-15 pr-9 pl-5" : "justify-center px-2 py-9 pt-12",
+			)}
+		>
+			<Image
+				src="/logo.svg"
+				alt="logo"
+				width={40}
+				height={40}
+				className="shrink-0"
+			/>
+			{open && <div className="whitespace-nowrap">{children}</div>}
 		</div>
 	);
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
-	return <div className={"flex w-full flex-col gap-2 p-4"}>{children}</div>;
+	const { open } = useSidebarContext();
+	return (
+		<div
+			className={cn("flex w-full flex-col gap-6 p-4", !open && "items-center")}
+		>
+			{children}
+		</div>
+	);
+};
+
+const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
+	const { open } = useSidebarContext();
+	return (
+		<div
+			className={cn("flex w-full flex-col gap-0 p-4", !open && "items-center")}
+		>
+			{children}
+		</div>
+	);
 };
 
 const SidebarElement: React.FC<{
 	children: ReactNode;
 	title: string;
 	isActive: boolean;
-	href: string;
-}> = ({ children, title, isActive, href }) => {
+	href?: string;
+	onClick?: () => void;
+	className?: string;
+}> = ({ children, title, isActive, href, onClick, className }) => {
 	const { open } = useSidebarContext();
 
-	return (
-		<Link href={href}>
-			<div
-				className={cn(
-					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
-					isActive && "bg-primary text-foreground",
-				)}
-			>
-				{children}
-				{open && <p>{title}</p>}
-			</div>
-		</Link>
+	const content = (
+		<div
+			className={cn(
+				"flex cursor-pointer items-center rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
+				open ? "gap-4" : "justify-center",
+				isActive && "bg-primary text-foreground",
+				className,
+			)}
+		>
+			<span className="shrink-0">{children}</span>
+			{open && <p className="whitespace-nowrap">{title}</p>}
+		</div>
 	);
+
+	if (onClick) {
+		return (
+			<button type="button" onClick={onClick} className="w-full">
+				{content}
+			</button>
+		);
+	}
+	return <Link href={href || "/"}>{content}</Link>;
 };
 
 SideBar.Header = SidebarHeader;
 SideBar.Group = SidebarGroup;
+SideBar.Footer = SidebarFooter;
 SideBar.Element = SidebarElement;

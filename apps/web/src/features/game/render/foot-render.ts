@@ -144,8 +144,16 @@ export class FootballRenderer {
 	renderCooldown(snapshot: Snapshot) {
 		if (snapshot.cooldown <= 0) return;
 
-		const text = new TextBuilder(`${snapshot.cooldown.toFixed(1)}`);
+		const text = new TextBuilder(`${Math.ceil(snapshot.cooldown)}`);
 		text.setColor("white");
+
+		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
+	}
+	renderCenterMessage(snapshot: Snapshot) {
+		if (snapshot.centerMessageTimer <= 0 || !snapshot.centerMessage) return;
+
+		const text = new TextBuilder(snapshot.centerMessage);
+		text.setColor("gold");
 
 		this.drawer.drawTextInRect(text, 0, 0, 1, 1);
 	}
