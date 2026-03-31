@@ -18,7 +18,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
-		origin: "http://localhost:3001",
+		origin: '*',
 		methods: ["GET", "POST"],
 		credentials: true,
 	},

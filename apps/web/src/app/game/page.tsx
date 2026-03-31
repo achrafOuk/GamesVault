@@ -1,7 +1,6 @@
 "use client";
 import { Pixelify_Sans } from "next/font/google";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { InvitedDialog } from "@/features/game/components/molecules/invited-dialog";
@@ -23,11 +22,11 @@ const GameContent = () => {
 	const router = useRouter();
 	const { me, gameStats, isLoading, isError } = useGamePageData();
 
-	useEffect(() => {
-		if (!isLoading && (isError || !me)) {
-			router.replace("/");
-		}
-	}, [isLoading, isError, me, router]);
+	// useEffect(() => {
+	// 	if (!isLoading && (isError || !me)) {
+	// 		router.replace("/");
+	// 	}
+	// }, [isLoading, isError, me, router]);
 
 	if (isLoading || isError || !me) {
 		return <Loader />;
