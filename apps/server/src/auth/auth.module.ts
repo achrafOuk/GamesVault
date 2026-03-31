@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { TwoFaService } from './two-fa.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { WsGuardGuard } from './guards/ws-guard.guard';
 import { UsersModule } from '../users/users.module';
 
 @Module({
@@ -17,7 +18,7 @@ import { UsersModule } from '../users/users.module';
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TwoFaService, JwtStrategy],
-  exports: [AuthService, JwtModule], 
+  providers: [AuthService, TwoFaService, JwtStrategy, WsGuardGuard],
+  exports: [AuthService, JwtModule, WsGuardGuard],
 })
 export class AuthModule {}

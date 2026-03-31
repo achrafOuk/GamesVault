@@ -4,19 +4,21 @@ import type React from "react";
 import { startTransition } from "react";
 import { Button } from "@/components/atoms/button";
 import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
+import Loader from "@/components/loader";
 import { tomorrowSans } from "@/components/organism/header";
 import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
 import { GameOptionsSection } from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
 import type { GameStats } from "../../types";
-import Loader from "@/components/loader";
 
 interface GameHeroSectionProps {
 	gameStats: GameStats | null;
 }
 
-export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => {
+export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
+	gameStats,
+}) => {
 	const { game, setGame, isTeamDialogOpen, setIsTeamDialogOpen } =
 		useMatchmakeStore();
 
@@ -26,9 +28,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => 
 		});
 
 	if (!gameStats) {
-		return (
-				<Loader />
-		);
+		return <Loader />;
 	}
 
 	return (
@@ -37,7 +37,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => 
 				"relative flex min-h-100 grow cursor-pointer items-center justify-between"
 			}
 		>
-			<img
+			<Image
 				className={"absolute top-0 h-full w-full filter"}
 				alt={""}
 				quality={100}
@@ -88,7 +88,12 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({gameStats}) => 
 					className={"flex items-center gap-2 text-red-400 text-xs md:text-sm"}
 				>
 					<CirclePercent size={18} />
-					<p>{gameStats.totalMatches > 0 ? Math.round((gameStats.wins / gameStats.totalMatches) * 100) : 0}% W/R</p>
+					<p>
+						{gameStats.totalMatches > 0
+							? Math.round((gameStats.wins / gameStats.totalMatches) * 100)
+							: 0}
+						% W/R
+					</p>
 				</div>
 				<div
 					className={
