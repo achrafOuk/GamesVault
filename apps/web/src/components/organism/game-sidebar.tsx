@@ -4,7 +4,6 @@ import {
 	LogOut,
 	MessageSquare,
 	Settings,
-	Store,
 	User,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -26,7 +25,7 @@ const MAIN_NAV_ELEMENTS = [
 		link: "/chat",
 	},
 	{ title: "Game", icon: <Gamepad className={"h-6 w-6"} />, link: "/game" },
-	{ title: "Store", icon: <Store className={"h-6 w-6"} />, link: "/store" },
+	// { title: "Store", icon: <Store className={"h-6 w-6"} />, link: "/store" },
 	{ title: "Profile", icon: <User className={"h-6 w-6"} />, link: "/profile" },
 ];
 
@@ -35,14 +34,14 @@ export const GameSideBar: React.FC = () => {
 	const { logout } = useLogout();
 
 	return (
-		<SideBar state={false} className={`${tomorrowSans.className}`}>
+		<SideBar className={tomorrowSans.className}>
 			<SideBar.Header>PING BANG</SideBar.Header>
 			<div className="flex grow items-center pb-36">
 				<SideBar.Group>
 					{MAIN_NAV_ELEMENTS.map(({ title, icon, link }) => (
 						<SideBar.Element
 							href={link}
-							isActive={pathname === link}
+							isActive={pathname.startsWith(link)}
 							key={title}
 							title={title}
 						>
