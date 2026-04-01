@@ -1,14 +1,13 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
+import { useSidebarContext } from "@/providers/sidebar";
 
 export const SideBar: React.FC<{
 	children: ReactNode;
 	className?: string;
-	state: boolean;
 }> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
@@ -21,50 +20,49 @@ export const SideBar: React.FC<{
 		onClick?: () => void;
 		className?: string;
 	}>;
-} = ({ children, className, state }) => {
-	const [open, setOpen] = useState(state);
-	const value = { open, setOpen };
+} = ({ children, className }) => {
+	const { open, setOpen } = useSidebarContext();
 
 	return (
-		<SidebarProvider value={value}>
-			{/** biome-ignore lint/a11y/noStaticElementInteractions: <gg> */}
-			{/** biome-ignore lint/a11y/useKeyWithClickEvents: <gg> */}
-			{/* biome-ignore lint/a11y/noStaticElementInteractions: overlay */}
-			{/* biome-ignore lint/a11y/useKeyWithClickEvents: overlay */}
-			<div
-				onKeyDown={(k) => k}
+		<>
+			<button
+				type="button"
+				aria-label="Close sidebar"
 				onClick={() => setOpen(false)}
-				className={`fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 md:hidden ${open ? "opacity-100" : "pointer-events-none opacity-0"}`}
+				className={cn(
+					"fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 md:hidden",
+					open ? "opacity-100" : "pointer-events-none opacity-0",
+				)}
 			/>
 			<aside
 				className={cn(
-					"flex flex-col overflow-visible border-white/10 border-r transition-all duration-300 ease-in-out md:static",
-					open ? "w-64" : "w-20",
+					"fixed z-50 flex-col overflow-visible border-white/10 border-r transition-all duration-300 ease-in-out md:z-30 bg-background h-screen",
+					open ? "translate-x-0 w-64" : "-translate-x-full w-20 md:translate-x-0",
 					className,
 				)}
 			>
-				<div className="sticky top-0 flex grow flex-col">{children}</div>
+				<div className="sticky top-0 flex grow h-full flex-col">{children}</div>
 			</aside>
 			<button
 				onClick={() => setOpen(!open)}
 				type="button"
 				className={cn(
-					"-translate-y-1/2 fixed top-[43%] z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white text-gray-800 transition-all duration-300",
-					open ? "left-61" : "left-16",
+					"-translate-y-1/2 fixed top-[43%] z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-all duration-300",
+					open ? "left-60" : "left-2 md:left-16",
 				)}
 			>
 				{!open ? (
-					<ChevronRight className="h-3.5 w-3.5" strokeWidth={4} />
+					<ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
 				) : (
-					<ChevronLeft className="h-3.5 w-3.5" strokeWidth={4} />
+					<ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
 				)}
 			</button>
-		</SidebarProvider>
+		</>
 	);
 };
 
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
-	const { open, setOpen } = useSidebarContext();
+	const { open } = useSidebarContext();
 	return (
 		<div
 			className={cn(
@@ -119,7 +117,7 @@ const SidebarElement: React.FC<{
 	const content = (
 		<div
 			className={cn(
-				"flex cursor-pointer items-center rounded-sm p-3 text-sm transition duration-500 hover:scale-105",
+				"flex cursor-pointer items-center rounded-sm p-3 text-sidebar-foreground text-sm transition duration-500 hover:scale-105",
 				open ? "gap-4" : "justify-center",
 				isActive && "bg-primary text-foreground",
 				className,

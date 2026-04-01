@@ -1,4 +1,4 @@
-import { Bell, ChevronRight, User, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
@@ -53,7 +53,7 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, lev
 
 	return (
 		<header
-			className={`flex items-center justify-between border-b border-white/10 p-7 ${tomorrowSans.className} uppercase`}
+			className={`flex sticky top-0 items-center justify-between border-b border-white/10 p-7 ${tomorrowSans.className} uppercase bg-background/10 backdrop-blur-md z-1000`}
 		>
 			<div className="flex items-center gap-2 text-xl ">
 				{title}
