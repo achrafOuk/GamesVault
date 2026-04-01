@@ -80,7 +80,7 @@ export function useMatchmaking() {
 		"matchmaking",
 		"matchmaking:invite",
 		(config) => {
-			//////console.log("Received matchmaking invite:", config);
+			////////console.log("Received matchmaking invite:", config);
 			setIsInviteDialogOpen(true);
 			setInviteData(config);
 		},

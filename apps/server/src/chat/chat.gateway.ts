@@ -52,9 +52,9 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             }
             this.userSockets.get(payload.id)!.add(client.id);
 
-            console.log(`Chat: User ${payload.email} connected (socket: ${client.id})`);
+            //console.log(`Chat: User ${payload.email} connected (socket: ${client.id})`);
         } catch (error) {
-            console.log('Chat: Invalid token, disconnecting client');
+            //console.log('Chat: Invalid token, disconnecting client');
             client.disconnect();
         }
     }
@@ -72,7 +72,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             sockets.delete(client.id);
             if (sockets.size === 0) this.chatRooms.delete(chatId);
         }
-        console.log(`Chat: Client disconnected (socket: ${client.id})`);
+        //console.log(`Chat: Client disconnected (socket: ${client.id})`);
     }
 
     @SubscribeMessage('joinChat')
@@ -88,7 +88,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
         }
         this.chatRooms.get(data.chatId)!.add(client.id);
 
-        console.log(`User ${client.data.userId} joined room ${room}`);
+        //console.log(`User ${client.data.userId} joined room ${room}`);
         return { event: 'joinedChat', data: { chatId: data.chatId } };
     }
 

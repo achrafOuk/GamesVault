@@ -154,7 +154,7 @@ export class PlayerAction {
 	public resetCanPlayNopeCard() {
 		this.game.Players.forEach((p) => {
 			this.setCanPlayNopeCard(p.id, false);
-			// console.log('player status:', p.status);
+			// //console.log('player status:', p.status);
 		});
 	}
 

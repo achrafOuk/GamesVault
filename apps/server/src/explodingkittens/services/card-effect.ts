@@ -34,7 +34,7 @@ export class CardEffectHandler {
 	};
 
 	private handleSkip(player: Player) {
-		console.log("skip:");
+		//console.log("skip:");
 		this.skipTurn(player);
 		return { action: "skip" };
 	}
@@ -49,7 +49,7 @@ export class CardEffectHandler {
 	}
 
 	private handleAttack(player: Player) {
-		console.log("attack:");
+		//console.log("attack:");
 		return this.attack_player(player.id);
 	}
 
@@ -69,7 +69,7 @@ export class CardEffectHandler {
 		player.draw_count = 0;
 		this.turnService.nextTurn();
 		this.turnService.setCurrentPlayerTurn();
-		console.log("player:", player.status);
+		//console.log("player:", player.status);
 	}
 
 	private seeTheFuture() {
@@ -132,7 +132,7 @@ export class CardEffectHandler {
 		const selectedCard = player?.hand.find((c) => c.id === selectedCardId)!;
 		player.hand = player.hand.filter((c) => c.id !== selectedCardId);
 		this.playerAction.resetPlayerTimeLimit(requesterPlayer, timelimit);
-		//console.log('hanldeGiveFavorCard: requesterPlayer:', requesterPlayer.time_limit);
+		////console.log('hanldeGiveFavorCard: requesterPlayer:', requesterPlayer.time_limit);
 		// change the status of the players
 		this.playerAction.setPlayerStatus(requesterPlayer, "waiting");
 		this.playerAction.setPlayerStatus(player, "playing");
@@ -141,7 +141,13 @@ export class CardEffectHandler {
 
 	public handleDrawExplodingKittens(player: Player) {
 		const ekIndex = this.playerAction.getCardIndex(player, "exploding-kitten");
-		if (!this.playerAction.playerHasDefuseCard(player)) {
+		const hasDefuse = this.playerAction.playerHasDefuseCard(player);
+		console.log(`${player.name} draw exploding kittens and ${hasDefuse}`);
+		if (!hasDefuse) {
+			console.log(
+				"player hand:",
+				player.hand.map((c) => c.name),
+			);
 			const [removedEk] = player.hand.splice(ekIndex, 1);
 			const randomIndex = Math.floor(
 				Math.random() * (this.game.deck.length + 1),
@@ -174,7 +180,6 @@ export class CardEffectHandler {
 
 		const targetId = this.game.active_card_data.selected_player_id;
 		const target = this.game.Players.find((p) => p.id === targetId)!;
-		// if (!target || !target.isAlive) return { error: "invalid target player" };
 
 		if (!validCardNames.includes(cardName))
 			return { error: "invalid card name" };
@@ -214,15 +219,11 @@ export class CardEffectHandler {
 			if (move.placement < 0 || move.placement > game.deck.length - 1) {
 				move.placement = 0;
 			}
-			// const defuseCard = player.hand.find((c) => c.name === "defuse")!;
-			// this.discardCards(player, [defuseCard]);
 			const ekIdx = player.hand.findIndex((c) => c.name === "exploding-kitten");
 			const [removedEk] = player.hand.splice(ekIdx, 1);
 			const placement = move.placement;
 			game.deck.splice(placement, 0, removedEk);
 			game.pendingExplodingKittenPlayerId = undefined;
-			// this.drawCard(player);
-			// this.turnService.nextTurn(this.game);
 			this.turnService.nextTurn();
 			this.turnService.setCurrentPlayerTurn();
 			return { action: "defuse" };
@@ -287,18 +288,6 @@ export class CardEffectHandler {
 			requesterPlayerId: requesterId,
 		};
 	}
-
-	// private resloveFavor(attacker: Player, attacked: Player) {
-	// 	if (attacked.hand.length === 0) {
-	// 		this.playerAction.setPlayerStatus(attacked, "waiting");
-	// 		this.playerAction.setPlayerStatus(attacker, "thinking");
-	// 	} else {
-	// 		this.playerAction.setPlayerStatus(attacked, "select_card_to_give");
-	// 		this.playerAction.setPlayerStatus(attacker, "waiting_for_favor_card");
-	// 	}
-
-	// 	////console.log('player statuses in select:', room.getPlayers().map((p) => p.status));
-	// }
 
 	public selectPlayer(attacker: Player, attacked: Player) {
 		const selectCard = this.game.active_card_data.selected_card_name;

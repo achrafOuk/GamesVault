@@ -47,12 +47,12 @@ export class DeckServiceService {
 		}
 	}
 
-	public insertExplodingKittens(): void {
+	public insertExplodingKittens(deckLength: number): void {
 		const count = this.playerCount - 1;
 		for (let i = 0; i < count; i++) {
 			const index = Math.floor(Math.random() * this.deck.length);
 			this.deck.splice(index, 0, {
-				id: this.deckLength++,
+				id: deckLength++,
 				...CARDS_ASSETS["exploding-kitten"],
 			});
 		}

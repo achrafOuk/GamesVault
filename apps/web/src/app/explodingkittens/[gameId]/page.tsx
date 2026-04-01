@@ -122,7 +122,7 @@ function CountDownTimer({ player, ms }: { player: string; ms: number }) {
 	const totalSeconds = Math.floor(ms / 1000);
 	const minutes = Math.floor(totalSeconds / 60);
 	const seconds = totalSeconds % 60;
-	////console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
+	//////console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
 
 	return (
 		<div>
@@ -141,7 +141,7 @@ function CountdownTimer({
 		isAlive: boolean;
 	}[];
 }) {
-	////console.log('playersTimeLimit:', playersTimeLimit);
+	//////console.log('playersTimeLimit:', playersTimeLimit);
 	if (playersTimeLimit == null) return null;
 	return (
 		<div className="flex flex-col items-center justify-center">
@@ -318,19 +318,19 @@ export default function ExplotionKittens() {
 			{ withCredentials: true, transports: ["websocket", "polling"] },
 		);
 		if (!socket.current) {
-			////console.log('socket is not connected');
+			//////console.log('socket is not connected');
 			return;
 		} else {
-			////console.log('socket is connected');
+			//////console.log('socket is connected');
 		}
 
 		socket.current.on("game:countdown_update", (data: any) => {
-			////console.log('countdown update:', data);
+			//////console.log('countdown update:', data);
 			setPlayersTimeLimit(data);
 		});
 
 		socket.current.on("connect", () => {
-			////console.log('Connected:', socket.current?.id);
+			//////console.log('Connected:', socket.current?.id);
 		});
 
 		socket.current.on("game:game_ready", () => {
@@ -343,8 +343,8 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:init", (data: any) => {
-			console.log("init:", data);
-			////console.log('init:',data);
+			//console.log("init:", data);
+			//////console.log('init:',data);
 			setOpponents(data.opponents);
 			setGameState(data.status);
 			setDeck(data.deck);
@@ -381,7 +381,6 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:update", (data: any) => {
-			////console.log('update:',data);
 			setOpponents(data.opponents);
 			setGameState(data.status);
 			setDeck(data.deck);
@@ -389,6 +388,7 @@ export default function ExplotionKittens() {
 			setPlayer(data.player);
 			setDiscard(data.discard);
 			if (data.status === "ongoing") setGameReady(true);
+			console.log("update:", data, player?.hand);
 			if (data.player?.status === "waiting_for_favor_card") setAction("favor");
 			else if (data.player?.status === "select_card_to_give")
 				setAction("give_card");
@@ -414,7 +414,7 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:wait_for_favor_card", (data: any) => {
-			////console.log("wait for favor card");
+			//////console.log("wait for favor card");
 			setAction("favor");
 		});
 
@@ -425,7 +425,7 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:resolved_favor_card", (data: any) => {
-			////console.log("resolved favor card");
+			//////console.log("resolved favor card");
 			setAction(null);
 			setFavorError(null);
 			SelectCard([]);
@@ -438,7 +438,7 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:game_result", (data: any) => {
-			////console.log('game result:', data);
+			//////console.log('game result:', data);
 			setGameState("ended");
 			setGameResult(data);
 		});
@@ -466,6 +466,7 @@ export default function ExplotionKittens() {
 		socket.current.on(
 			"game:exploding_kitten_drawn",
 			(data: { playerId: number }) => {
+				console.log("exploding kitten drawn:", data, player?.hand);
 				pushGameError(`Exploding Kitten drawn by player ${data.playerId}.`);
 			},
 		);
