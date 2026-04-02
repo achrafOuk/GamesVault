@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { GameSideBar } from "@/components/organism/game-sidebar";
 import { Header } from "@/components/organism/header";
+import { cn } from "@/lib/utils";
+import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
 import { $api } from "@/utils/api";
 
 const PAGE_TITLES: Record<string, string> = {
@@ -23,6 +25,15 @@ function getPageTitle(pathname: string): string {
 }
 
 export default function GlobalLayout({ children }: { children: ReactNode }) {
+	return (
+		<SidebarProvider>
+			<GlobalLayoutContent>{children}</GlobalLayoutContent>
+		</SidebarProvider>
+	);
+}
+
+function GlobalLayoutContent({ children }: { children: ReactNode }) {
+	const { open } = useSidebarContext();
 	const pathname = usePathname();
 	const title = getPageTitle(pathname);
 	const { data: me } = $api.useQuery("get", "/auth/me");
@@ -38,9 +49,14 @@ export default function GlobalLayout({ children }: { children: ReactNode }) {
 		: 1;
 
 	return (
-		<main className={"flex h-full w-full bg-background"}>
+		<main className={"relative flex h-full w-full overflow-x-hidden bg-background"}>
 			<GameSideBar />
-			<div className={"flex grow flex-col"}>
+			<div
+				className={cn(
+					"flex min-w-0 grow flex-col transition-[margin] duration-300 ease-in-out",
+					open ? "ml-0 md:ml-64" : "ml-0 md:ml-20",
+				)}
+			>
 				<Header
 					title={title}
 					nickname={me?.nickname}

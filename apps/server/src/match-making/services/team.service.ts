@@ -122,12 +122,6 @@ export class TeamService {
         console.log(`elm:${value.id}`, value.players, value.searchingForMatch);
       }
       this.matchmaking_queue.delete(teamId);
-
-      console.log('after remove:');
-      for( const [key, value] of this.matchmaking_queue)
-      {
-        console.log(`${value.id}`, value.players, value.searchingForMatch);
-      }
       //////console.log(`team removed: ${teamId} size:`, this.matchmaking_queue.size);
     }
   }
