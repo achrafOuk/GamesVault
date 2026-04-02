@@ -99,13 +99,16 @@ export class ExplodingkittensroomsService {
 	// function to start the game
 	public loadGameAssets() {
 		const game = this.game;
-		if (game.Players.length <= 1) throw new Error("Not enough players");
+		const playerCount = game.Players.length;
+		if (playerCount <= 1 || playerCount > 5)
+			throw new Error("Not enough players");
 		const deckService = new DeckServiceService(game.Players.length);
 		deckService.buildDeck();
 		game.deck = deckService.getDeck();
-		game.Players = this.giveDefuseCards(game.Players, game.deck.length);
+		const deckLength = game.deck.length;
+		game.Players = this.giveDefuseCards(game.Players, deckLength + playerCount);
 		game.Players = this.dealInitialCards(game.deck, game.Players);
-		deckService.insertExplodingKittens();
+		deckService.insertExplodingKittens(deckLength);
 		game.deck = deckService.getDeck();
 		this.turnService.setCurrentPlayerTurn();
 		game.status = "ongoing";
@@ -276,7 +279,7 @@ export class ExplodingkittensroomsService {
 		const card = this.game.Players.find((p) => p.id === playerId)!.hand.find(
 			(c) => c.name === "nope",
 		)!;
-		//console.log('nopecard to discard:', card);
+		////console.log('nopecard to discard:', card);
 		this.discardCards(player, [card]);
 
 		return this.nopeManager.handlePlayerNope(player.id, card);
@@ -292,12 +295,13 @@ export class ExplodingkittensroomsService {
 			return this.cardEffect.handleDrawExplodingKittens(player);
 		}
 		this.turnService.nextTurn();
+		this.turnService.setCurrentPlayerTurn();
 		return true;
 	}
 
 	private handleCardsEffect(cards: Card[], player: Player) {
 		const effect = this.cardEffect.handleCardsEffect(cards, player);
-		console.log("effect:", effect);
+		//console.log("effect:", effect);
 		if (effect && (effect.action === "skip" || effect.action === "attack")) {
 			this.playerAction.resetAllAlivePlayersTimeLimits(this.timelimit);
 		}
@@ -352,6 +356,7 @@ export class ExplodingkittensroomsService {
 		if (!player) {
 			return { error: "you are not in the room" };
 		}
+		console.log(`move: ${move.action}`);
 		if (move.action === "select_card_to_give") {
 			return this.handleSelectCardToGive(move, player);
 		} else if (move.action === "defuse" || move.action === "ek_explode") {
@@ -368,7 +373,7 @@ export class ExplodingkittensroomsService {
 		) {
 			return { error: "you cannot do this move right now" };
 		}
-		console.log("end turn:", move);
+		//console.log("end turn:", move);
 		if (move.action === "play_card") {
 			const cardIds: number[] = move.selected_card as number[];
 			// resolve the cards from the hand
@@ -377,13 +382,13 @@ export class ExplodingkittensroomsService {
 				return { error: "you cannot play card(s) you don't have" };
 			}
 			const error = this.cardValidator.handleValidateCards(move, player);
-			// console.log("error:", error);
+			// //console.log("error:", error);
 			if (error) return error;
 			// discard cards from hand into the discard
-			//console.log('discarding cards:', cards);
+			////console.log('discarding cards:', cards);
 			this.discardCards(player, cards);
 			if (!this.nopeManager.canPlayNopeCard(player.id)) {
-				// console.log('active stack that cannot be noped:', this.game.active_card_stack.length)
+				// //console.log('active stack that cannot be noped:', this.game.active_card_stack.length)
 				return this.handleCardsEffect(cards, player);
 			}
 			this.nopeManager.insertCardToActiveCardStack(cards, player.id);
@@ -396,12 +401,6 @@ export class ExplodingkittensroomsService {
 			};
 		} else if (move.action === "end_turn") {
 			this.playerAction.resetCanPlayNopeCard();
-			console.log(
-				"turn",
-				this.game.Players.map(
-					(p) => `${p.name}: ${p.status} : ${p.isAlive} : ${p.isTurn}`,
-				),
-			);
 			return this.handleEndTurn(player);
 		}
 	}
@@ -421,10 +420,11 @@ export class ExplodingkittensroomsService {
 			playerId,
 			move,
 		);
-
+		console.log("defuse:", result);
 		if ("action" in result && result.action === "defuse") {
 			const player = this.game.Players.find((p) => p.id === playerId)!;
 			const defuseCard = player.hand.find((c) => c.name === "defuse")!;
+			console.log("defuse:", defuseCard);
 			this.discardCards(player, [defuseCard]);
 		}
 		return result;
@@ -573,6 +573,7 @@ export class ExplodingkittensroomsService {
 				this.setPlayerAsDead(current_player_turn.id);
 				if (!this.isGameEnded()) {
 					this.turnService.nextTurn();
+					this.turnService.setCurrentPlayerTurn();
 					// this.turnService.nextTurn(this.game);
 				}
 			} else {

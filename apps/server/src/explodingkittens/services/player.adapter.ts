@@ -16,7 +16,7 @@ export class PlayerAdapter {
 			time_limit: timelimit,
 			response_to_nope: false,
 		};
-		console.log("result;", result);
+		//console.log("result;", result);
 		return result;
 	}
 
