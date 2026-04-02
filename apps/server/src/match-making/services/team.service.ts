@@ -116,7 +116,18 @@ export class TeamService {
     const team = this.getTeamById(teamId);
     if (team) {
       team.players.map((p) => this.userSessionService.setUserTeam(p.id, null));
+      console.log('before remove:');
+    for( const [key, value] of this.matchmaking_queue)
+      {
+        console.log(`elm:${value.id}`, value.players, value.searchingForMatch);
+      }
       this.matchmaking_queue.delete(teamId);
+
+      console.log('after remove:');
+      for( const [key, value] of this.matchmaking_queue)
+      {
+        console.log(`${value.id}`, value.players, value.searchingForMatch);
+      }
       //////console.log(`team removed: ${teamId} size:`, this.matchmaking_queue.size);
     }
   }
@@ -231,5 +242,10 @@ export class TeamService {
     }
     team.searchingForMatch = status;
     return team;
+  }
+
+  public isTeamInsideTheTeam(team: TeamDto, targetTeam: TeamDto)
+  {
+    return team.players.every((player) => targetTeam.players.includes(player));
   }
 }

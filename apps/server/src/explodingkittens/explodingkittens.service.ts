@@ -33,7 +33,10 @@ export class ExplodingkittensService {
 
 	public closeRoom(roomId: number) {
 		// TODO: store the result here
+		console.log("close room:");
+		console.log("before size:", this.rooms.size);
 		this.rooms.delete(roomId);
+		console.log("after size:", this.rooms.size);
 	}
 
 	public getRoomById(roomId: number) {
