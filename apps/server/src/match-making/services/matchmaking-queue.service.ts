@@ -61,45 +61,54 @@ export class MatchmakingQueueService {
 		try {
 			await this.teamService.setSearchForMatch(userId, true);
 			const teams = this.teamService.getAllTeamsSearchForMatch();
-			// //////console.log('team size', teams.length);
 			if (teams.length === 0) return null;
 
+			// console.log("team before:", teams.length);
 			// Pick a random team to start matching from
 			const team = teams[Math.floor(Math.random() * teams.length)];
-			// //////console.log('Check if enough players are available for this config ', this.hasEnoughPlayers(team.config));
 			// Check if enough players are available for this config
-			//////console.log('has enough players', this.hasEnoughPlayers(team.config), teams.length);
 			if (!this.hasEnoughPlayers(team.config)) return null;
 
 			// Find all other teams with the same config
-			const sameConfigTeams = teams
+			let sameConfigTeams = teams
 				.filter(
+					// (t) => t.id !== team.id && !areObjectsEqual(t.config, team.config),
 					(t) => t.id !== team.id && areObjectsEqual(t.config, team.config),
 				)
 				.sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
 
-			// //////console.log('Find all other teams with the same config', sameConfigTeams);
 			if (sameConfigTeams.length === 0) return null;
 
 			const strategy = this.strategyFactory.getStrategyFromConfig(team.config);
+
+			// Collect players for the first team
+			this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
 			const result: { team1: TeamDto; team2?: TeamDto; roomId?: string } = {
 				team1: team,
 			};
-			// Collect players for the first team
-			this.fillTeamWithPlayers(team, sameConfigTeams, strategy);
 
-			// //////console.log('team:', team.config.game_type === 'football' , sameConfigTeams.length > 0)
+			sameConfigTeams = sameConfigTeams.filter((t) =>
+				this.teamService.isTeamInsideTheTeam(t, team),
+			);
+			console.log("config:", sameConfigTeams);
+
 			// For football, create a second team
-			if (team.config.game_type === "football" && sameConfigTeams.length > 0) {
-				const team2 = sameConfigTeams.shift()!;
-				this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
-				if (team2.players.length === 0) return null;
+			if (team.config.game_type === "football") {
+				console.log("here");
+				if (sameConfigTeams.length > 0) {
+					const team2 = sameConfigTeams.shift()!;
+					this.fillTeamWithPlayers(team2, sameConfigTeams, strategy);
+					if (team2.players.length === 0) return null;
+					this.removeFromWaitingQueue(team.id);
+					this.removeFromWaitingQueue(team2.id);
+					result.team2 = team2;
+				}
+			} else if (team.config.game_type === "explosion_kittens") {
 				this.removeFromWaitingQueue(team.id);
-				this.removeFromWaitingQueue(team2.id);
-				result.team2 = team2;
 			}
-			//////console.log('result', result);
-			if (result && result.team1 && result.team2) {
+
+			// console.log("after:", teams.length);
+			if (result?.team1 && result?.team2) {
 				const team1PlayerIds = result.team1.players.map((p) => ({
 					id: p.id,
 					username: p.username,
@@ -117,7 +126,6 @@ export class MatchmakingQueueService {
 					team2PlayerIds,
 					matchDurationMinutes,
 				);
-				// //////console.log("CREATE new rooms");
 				result.roomId = roomAssignment.roomId;
 			} else if (result && result.team1) {
 				const team1PlayerIds: User[] = result.team1.players.map((p) => ({
@@ -155,14 +163,15 @@ export class MatchmakingQueueService {
 			const sourceTeam = availableTeams.shift();
 			if (!sourceTeam) break;
 
-			const acceptedPlayers = sourceTeam.players.filter(
-				(p) => p.status === "unready" || p.status === "ready",
-			);
-			const spacesAvailable = maxSize - countAcceptedPlayers(targetTeam);
+			const acceptedPlayers = sourceTeam.players;
 
+			const spacesAvailable = maxSize - countAcceptedPlayers(targetTeam);
 			// Take only as many players as there is space
 			const playersToAdd = acceptedPlayers.slice(0, spacesAvailable);
 			targetTeam.players.push(...playersToAdd);
+			//targetTeam.players = [...playersToAdd];
+			this.teamService.removeTeam(sourceTeam.id);
+			console.log("team:", this.teamService[targetTeam.id]);
 		}
 	}
 
