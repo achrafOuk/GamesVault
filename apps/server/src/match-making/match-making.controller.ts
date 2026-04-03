@@ -26,7 +26,7 @@ import {
 import { TeamDto } from './dto/team.dto';
 import { TeamConfigBodyDto } from './dto/teamConfig.dto';
 import { FootballConfigDto } from './dto/FootballConfig.dto';
-import { ExplosionKittensConfigDto } from './dto/ExplosionKittensConfig.dt';
+import { ExplosionKittensConfigDto } from './dto/ExplosionKittensConfig.dto';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { Request } from 'express';
 import { UsersSessionService } from '../users/users-session.service';
@@ -213,9 +213,10 @@ export class MatchMakingController {
     @CurrentUser() user: { id: number },
   ) {
     const userId = user.id;
-    if (!userId) {
-      throw new UnauthorizedException('you need to login');
-    }
+    // if (!userId) {
+    //   throw new UnauthorizedException('you need to login');
+    // }
+    console.log('update', body);
     this.teamService.updateTeamConfig(userId, teamId, body.config);
   }
 }
