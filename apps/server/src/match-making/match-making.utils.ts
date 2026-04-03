@@ -52,6 +52,13 @@ export function isPlayerInTeam(userId: number, team: TeamDto): boolean {
 }
 
 /**
+ * Check if a player is invited to a team
+ */
+export function isPlayerInvitedToTeam(userId: number, team: TeamDto): boolean {
+  return team.invitedPlayers.some((p) => p.id === userId);
+}
+
+/**
  * Get the team leader
  */
 export function getTeamLeader(team: TeamDto): PlayerDto | undefined {

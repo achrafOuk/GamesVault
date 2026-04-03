@@ -12,11 +12,11 @@ import { PlayerDto } from '../dto/Player.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import {
   isPlayerInTeam,
-  isPlayerTeamLeader,
-  getPlayerByTeamAndId,
-  countAcceptedPlayers,
+  isPlayerTeamLeader
 } from '../match-making.utils';
 import { MatchmakingGateway } from '../matchmaking.gateway';
+import { TeamPlayerService } from './team-player.service';
+import { TeamStateService } from './team-state.service';
 
 @Injectable()
 export class TeamService {
@@ -27,7 +27,11 @@ export class TeamService {
     private readonly userService: UsersService,
     private readonly userSessionService: UsersSessionService,
     @Inject(forwardRef(() => MatchmakingGateway))
-    private readonly matchmakingGateway: MatchmakingGateway
+    private readonly matchmakingGateway: MatchmakingGateway,
+    @Inject(forwardRef(() => TeamPlayerService))
+    private readonly teamPlayerService: TeamPlayerService,
+    @Inject(forwardRef(() => TeamStateService))
+    private readonly teamStateService: TeamStateService,
   ) {}
 
   /* ---------- Getters ---------- */
@@ -71,6 +75,7 @@ export class TeamService {
           imgUrl: user.profilePic,
         },
       ],
+      invitedPlayers: [],
       config,
       searchingForMatch: false,
     };
@@ -83,33 +88,9 @@ export class TeamService {
   public async addToTeam(
     userId: User['id'],
     teamId: TeamDto['id'],
-    {
-      status = 'unready',
-      isLeader = false,
-    }: { status?: 'ready' | 'pending' | 'unready'; isLeader?: boolean } = {},
+    options?: { status?: 'ready' | 'pending' | 'unready'; isLeader?: boolean },
   ): Promise<void> {
-    const team = this.matchmaking_queue.get(teamId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
-    const user = await this.userService.findOne(userId);
-    if (!user) {
-      throw new NotFoundException('user does not exist');
-    }
-
-    if (isPlayerInTeam(userId, team)) {
-      return;
-    }
-
-    team.players.push({
-      id: userId,
-      username: user.firstName,
-      isLeader: isLeader,
-      status: status,
-      imgUrl: user.profilePic,
-    });
-
-    this.userSessionService.setUserTeam(userId, teamId);
+    return this.teamPlayerService.addToTeam(userId, teamId, options);
   }
 
   public removeTeam(teamId: TeamDto['id']): void {
@@ -148,6 +129,18 @@ export class TeamService {
       );
     }
 
+    if (config.size < team.players.length) {
+      throw new UnauthorizedException(
+        `cannot decrease team size below current player count (${team.players.length})`,
+      );
+    }
+
+    team.players.forEach((player) => {
+      if (player.status !== 'pending') {
+        player.status = 'unready';
+      }
+    });
+
     team.config = config;
     this.matchmakingGateway.handleTeamChange(team);
     return team;
@@ -159,87 +152,62 @@ export class TeamService {
     teamId: TeamDto['id'],
     status: PlayerDto['status'],
   ): TeamDto {
-    const team = this.getTeamById(teamId);
-    if (!team)
-      throw new NotFoundException('team does not exist');
-    
-    const player = getPlayerByTeamAndId(team, userId);
-    if (!player)
-      throw new NotFoundException('player not found in team');
-
-    player.status = status;
-    this.matchmakingGateway.handleTeamChange(team);
-    return team;
+    return this.teamStateService.setPlayerStatus(userId, teamId, status);
   }
 
-  /* ---------- Player Management ---------- */
+  /* ---------- Player Management (Delegated to TeamPlayerService) ---------- */
 
   public isPlayerInTeam(userId: User['id'], teamId: TeamDto['id']): boolean {
-    const team = this.matchmaking_queue.get(+teamId);
-    if (!team) return false;
-    return isPlayerInTeam(userId, team);
+    return this.teamPlayerService.isPlayerInTeam(userId, teamId);
   }
 
-  public removePlayerFromTeam(userId: User['id'], teamId: TeamDto['id']): TeamDto | null {
-    const team = this.matchmaking_queue.get(teamId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
+  public async addInvitationToTeam(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+  ): Promise<void> {
+    return this.teamPlayerService.addInvitationToTeam(userId, teamId);
+  }
 
-    const index = team.players.findIndex((p) => p.id === userId);
-    if (index === -1) return team;
+  public acceptInvitation(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+  ): TeamDto {
+    return this.teamPlayerService.acceptInvitation(userId, teamId);
+  }
 
-    const wasLeader = team.players[index].isLeader;
-    team.players.splice(index, 1);
+  public removeInvitationFromTeam(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+  ): TeamDto {
+    return this.teamPlayerService.removeInvitationFromTeam(userId, teamId);
+  }
 
-    // If no accepted players left, delete the team
-    if (countAcceptedPlayers(team) === 0) {
-      this.removeTeam(teamId);
-      return null;
-    }
+  public isPlayerInvitedToTeam(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+  ): boolean {
+    return this.teamPlayerService.isPlayerInvitedToTeam(userId, teamId);
+  }
 
-    // If leader left, promote next player to leader
-    if (wasLeader && team.players.length > 0) {
-      team.players[0].isLeader = true;
-    }
-
-    this.userSessionService.setUserTeam(userId, null);
-    return team;
+  public removePlayerFromTeam(
+    userId: User['id'],
+    teamId: TeamDto['id'],
+  ): TeamDto | null {
+    return this.teamPlayerService.removePlayerFromTeam(userId, teamId);
   }
 
   public getPlayerFromTeam(
     teamId: TeamDto['id'],
     playerId: User['id'],
   ): PlayerDto | null {
-    const team = this.getTeamById(teamId);
-    if (!team) return null;
-    return getPlayerByTeamAndId(team, playerId) || null;
+    return this.teamPlayerService.getPlayerFromTeam(teamId, playerId);
   }
 
-  public async  setSearchForMatch(userId: PlayerDto['id'], status: boolean)
-  {
-    const team = await this.getUserTeam(userId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
-    if (!this.isPlayerInTeam(userId, team.id)) {
-      throw new UnauthorizedException('user does not exist in team');
-    }
-    if (
-      !team.players.filter(
-        (player: PlayerDto) => player.id === +userId && player.isLeader,
-      )
-    ) {
-      throw new UnauthorizedException(
-        'you cannot add the team to the matchmaking system',
-      );
-    }
-    team.searchingForMatch = status;
-    return team;
+  public async setSearchForMatch(userId: PlayerDto['id'], status: boolean): Promise<TeamDto> {
+    return this.teamStateService.setSearchForMatch(userId, status);
   }
 
-  public isTeamInsideTheTeam(team: TeamDto, targetTeam: TeamDto)
-  {
-    return team.players.every((player) => targetTeam.players.includes(player));
+  public isTeamInsideTheTeam(team: TeamDto, targetTeam: TeamDto): boolean {
+    return this.teamStateService.isTeamInsideTheTeam(team, targetTeam);
   }
 }

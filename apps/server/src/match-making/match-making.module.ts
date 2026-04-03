@@ -5,6 +5,8 @@ import { UsersModule } from 'src/users/users.module';
 import { MatchmakingGateway } from './matchmaking.gateway';
 import { AuthModule } from 'src/auth/auth.module';
 import { TeamService } from './services/team.service';
+import { TeamPlayerService } from './services/team-player.service';
+import { TeamStateService } from './services/team-state.service';
 import { InviteService } from './services/invite.service';
 import { MatchmakingQueueService } from './services/matchmaking-queue.service';
 import { FootballStrategy } from './strategies/football.strategy';
@@ -27,6 +29,8 @@ import { ExplodingkittensModule } from 'src/explodingkittens/explodingkittens.mo
     MatchmakingGateway,
     // New service layer
     TeamService,
+    TeamPlayerService,
+    TeamStateService,
     InviteService,
     MatchmakingQueueService,
     // Strategies
@@ -37,6 +41,8 @@ import { ExplodingkittensModule } from 'src/explodingkittens/explodingkittens.mo
   exports: [
     MatchmakingGateway,
     TeamService,
+    TeamPlayerService,
+    TeamStateService,
     InviteService,
     MatchmakingQueueService,
   ],
