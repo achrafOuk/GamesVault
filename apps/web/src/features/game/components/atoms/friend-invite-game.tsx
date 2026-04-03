@@ -1,8 +1,7 @@
 import { UserPlus } from "lucide-react";
-import Image from "next/image";
 import type React from "react";
 import { Button } from "@/components/atoms/button";
-import { PROFILE_IMG_PLACEHOLDER } from "../../constants";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { useInviteGame } from "../../hooks/use-invite-game";
 import type { User } from "../../types";
 
@@ -25,12 +24,8 @@ export const FriendInviteGameItem: React.FC<FriendInviteGameItemProps> = ({
 			}
 			{...props}
 		>
-			<img
-				src={
-					!user.profilePic || !user.profilePic.startsWith("https://")
-						? PROFILE_IMG_PLACEHOLDER
-						: user.profilePic
-				}
+			<ProfilePicture
+				src={user.profilePic}
 				alt={user.firstName}
 				width={40}
 				height={40}
