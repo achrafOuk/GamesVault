@@ -36,12 +36,14 @@ export const SideBar: React.FC<{
 			/>
 			<aside
 				className={cn(
-					"fixed z-50 flex-col overflow-visible border-white/10 border-r transition-all duration-300 ease-in-out md:z-30 bg-background h-screen",
-					open ? "translate-x-0 w-64" : "-translate-x-full w-20 md:translate-x-0",
+					"fixed z-2000 h-screen flex-col overflow-visible border-white/10 border-r bg-background transition-all duration-300 ease-in-out md:z-30",
+					open
+						? "w-64 translate-x-0"
+						: "-translate-x-full w-20 md:translate-x-0",
 					className,
 				)}
 			>
-				<div className="sticky top-0 flex grow h-full flex-col">{children}</div>
+				<div className="sticky top-0 flex h-full grow flex-col">{children}</div>
 			</aside>
 			<button
 				onClick={() => setOpen(!open)}

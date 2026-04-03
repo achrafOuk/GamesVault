@@ -2,7 +2,7 @@ import { Bell } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
-import { useState, useRef, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "@/hooks/use-notifications";
 
 export const tomorrowSans = Tomorrow({
@@ -33,7 +33,12 @@ interface HeaderProps {
 	level?: number;
 }
 
-export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, level }) => {
+export const Header: React.FC<HeaderProps> = ({
+	title,
+	nickname,
+	profilePic,
+	// level,
+}) => {
 	const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
@@ -53,14 +58,16 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, lev
 
 	return (
 		<header
-			className={`flex sticky top-0 items-center justify-between border-b border-white/10 p-7 ${tomorrowSans.className} uppercase bg-background/10 backdrop-blur-md z-1000`}
+			className={`sticky top-0 flex items-center justify-between border-white/10 border-b p-7 ${tomorrowSans.className} z-1000 bg-background/10 uppercase backdrop-blur-md`}
 		>
-			<div className="flex items-center gap-2 text-xl ">
-				{title}
-			</div>
+			<div className="flex items-center gap-2 text-xl">{title}</div>
 			{nickname && (
 				<div className="flex items-center gap-2">
-					<span className={`${pixelify.className} rounded-full bg-white/10 px-4 py-1.5 text-sm font-bold`}>{nickname}</span>
+					<span
+						className={`${pixelify.className} rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
+					>
+						{nickname}
+					</span>
 					<div className="relative" ref={menuRef}>
 						<button
 							type="button"
@@ -69,37 +76,39 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, lev
 								setNotifOpen(!notifOpen);
 								setMenuOpen(false);
 							}}
-							className="absolute -top-1 -right-1 z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
+							className="-top-1 -right-1 absolute z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
 						>
 							<Bell className="h-3 w-3" />
 							{unreadCount > 0 && (
-								<span className="absolute -top-1 -right-1 flex h-3 w-3 items-center justify-center rounded-full bg-red-500 text-[7px] font-bold text-white">
+								<span className="-top-1 -right-1 absolute flex h-3 w-3 items-center justify-center rounded-full bg-red-500 font-bold text-[7px] text-white">
 									{unreadCount > 9 ? "9+" : unreadCount}
 								</span>
 							)}
 						</button>
 						{notifOpen && (
 							<div className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-md border border-white/10 bg-background shadow-lg">
-								<div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-									<span className="text-xs font-semibold normal-case text-muted-foreground">Notifications</span>
+								<div className="flex items-center justify-between border-white/10 border-b px-4 py-2">
+									<span className="font-semibold text-muted-foreground text-xs normal-case">
+										Notifications
+									</span>
 									<button
 										type="button"
 										onClick={() => setNotifOpen(false)}
-										className="cursor-pointer text-[14px] normal-case text-muted-foreground transition-colors hover:text-foreground"
+										className="cursor-pointer text-[14px] text-muted-foreground normal-case transition-colors hover:text-foreground"
 									>
 										x
 									</button>
 								</div>
-								<div className="max-h-64 overflow-y-auto scrollbar">
+								<div className="scrollbar max-h-64 overflow-y-auto">
 									{notifications.length === 0 ? (
-										<p className="p-4 text-center text-sm normal-case text-muted-foreground">
+										<p className="p-4 text-center text-muted-foreground text-sm normal-case">
 											No notifications yet :(
 										</p>
 									) : (
 										notifications.map((notif) => (
 											<div
 												key={notif.id}
-												className="border-b border-white/5 px-4 py-3 text-sm normal-case text-foreground transition-colors hover:bg-white/5"
+												className="border-white/5 border-b px-4 py-3 text-foreground text-sm normal-case transition-colors hover:bg-white/5"
 											>
 												{notif.message}
 											</div>
@@ -127,8 +136,11 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, lev
 						)}
 						<button
 							type="button"
-							onClick={() => { setMenuOpen(!menuOpen); setNotifOpen(false); }}
-							className={`absolute -right-0.5 -bottom-0.5 h-4 w-4 rounded-full border-2 border-background ${STATUS_CONFIG[status].color} cursor-pointer`}
+							onClick={() => {
+								setMenuOpen(!menuOpen);
+								setNotifOpen(false);
+							}}
+							className={`-right-0.5 -bottom-0.5 absolute h-4 w-4 rounded-full border-2 border-background ${STATUS_CONFIG[status].color} cursor-pointer`}
 						/>
 						{menuOpen && (
 							<div className="absolute top-full right-0 z-50 mt-2 w-32 overflow-hidden rounded-md border border-white/10 bg-background shadow-lg">
@@ -142,7 +154,9 @@ export const Header: React.FC<HeaderProps> = ({ title, nickname, profilePic, lev
 										}}
 										className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs normal-case transition-colors hover:bg-white/10"
 									>
-										<span className={`h-2.5 w-2.5 rounded-full ${STATUS_CONFIG[s].color}`} />
+										<span
+											className={`h-2.5 w-2.5 rounded-full ${STATUS_CONFIG[s].color}`}
+										/>
 										{STATUS_CONFIG[s].label}
 									</button>
 								))}
