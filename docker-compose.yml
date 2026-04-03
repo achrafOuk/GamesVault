@@ -30,6 +30,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
+      HOSTNAME: "0.0.0.0"
       # Database
       DB_HOST: db
       DB_PORT: 5432
@@ -57,6 +58,7 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
+      HOSTNAME: "0.0.0.0"
     ports:
       - "3001:3001"
 

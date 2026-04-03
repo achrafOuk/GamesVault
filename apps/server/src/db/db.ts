@@ -11,7 +11,7 @@ export const databaseConfig: TypeOrmModuleOptions = {
   database: process.env.DB_NAME ?? 'neondb',
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
   synchronize: true,
-  ssl: true,
+  // ssl: { rejectUnauthorized: false },
   // logging: true,
   ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
 };
