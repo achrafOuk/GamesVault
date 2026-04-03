@@ -1,8 +1,7 @@
 import { CirclePercent, Trophy } from "lucide-react";
-import Image from "next/image";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { tomorrowSans } from "@/components/organism/header";
 import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
-import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
 import type { GameStats, User } from "@/features/game/types";
 
 interface GamePageSidebarProps {
@@ -21,8 +20,8 @@ export const GamePageSidebar = ({ me, gameStats }: GamePageSidebarProps) => {
 				<p className="text-xl">Game Profile</p>
 			</div>
 			<div className="flex gap-2 border border-amber-400 p-2">
-				<Image
-					src={me.profilePic || PROFILE_IMG_PLACEHOLDER}
+				<ProfilePicture
+					src={me.profilePic}
 					width={80}
 					height={80}
 					alt="my profile image"

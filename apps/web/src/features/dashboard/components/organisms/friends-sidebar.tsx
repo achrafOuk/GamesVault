@@ -1,5 +1,5 @@
 import { Users } from "lucide-react";
-import Image from "next/image";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
 import {
 	ACTIVITY_LABEL,
 	pixelify,
@@ -7,7 +7,6 @@ import {
 	STATUS_ORDER,
 } from "@/features/dashboard/constants";
 import type { Friend } from "@/features/dashboard/types";
-import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
 import { cn } from "@/lib/utils";
 
 interface FriendsSidebarProps {
@@ -43,12 +42,8 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 							)}
 						>
 							<div className="relative shrink-0">
-								<Image
-									src={
-										friend.profilePic?.startsWith("https://")
-											? friend.profilePic
-											: PROFILE_IMG_PLACEHOLDER
-									}
+								<ProfilePicture
+									src={friend.profilePic}
 									alt={friend.nickname || "Friend Avatar"}
 									width={36}
 									height={36}
