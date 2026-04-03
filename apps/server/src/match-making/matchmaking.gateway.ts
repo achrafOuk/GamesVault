@@ -47,7 +47,7 @@ export class MatchmakingGateway
     }
     await this.usersStatusService.handleUserDisconnect(client);
     const userId = client.data.user.id;
-    const team = await this.teamService.getUserTeam(userId);
+    let team = await this.teamService.getUserTeam(userId);
     if (!team) {
       return;
     }
@@ -56,6 +56,13 @@ export class MatchmakingGateway
     if (room && room.length > 0) {
       client.leave(room[0]);
     }
+    // remove the team from the queue when the team is closed
+    team = await this.teamService.getUserTeam(userId);
+    if (team?.players.length === 0)
+    {
+      this.teamService.removeTeam(team.id);
+    }
+
   }
 
   async afterInit(server: Server) {
@@ -123,7 +130,7 @@ export class MatchmakingGateway
     // 1. Notify existing room members
     client.to(`team-${team.id}`).emit('matchmaking:get-team', team);
     client.emit('matchmaking:get-team', team);
-    // //////console.log('matchmaking:get-team:', team);
+    // ////////console.log('matchmaking:get-team:', team);
   }
 
   @SubscribeMessage('matchmaking:handle-matchmaking')

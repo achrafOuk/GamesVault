@@ -36,8 +36,8 @@ export class TurnService {
 				break;
 			}
 			// this.game.currentTurnIndex += 1;
-			this.game.currentTurnIndex =
-				(this.game.currentTurnIndex + 1) % totalPlayers;
+			// this.game.currentTurnIndex =
+			// 	(this.game.currentTurnIndex + 1) % totalPlayers;
 		} while (true);
 		this.setCurrentPlayer(this.game);
 	}
@@ -54,7 +54,7 @@ export class TurnService {
 	}
 
 	public determinePlayOrder() {
-		console.log("turn service:", this.game);
+		//console.log("turn service:", this.game);
 		this.game.turnOrder = [...this.game.Players]
 			.sort(() => Math.random() - 0.5)
 			.map((p) => p.id);
@@ -66,7 +66,7 @@ export class TurnService {
 	}
 
 	private setCurrentPlayer(game: ExplodingkittensGame) {
-		////console.log("setCurrentPlayer: game.turnOrder:", );
+		//////console.log("setCurrentPlayer: game.turnOrder:", );
 		game.Players = game.Players.map((p) => ({
 			...p,
 			isTurn: p.id === game.turnOrder[game.currentTurnIndex],

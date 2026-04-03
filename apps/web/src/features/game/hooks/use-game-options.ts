@@ -62,7 +62,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	}, [create, config]);
 
 	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
-		//////console.log("Received team via socket:", team);
+		////////console.log("Received team via socket:", team);
 		queryClient.setQueryData(teamQueryOptions.queryKey, team);
 	});
 
@@ -70,16 +70,13 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		"matchmaking",
 		"matchmaking:match-found",
 		({ roomId }) => {
-			if (roomId )
-			{
+			if (roomId) {
 				setTeamId(null);
 				setIsTeamDialogOpen(false);
 				// redirect user to game room
 				if (config.game_type === "football") {
 					router.push(`/game/${roomId}`);
-				}
-				else if (config.game_type === "explosion_kittens")
-				{
+				} else if (config.game_type === "explosion_kittens") {
 					router.push(`/explodingkittens/${roomId}`);
 				}
 			}
@@ -119,7 +116,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 				config: config,
 			},
 		});
-		//////console.log("Updated team config via API:", config);
+		////////console.log("Updated team config via API:", config);
 	}, [teamId, inviteData, update, config]);
 
 	return { time, setTime, size, setSize, createTeam, teamQuery };

@@ -67,7 +67,7 @@ export class CardValidator {
 		const cardIds: number[] = move.selected_card as number[];
 		// resolve the cards from the hand
 		const cards = this.resolveCardsFromHand(player!, cardIds);
-		//////console.log("resolved cards:", cards);
+		////////console.log("resolved cards:", cards);
 		if (!cards) {
 			return { error: "you cannot play card(s) you don't have" };
 		}

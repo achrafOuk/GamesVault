@@ -18,7 +18,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
-		origin: '*',
+		origin: ["http://localhost:3001"],
 		methods: ["GET", "POST"],
 		credentials: true,
 	},
@@ -26,7 +26,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server!: Server;
+	@WebSocketServer() server: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>
@@ -39,7 +39,7 @@ export class ExplodingkittendsGateway
 		private broadcaster: BroadcasterService,
 	) {}
 
-	afterInit(server: any) {
+	afterInit(server: Server) {
 		this.broadcaster.bindServer(server);
 		server.use(this.wsAuthMiddleware.create());
 	}
@@ -125,7 +125,7 @@ export class ExplodingkittendsGateway
 			client.disconnect();
 			return;
 		}
-		//////console.log("create room for user:", user.id);
+		////////console.log("create room for user:", user.id);
 		// TODO: Need to fix that the id of the room is not the the one exists in the url in frontend
 		const userId = user.id;
 		const roomId = this.gameService.getPlayerRoom(parseInt(userId));
@@ -157,7 +157,7 @@ export class ExplodingkittendsGateway
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
 		const game_status = await this.gameService.getGameStatus(roomId, userId);
-		// console.log("game status:", game_status);
+		// //console.log("game status:", game_status);
 		if (game_status === "waiting") {
 			// Check if all expected players have joined the room
 			const socketsInRoom = await this.server
@@ -290,7 +290,7 @@ export class ExplodingkittendsGateway
 	}
 
 	@SubscribeMessage("game:name_card")
-	handleNameCard(client: Socket, data: { selected_card_name: string }) {
+	async handleNameCard(client: Socket, data: { selected_card_name: string }) {
 		const user = client.data.user;
 		if (!user) return;
 		const ctx = this.gameService.getRoomContext(user.id);
@@ -319,22 +319,22 @@ export class ExplodingkittendsGateway
 		}
 		this.flushPendingDeathEvents(roomId);
 		if (room.isGameEnded()) {
-			this.handleGameEnded(client);
+			await this.handleGameEnded(client);
 			return;
 		}
 
 		this.broadcastGameStatus(roomId);
 	}
 
-	handleGameEnded(client: Socket) {
+	async handleGameEnded(client: Socket) {
 		const roomId = this.gameService.getPlayerRoom(
 			parseInt(client.data.user.id),
 		);
 		if (roomId === undefined) return;
-		this.handleGameEndedForRoom(roomId);
+		await this.handleGameEndedForRoom(roomId);
 	}
 
-	private handleGameEndedForRoom(roomId: number) {
+	private async handleGameEndedForRoom(roomId: number) {
 		this.stopRoomCountdown(roomId);
 		let room: ExplodingkittensroomsService;
 		try {
@@ -353,7 +353,13 @@ export class ExplodingkittendsGateway
 			});
 		});
 		this.gameService.closeRoom(roomId);
-		this.server.to(`roomId-${roomId}`).emit("roomClosed");
+		const socketsInRoom = await this.server
+			.in(`roomId-${roomId}`)
+			.fetchSockets();
+		socketsInRoom.forEach((socket) => {
+			socket.leave(`roomId-${roomId}`);
+			socket.disconnect(true);
+		});
 		this.server.in(`roomId-${roomId}`).disconnectSockets(true);
 	}
 
@@ -492,7 +498,7 @@ export class ExplodingkittendsGateway
 		}
 
 		const gameData = room.hanlePlayerMovement(move, playerId);
-		// console.log("result in ws:", gameData);
+		console.log("result in ws:", gameData);
 		if (move.action === "defuse" || move.action === "ek_explode") {
 			if (typeof gameData === "object" && "error" in gameData) {
 				return this.broadcastGameData(user.id, "game:error", {
@@ -500,6 +506,7 @@ export class ExplodingkittendsGateway
 				});
 			}
 			this.flushPendingDeathEvents(roomId);
+			this.broadcastGameStatus(roomId);
 			return this.broadcastGameStatus(roomId);
 		}
 
@@ -514,7 +521,6 @@ export class ExplodingkittendsGateway
 			});
 		}
 
-		console.log("resolved:", gameData);
 		if (
 			typeof gameData === "object" &&
 			"action" in gameData &&
@@ -554,6 +560,7 @@ export class ExplodingkittendsGateway
 		if (move.action === "play_card" && typeof gameData === "object") {
 			this.handleGameAction(gameData, room, user.id, roomId);
 		}
+		console.log("game ended:", room.isGameEnded());
 		this.flushPendingDeathEvents(roomId);
 		if (room.isGameEnded()) {
 			return this.handleGameEnded(client);

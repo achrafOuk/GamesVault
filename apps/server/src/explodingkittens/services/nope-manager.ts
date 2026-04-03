@@ -83,17 +83,17 @@ export class NopeManager {
 		}
 		const cards = player.hand.find((c) => c.name === "nope");
 		if (!cards) {
-			// console.log('player has no nope card');
+			// //console.log('player has no nope card');
 			return false;
 		}
 		const card_stack = this.game.active_card_stack;
 		if (!card_stack.length) {
-			// console.log('card stack is empty');
+			// //console.log('card stack is empty');
 			return false;
 		}
 		const last_nope_player = card_stack[card_stack.length - 1].player_id;
 		const result = last_nope_player !== player.id && !player.response_to_nope;
-		// console.log('here in nope:', result);
+		// //console.log('here in nope:', result);
 		return result;
 	}
 
@@ -145,7 +145,7 @@ export class NopeManager {
 	public resetCanPlayNopeCard() {
 		this.game.Players.forEach((p) => {
 			this.playerAction.setCanPlayNopeCard(p.id, false);
-			// console.log('player status:', p.status);
+			// //console.log('player status:', p.status);
 		});
 	}
 

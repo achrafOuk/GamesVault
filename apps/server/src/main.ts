@@ -7,7 +7,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule);
    app.use(cookieParser());
   app.enableCors({
-    origin: true,
+    origin: "http://localhost:3001",
+    // origin: true,
     credentials: true,
   });
   const config = new DocumentBuilder()
