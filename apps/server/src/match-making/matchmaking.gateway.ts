@@ -17,6 +17,7 @@ import { UserDto } from 'src/users/dto/user.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { log } from 'console';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
+import { WsGuardGuard } from '../auth/guards/ws-guard.guard';
 
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
@@ -33,6 +34,7 @@ export class MatchmakingGateway
     @Inject(forwardRef(() => InviteService))
     private readonly inviteService: InviteService,
     private readonly matchmakingQueueService: MatchmakingQueueService,
+		private wsAuthMiddleware: WsGuardGuard,
   ) {}
 
   async handleConnection(client: Socket) {
@@ -66,6 +68,7 @@ export class MatchmakingGateway
   }
 
   async afterInit(server: Server) {
+
     registerWsAuthMiddleware(server, this.authService);
   }
 
@@ -103,18 +106,21 @@ export class MatchmakingGateway
     });
   }
 
-  @SubscribeMessage('matchmaking:change-config')
-  async handleChangeTeamConfig(
-    client: Socket,
-    payload: { teamId: number; config: TeamDto['config'] },
-  ) {
-    const team = this.teamService.updateTeamConfig(
-      client.data.user.id,
-      payload.teamId,
-      payload.config,
-    );
-    this.handleTeamChange(team);
-  }
+  // @SubscribeMessage('matchmaking:change-config')
+  // async handleChangeTeamConfig(
+  //   client: Socket,
+  //   payload: { teamId: number; config: TeamDto['config'] },
+  // ) {
+
+  //   console.log('client:', client.data);
+  //   const team = this.teamService.updateTeamConfig(
+  //     client.data.user.id,
+  //     payload.teamId,
+  //     payload.config,
+  //   );
+  //   this.handleTeamChange(team);
+  // }
+
   @SubscribeMessage('matchmaking:join-team')
   async handleJoinTeamChannel(client: Socket)
   {

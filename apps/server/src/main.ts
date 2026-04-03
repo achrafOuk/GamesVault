@@ -1,26 +1,29 @@
-import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { NestFactory } from "@nestjs/core";
+import { AppModule } from "./app.module";
+import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import cookieParser from "cookie-parser";
 
-async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
-   app.use(cookieParser());
-  app.enableCors({
-    origin: "http://localhost:3001",
-    // origin: true,
-    credentials: true,
-  });
-  const config = new DocumentBuilder()
-    .setTitle('FT_Transcendence Project')
-    .setDescription('Tods')
-    .setVersion('1.0')
-    .setOpenAPIVersion('3.0.0')
-    .addTag('ft_transcendence')
-    .build();
+import { ValidationPipe } from "@nestjs/common";
 
-  const document = () => SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, { jsonDocumentUrl: '/docs/json' });
-  await app.listen(process.env.PORT ?? 3000);
+async function bootstrap() {
+	const app = await NestFactory.create(AppModule);
+	app.use(cookieParser());
+	app.enableCors({
+		origin: "http://localhost:3001",
+		// origin: true,
+		credentials: true,
+	});
+	const config = new DocumentBuilder()
+		.setTitle("FT_Transcendence Project")
+		.setDescription("Tods")
+		.setVersion("1.0")
+		.setOpenAPIVersion("3.0.0")
+		.addTag("ft_transcendence")
+		.build();
+
+	app.useGlobalPipes(new ValidationPipe({ transform: true }));
+	const document = () => SwaggerModule.createDocument(app, config);
+	SwaggerModule.setup("docs", app, document, { jsonDocumentUrl: "/docs/json" });
+	await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
