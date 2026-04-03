@@ -26,7 +26,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server!: Server;
+	@WebSocketServer() server: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>
