@@ -2,11 +2,10 @@ import { Loader2 } from "lucide-react";
 import type React from "react";
 import { Button } from "@/components/atoms/button";
 import { cn } from "@/lib/utils";
+import { useTeamValidation } from "../../hooks/use-team-validation";
 
 interface LeaderMatchmakingButtonProps {
 	isSearching: boolean;
-	readyCount: number;
-	requiredCount: number;
 	onToggle: () => void;
 }
 
@@ -16,24 +15,30 @@ interface LeaderMatchmakingButtonProps {
  */
 export const LeaderMatchmakingButton: React.FC<
 	LeaderMatchmakingButtonProps
-> = ({ isSearching, readyCount, requiredCount, onToggle }) => {
-	// Leader can start when at least (requiredCount - 1) players are ready
-	// This accounts for the leader themselves
-	const canStart = readyCount >= requiredCount - 1;
+> = ({ isSearching, onToggle }) => {
+	const TeamValidation = useTeamValidation();
+
+	if (TeamValidation instanceof Error) {
+		return <div className="text-red-500 text-sm">Failed to load team data</div>;
+	}
+
+	const { isValidTeam, reason } = TeamValidation;
 
 	return (
 		<Button
 			onClick={onToggle}
-			disabled={!canStart}
+			disabled={!isValidTeam || isSearching}
 			className={cn(
 				"justify-center rounded-none uppercase",
 				isSearching && "opacity-70",
 			)}
 			aria-label={isSearching ? "Cancel matchmaking" : "Start matchmaking"}
 			title={
-				!canStart
-					? `${requiredCount - readyCount} more players need to be ready`
-					: undefined
+				!isValidTeam
+					? reason
+					: isSearching
+						? "Cancel matchmaking"
+						: "Start matchmaking"
 			}
 		>
 			{isSearching && <Loader2 className="animate-spin" />}

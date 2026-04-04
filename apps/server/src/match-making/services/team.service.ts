@@ -71,7 +71,7 @@ export class TeamService {
           id: user.id,
           username: user.firstName,
           isLeader: true,
-          status: 'unready',
+          status: 'ready',
           imgUrl: user.profilePic,
         },
       ],
@@ -136,7 +136,7 @@ export class TeamService {
     }
 
     team.players.forEach((player) => {
-      if (player.status !== 'pending') {
+      if (player.status !== 'pending' && !player.isLeader) {
         player.status = 'unready';
       }
     });
