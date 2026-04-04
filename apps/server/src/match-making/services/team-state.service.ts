@@ -79,9 +79,10 @@ export class TeamStateService {
 
   /* ---------- Team Composition Checks ---------- */
 
-  public isTeamInsideTheTeam(team: TeamDto, targetTeam: TeamDto): boolean {
+  public isTeamInsideTheTeam(team: TeamDto, targetTeam: TeamDto)
+  {
     return team.players.every((player) =>
-      targetTeam.players.includes(player),
+      targetTeam.players.some((p) => p.id === player.id)
     );
   }
 }
