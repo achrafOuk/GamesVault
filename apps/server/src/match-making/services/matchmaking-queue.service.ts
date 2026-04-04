@@ -72,7 +72,6 @@ export class MatchmakingQueueService {
 			// Find all other teams with the same config
 			let sameConfigTeams = teams
 				.filter(
-					// (t) => t.id !== team.id && !areObjectsEqual(t.config, team.config),
 					(t) => t.id !== team.id && areObjectsEqual(t.config, team.config),
 				)
 				.sort((a, b) => countAcceptedPlayers(b) - countAcceptedPlayers(a));
@@ -88,7 +87,7 @@ export class MatchmakingQueueService {
 			};
 
 			sameConfigTeams = sameConfigTeams.filter((t) =>
-				this.teamService.isTeamInsideTheTeam(t, team),
+				!this.teamService.isTeamInsideTheTeam(t, result.team1),
 			);
 			console.log("config:", sameConfigTeams);
 
