@@ -15,7 +15,6 @@ import { TeamDto } from './dto/team.dto';
 import { UnauthorizedException, Inject, forwardRef, UseGuards } from '@nestjs/common';
 import { UserDto } from 'src/users/dto/user.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
-import { log } from 'console';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
 import { WsGuardGuard } from '../auth/guards/ws-guard.guard';
 
@@ -86,8 +85,9 @@ export class MatchmakingGateway
   }
 
   async handleTeamChange(team: TeamDto) {
-    //log('handleTeamChange', team);
-    this.server.to(`team-${team.id}`).emit('matchmaking:get-team', team);
+    const accepted_players = team.players.filter((p) => p.status !== "pending");
+    const team_with_accepted_only = {...team, players: accepted_players}
+    this.server.to(`team-${team.id}`).emit('matchmaking:get-team', team_with_accepted_only);
   }
 
   async handleInviteUser(inviter: UserDto, invited: UserDto, team: TeamDto) {

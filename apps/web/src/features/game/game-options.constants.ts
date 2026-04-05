@@ -1,5 +1,6 @@
 import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
 import type { Player } from "@/features/game/types";
+import type { GameConfig } from "./hooks/use-matchmaking";
 
 /**
  * Game options constants and helpers
@@ -32,11 +33,17 @@ export const COLORS = {
 } as const;
 
 /**
- * Count how many players are ready in a team
+ * Check if all players in a team are ready
  */
-export const countReadyPlayers = (players: Player[]): number =>
-	players.filter((p) => p.status === "ready").length;
+export const isAllPlayersReady = (players: Player[]): boolean =>
+	players.every((p) => p.status === "ready");
 
+export const isMinimumMet = (game_config: GameConfig) => {
+	if (game_config.game_type === "football") {
+		return game_config.size >= 1;
+	}
+	return game_config.size >= 2;
+};
 /**
  * Get safe image URL with fallback to placeholder
  */

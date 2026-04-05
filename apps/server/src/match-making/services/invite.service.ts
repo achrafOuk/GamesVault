@@ -10,7 +10,6 @@ import { User } from 'src/users/entities/user.entity';
 import { TeamDto } from '../dto/team.dto';
 import { TeamService } from './team.service';
 import { MatchmakingGateway } from '../matchmaking.gateway';
-import { isPlayerInTeam, getPlayerByTeamAndId } from '../match-making.utils';
 
 @Injectable()
 export class InviteService {
@@ -21,119 +20,101 @@ export class InviteService {
     private readonly matchMakingGateway: MatchmakingGateway,
   ) {}
 
+  /* ---------- Private Validators ---------- */
+
+  private async getValidTeamForAction(
+    teamId: TeamDto['id'],
+  ): Promise<TeamDto> {
+    const team = this.teamService.getTeamById(teamId);
+    if (!team) {
+      throw new NotFoundException('team does not exist');
+    }
+    if (team.searchingForMatch) {
+      throw new UnauthorizedException(
+        'the team is already in the matchmaking system',
+      );
+    }
+    return team;
+  }
+
+  private async validateUserExists(userId: User['id']): Promise<User> {
+    const user = await this.userService.findOne(userId);
+    if (!user) {
+      throw new NotFoundException('user does not exist');
+    }
+    return user;
+  }
+
+  private async validateCanInvite(
+    team: TeamDto,
+    inviter: User,
+    invited: User,
+    inviterTeam: TeamDto | null,
+  ): Promise<void> {
+    if (invited.id === inviter.id) {
+      throw new UnauthorizedException('you cannot invite yourself');
+    }
+    if (!inviterTeam) {
+      throw new UnauthorizedException('you are not in a team');
+    }
+    if (inviterTeam.id !== team.id) {
+      throw new UnauthorizedException('you cannot invite from another team');
+    }
+    const invitedTeam = await this.teamService.getUserTeam(+invited.id);
+    if (invitedTeam) {
+      throw new UnauthorizedException('user already in a team');
+    }
+  }
+
+  private async emitTeamChange(team: TeamDto | null): Promise<void> {
+    if (team) {
+      await this.matchMakingGateway.handleTeamChange(team);
+    }
+  }
+
+  /* ---------- Public Methods ---------- */
+
   public async inviteUser(
     inviterId: User['id'],
     invitedId: User['id'],
     teamId: TeamDto['id'],
   ): Promise<void> {
-    const team = this.teamService.getTeamById(teamId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
-    if (team.searchingForMatch)
-    {
-      throw new UnauthorizedException('the team is already in the matchmaking system');
-    }
-
-    // Validate inviter exists
-    const inviter = await this.userService.findOne(inviterId);
-    if (!inviter) {
-      throw new NotFoundException('user does not exist');
-    }
-
-    // Validate invited user exists
-    const invited = await this.userService.findOne(+invitedId);
-    if (!invited) {
-      throw new NotFoundException('invited user does not exist');
-    }
-
-    // Check if inviter is inviting themselves
-    if (invited.id === inviter.id) {
-      throw new UnauthorizedException('you cannot invite yourself');
-    }
-
-    // Check if inviter is in a team
+    const team = await this.getValidTeamForAction(teamId);
+    const inviter = await this.validateUserExists(inviterId);
+    const invited = await this.validateUserExists(invitedId);
     const inviterTeam = await this.teamService.getUserTeam(+inviter.id);
-    if (!inviterTeam) {
-      throw new UnauthorizedException('you are not in a team');
-    }
 
-    // Check if invited user is already in a team
-    const invitedTeam = await this.teamService.getUserTeam(+invitedId);
-    if (invitedTeam) {
-      throw new UnauthorizedException('user already in a team');
-    }
-
-    // Add user to team with pending status
-    await this.teamService.addToTeam(invited.id, team.id, {
-      isLeader: false,
-      status: 'pending',
-    });
-
-    // Send notification via WebSocket
-    await this.matchMakingGateway.handleInviteUser(
-      inviter,
-      invited,
-      inviterTeam,
-    );
+    await this.validateCanInvite(team, inviter, invited, inviterTeam);
+    await this.teamService.addInvitationToTeam(invited.id, team.id);
+    await this.matchMakingGateway.handleInviteUser(inviter, invited, team);
   }
 
   public async acceptInvite(
     playerId: User['id'],
     teamId: TeamDto['id'],
   ): Promise<TeamDto> {
-    const userTeam = await this.teamService.getUserTeam(playerId);
-    if (!userTeam || userTeam.id !== teamId) {
-      throw new UnauthorizedException('You are not invited to this team');
-    }
-
-    const team = this.teamService.getTeamById(teamId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
-    if (team.searchingForMatch)
-    {
-      throw new UnauthorizedException('the team is already in the matchmaking system');
-    }
-
-    const teamPlayer = getPlayerByTeamAndId(team, playerId);
-    if (!teamPlayer) {
+    const team = await this.getValidTeamForAction(teamId);
+    if (!this.teamService.isPlayerInvitedToTeam(playerId, teamId)) {
       throw new NotFoundException('player was not invited to this team');
     }
-
-    teamPlayer.status = 'unready';
-
-    // Emit event to all team members that player accepted
-    this.matchMakingGateway.handleTeamChange(team);
-
-    return team;
+    const updated = this.teamService.acceptInvitation(playerId, teamId);
+    await this.emitTeamChange(updated);
+    return updated;
   }
 
   public async declineInvite(
     playerId: User['id'],
     teamId: TeamDto['id'],
   ): Promise<void> {
-    const userTeam = await this.teamService.getUserTeam(playerId);
-    if (!userTeam || userTeam.id !== teamId) {
-      throw new UnauthorizedException('You are not invited to this team');
-    }
-
-    const team = this.teamService.getTeamById(teamId);
-    if (!team) {
-      throw new NotFoundException('team does not exist');
-    }
-
-    if (!isPlayerInTeam(playerId, team)) {
+    const team = await this.getValidTeamForAction(teamId);
+    if (!this.teamService.isPlayerInvitedToTeam(playerId, teamId)) {
       throw new NotFoundException('player was not invited to this team');
     }
-
-    // Remove player from team
-    const updatedTeam = this.teamService.removePlayerFromTeam(playerId, teamId);
-
-    // Emit event to remaining team members
-    if (updatedTeam) {
-      this.matchMakingGateway.handleTeamChange(updatedTeam);
-    }
+    const updated = this.teamService.removeInvitationFromTeam(
+      playerId,
+      teamId,
+    );
+    await this.emitTeamChange(updated);
   }
 
   public async leaveTeam(
@@ -145,16 +126,17 @@ export class InviteService {
       throw new NotFoundException('team does not exist');
     }
 
-    if (!isPlayerInTeam(userId, team)) {
+    if (this.teamService.isPlayerInvitedToTeam(userId, teamId)) {
+      const updated = this.teamService.removeInvitationFromTeam(userId, teamId);
+      await this.emitTeamChange(updated);
       return;
     }
 
-    // Remove player and get updated team (or null if deleted)
-    const updatedTeam = this.teamService.removePlayerFromTeam(userId, teamId);
-
-    // Emit event to remaining team members if team still exists
-    if (updatedTeam) {
-      this.matchMakingGateway.handleTeamChange(updatedTeam);
+    if (!this.teamService.isPlayerInTeam(userId, teamId)) {
+      return;
     }
+
+    const updated = this.teamService.removePlayerFromTeam(userId, teamId);
+    await this.emitTeamChange(updated);
   }
 }

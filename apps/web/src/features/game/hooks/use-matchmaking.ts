@@ -132,27 +132,42 @@ export function useMatchmaking() {
 
 	const acceptInvite = () => {
 		if (!inviteData) return;
-		acceptTeamMutation.mutate({
-			params: {
-				path: {
-					teamId: inviteData.teamId,
+		acceptTeamMutation.mutate(
+			{
+				params: {
+					path: {
+						teamId: inviteData.teamId,
+					},
 				},
 			},
-		});
-		joinRoomNamespace("matchmaking", `team-${inviteData.teamId}`);
-		setIsInviteDialogOpen(false);
+			{
+				// biome-ignore lint/suspicious/noExplicitAny: <flexible error handle>
+				onError: (err: any) => {
+					if (err instanceof Error) console.log(err.message);
+					setIsInviteDialogOpen(false);
+				},
+				onSuccess: () => {
+					joinRoomNamespace("matchmaking", `team-${inviteData.teamId}`);
+					setIsInviteDialogOpen(false);
+				},
+			},
+		);
 	};
 
 	const declineInvite = () => {
 		if (!inviteData) return;
-		declineTeamMutation.mutate({
-			params: {
-				path: {
-					teamId: inviteData.teamId,
+		declineTeamMutation.mutate(
+			{
+				params: {
+					path: {
+						teamId: inviteData.teamId,
+					},
 				},
 			},
-		});
-		setIsInviteDialogOpen(false);
+			{
+				onSettled: () => setIsInviteDialogOpen(false),
+			},
+		);
 	};
 	return {
 		team: team.data,

@@ -13,6 +13,9 @@ export class TeamDto {
 	@ApiProperty({ type: () => PlayerDto, isArray: true })
 	players: PlayerDto[];
 
+	@ApiProperty({ type: () => PlayerDto, isArray: true })
+	invitedPlayers: PlayerDto[];
+
 	@ApiProperty({
 		oneOf: [
 			{ $ref: getSchemaPath(FootballConfigDto) },

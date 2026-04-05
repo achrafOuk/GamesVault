@@ -31,21 +31,21 @@ export const GameOptionsSection: React.FC = () => {
 	const { setTime, setSize, teamQuery } = useGameOptions(game, teamId);
 
 	const { player: currentPlayer, isLeader } = useCurrentPlayer();
-	const { team, readyCount } = useTeamValidation();
+	const teamValidation = useTeamValidation();
 
 	if (teamQuery.isLoading || teamQuery.isFetching) {
 		return <Loader />;
 	}
 
-	if (teamQuery.isError) {
+	if (teamQuery.isError || teamValidation instanceof Error) {
 		return <div className="text-red-500 text-sm">Failed to load team data</div>;
 	}
 
-	if (!teamQuery.data || !team) {
+	if (!teamQuery.data || !teamValidation.team) {
 		return <div className="text-gray-500 text-sm">No team data available</div>;
 	}
 
-	const isSearching = team.searchingForMatch;
+	const isSearching = teamValidation.team.searchingForMatch;
 	const isReady = currentPlayer?.status === "ready";
 
 	return (
@@ -57,8 +57,8 @@ export const GameOptionsSection: React.FC = () => {
 
 			<div className="flex flex-col gap-3">
 				<TeamPlayersDisplay
-					players={team.players}
-					teamSize={team.config.size}
+					players={teamValidation.team.players}
+					teamSize={teamValidation.team.config.size}
 				/>
 
 				{teamQuery.data.config.game_type === "football" && (
@@ -90,13 +90,10 @@ export const GameOptionsSection: React.FC = () => {
 					/>
 				)}
 
-				
 				{/* TODO: remove requiredCount */}
 				{isLeader && (
 					<LeaderMatchmakingButton
 						isSearching={isSearching}
-						readyCount={readyCount}
-						requiredCount={team.players.length}
 						onToggle={() => {
 							if (isSearching) {
 								cancelMatchmaking();
