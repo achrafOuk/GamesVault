@@ -1,5 +1,6 @@
 import { UseGuards } from "@nestjs/common";
 import {
+	MessageBody,
 	OnGatewayConnection,
 	OnGatewayDisconnect,
 	OnGatewayInit,
@@ -15,6 +16,10 @@ import { WsGuardGuard } from "src/auth/guards/ws-guard.guard";
 import type { CardType, MakeMove, Player } from "@ft_transcendence/shared";
 import { UsersSessionService } from "src/users/users-session.service";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
+import { MakeMoveValidationPipe } from "./pipes/make-move.pipe";
+import { SelectPlayerValidationPipe } from "./pipes/select-player.pipe";
+import { NameCardValidationPipe } from "./pipes/name-card.pipe";
+import type { NameCardPayload } from "./pipes/name-card.pipe";
 
 @UseGuards(WsGuardGuard)
 @WebSocketGateway({
@@ -242,7 +247,10 @@ export class ExplodingkittendsGateway
 
 	// event that handle the player select player for (favor, 2 of a kind, 3 of a kind)
 	@SubscribeMessage("game:select_player")
-	handleSelectPlayer(client: Socket, selectedPlayerId: Player["id"]) {
+	handleSelectPlayer(
+		client: Socket,
+		@MessageBody(new SelectPlayerValidationPipe()) selectedPlayerId: Player["id"],
+	) {
 		const user = client.data.user;
 		if (!user) {
 			return;
@@ -293,7 +301,10 @@ export class ExplodingkittendsGateway
 	}
 
 	@SubscribeMessage("game:name_card")
-	async handleNameCard(client: Socket, data: { selected_card_name: string }) {
+	async handleNameCard(
+		client: Socket,
+		@MessageBody(new NameCardValidationPipe()) data: NameCardPayload,
+	) {
 		const user = client.data.user;
 		if (!user) return;
 		const ctx = this.gameService.getRoomContext(user.id);
@@ -470,7 +481,10 @@ export class ExplodingkittendsGateway
 
 	@SubscribeMessage("game:play")
 	// TODO: handle input validation
-	handleUserInput(client: Socket, move: MakeMove) {
+	handleUserInput(
+		client: Socket,
+		@MessageBody(new MakeMoveValidationPipe()) move: MakeMove,
+	) {
 		const user = client.data.user;
 		if (!user) {
 			return;
