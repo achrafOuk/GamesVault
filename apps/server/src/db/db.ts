@@ -13,5 +13,6 @@ export const databaseConfig: TypeOrmModuleOptions = {
   synchronize: true,
   // ssl: { rejectUnauthorized: false },
   // logging: true,
-  ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
+  ssl: true
+  // ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
 };
