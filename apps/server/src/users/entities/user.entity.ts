@@ -1,34 +1,79 @@
-import { Column, Entity, PrimaryGeneratedColumn } from "typeorm";
+import {
+	Column,
+	Entity,
+	OneToMany,
+	OneToOne,
+	PrimaryGeneratedColumn,
+} from "typeorm";
+import { FootballPlayerMatchStats } from "../../games/entities/football-playeys-match-stats.entity";
+import { ExplodingKittensResults } from "../../games/entities/exploding-kittens-results.entity";
+import { Matches } from "../../games/entities/matches.entity";
+import type { GameRoom } from "../../games/entities/game-room.entity";
+import { UsersGameProfile } from "../../games/entities/users-game-profile.entity";
+import { FootballStats } from "../../games/entities/football-stats.entity";
+import { resourceLimits } from "node:worker_threads";
 
-@Entity('users')
+@Entity("users")
 export class User {
-    @PrimaryGeneratedColumn()
-    id: number;
+	@PrimaryGeneratedColumn()
+	id: number;
 
-    @Column({ type: 'varchar', length: 100, nullable: false })
-    firstName: string;
+	@Column({ type: "varchar", length: 100, nullable: false })
+	firstName: string;
 
-    @Column({ type: 'varchar', length: 100, nullable: false })
-    lastName: string;
+	@Column({ type: "varchar", length: 100, nullable: false })
+	lastName: string;
 
-    @Column({ type: 'varchar', length: 100, nullable: false, unique: true })
-    email: string;
+	@Column({ type: "varchar", length: 100, nullable: false, unique: true })
+	email: string;
 
-    @Column({ type: 'varchar', length: 50, nullable: true, unique: true })
-    nickname: string;
+	@Column({ type: "varchar", length: 50, nullable: true, unique: true })
+	nickname: string;
 
-    @Column({ type: 'varchar', length: 255, nullable: false, select: false })
-    password: string;
+	@Column({ type: "varchar", length: 255, nullable: false, select: false })
+	password: string;
 
-    @Column({ type: 'varchar', length: 500, nullable: true })
-    profilePic: string;
+	@Column({ type: "varchar", length: 500, nullable: true })
+	profilePic: string;
 
-    @Column({ type: 'boolean', default: false })
-    isOnline: boolean;
+	@Column({ type: "boolean", default: false })
+	isOnline: boolean;
 
-    @Column({ type: 'boolean', default: false })
-    isTwoFaEnabled: boolean;
+	@Column({ type: "boolean", default: false })
+	isTwoFaEnabled: boolean;
 
-    @Column({ type: 'varchar', length: 255, nullable: true, select: false })
-    twoFaSecret: string;
+	// relationships
+
+	@Column({ type: "varchar", length: 255, nullable: true, select: false })
+	twoFaSecret: string;
+
+	@OneToMany(
+		() => UsersGameProfile,
+		(profile) => profile.user,
+	)
+	gameProfiles: UsersGameProfile[];
+
+	@OneToOne(
+		() => FootballStats,
+		(stats) => stats.user,
+	)
+	footballStats: FootballStats;
+
+	@OneToMany(
+		() => FootballPlayerMatchStats,
+		(stats) => stats.user,
+	)
+	football_player_stats: FootballPlayerMatchStats[];
+
+	@OneToMany(
+		() => ExplodingKittensResults,
+		(result) => result.user,
+	)
+	ek_player_stats: ExplodingKittensResults;
+
+	@OneToMany(
+		() => Matches,
+		(match) => match.mvp,
+	)
+	mvpMatches: Matches[];
 }
