@@ -1,7 +1,11 @@
+# Must match root package.json "packageManager" so Corepack does not re-fetch at pnpm run time.
+ARG PNPM_VERSION=10.26.0
+
 # ── Stage 1: Pruner ────────────────────────────────────────────────────────────
 FROM node:24-alpine AS builder
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 WORKDIR /app
 
@@ -14,7 +18,8 @@ RUN pnpm dlx turbo prune web --docker
 # ── Stage 2: Installer ────────────────────────────────────────────────────────
 FROM node:24-alpine AS installer
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 WORKDIR /app
 
 # Copy pruned dependency manifests
@@ -32,7 +37,8 @@ RUN pnpm install --no-frozen-lockfile
 FROM node:24-alpine AS build-stage
 
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 # Build args baked into the Next.js production bundle.
 # Values are injected by docker-compose from the root .env file.
