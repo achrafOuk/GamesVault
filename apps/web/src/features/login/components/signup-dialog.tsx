@@ -1,4 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -15,6 +16,9 @@ const signupSchema = z
 		email: z.email("Invalid email address"),
 		password: z.string().min(6, "Password must be at least 6 characters"),
 		confirmPassword: z.string().min(1, "Please confirm your password"),
+		terms: z.boolean().refine((value) => value === true, {
+			message: "You must accept the terms and conditions",
+		}),
 	})
 	.refine((data) => data.password === data.confirmPassword, {
 		message: "Passwords don't match",
@@ -159,6 +163,34 @@ export const SignupDialog = () => {
 						{errors.confirmPassword.message}
 					</p>
 				)}
+			</div>
+			<div className="flex gap-2 text-sm">
+				<input
+					aria-invalid={!!errors.terms}
+					className="h-4 w-4 rounded-sm border-gray-500 text-primary focus:ring-primary"
+					type="checkbox"
+					id="terms"
+					{...register("terms")}
+				/>
+				<label htmlFor="terms" className="text-muted-foreground text-sm">
+					I agree to the{" "}
+					<Link
+						target="_blank"
+						href="/terms-of-use"
+						className="text-primary underline"
+					>
+						Terms of Use
+					</Link>{" "}
+					and{" "}
+					<Link
+						target="_blank"
+						href="/privacy-policy"
+						className="text-primary underline"
+					>
+						{" "}
+						Privacy Policy
+					</Link>
+				</label>
 			</div>
 			{serverError && <p className="text-destructive text-sm">{serverError}</p>}
 		</AuthLayout>
