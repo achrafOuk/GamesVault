@@ -54,11 +54,14 @@
 
 # CMD ["node", "apps/server/dist/main"]
 
+# Must match root package.json "packageManager" so Corepack does not re-fetch at pnpm run time.
+ARG PNPM_VERSION=10.26.0
+
 # ── Stage 1: Pruner ────────────────────────────────────────────────────────────
 FROM node:24-alpine AS builder
 
-# Install Corepack to manage pnpm version
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 WORKDIR /app
 
@@ -72,7 +75,8 @@ RUN pnpm dlx turbo prune server --docker
 # ── Stage 2: Installer ────────────────────────────────────────────────────────
 FROM node:24-alpine AS installer
 
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 WORKDIR /app
 
 # Copy pruned dependency manifests
@@ -88,7 +92,8 @@ RUN pnpm install --frozen-lockfile
 FROM node:24-alpine AS build-stage
 
 WORKDIR /app
-RUN corepack enable && corepack prepare pnpm@latest --activate
+ARG PNPM_VERSION=10.26.0
+RUN corepack enable && corepack prepare pnpm@${PNPM_VERSION} --activate
 
 # Copy installed dependencies + pruned source code
 COPY --from=installer /app/ .
