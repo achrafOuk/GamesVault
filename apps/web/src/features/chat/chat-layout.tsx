@@ -5,9 +5,11 @@ import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
-import { useChat } from "@/hooks/useChat";
-import type { ChatThread } from "@/services/chat.service";
-import type { FriendUser } from "@/services/friends.service";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { useChat } from "./hooks";
+import { formatMessageTime, getUserInitials } from "./utils/chat-helpers";
+import type { components } from "@/types/api";
+
 
 export const ChatLayout = () => {
 	const {
@@ -31,7 +33,7 @@ export const ChatLayout = () => {
 		>
 			<ChatThreadsSidebar
 				chats={chats}
-				friends={friends}
+				friends={friends as any}
 				selectedChat={selectedChat}
 				onSelectChat={selectChat}
 				onStartChat={startOrSelectChat}
@@ -65,45 +67,25 @@ const ChatThreadsSidebar = ({
 	loading,
 }: {
 	chats: ChatThread[];
-	friends: FriendUser[];
+	friends: any[]; // Accept any friend type from API
 	selectedChat: ChatThread | null;
 	onSelectChat: (chat: ChatThread) => void;
 	onStartChat: (userId: number) => void;
 	loading: boolean;
 }) => {
 	const [search, setSearch] = useState("");
-	const [activeTab, setActiveTab] = useState<"messages" | "friends">(
-		"messages",
-	);
-
-	const filteredChats = chats.filter((chat) =>
-		chat.otherUser.username?.toLowerCase().includes(search.toLowerCase()),
-	);
-
-	const filteredFriends = friends.filter((friend) =>
-		friend.username.toLowerCase().includes(search.toLowerCase()),
-	);
 
 	return (
 		<section className={"flex h-full w-full flex-col bg-background/40 md:w-80"}>
-			<header
+			<div
 				className={
 					"mb-4 flex items-center gap-6 border-border/50 border-b px-6 py-4 md:py-5"
 				}
 			>
-				<button
-					className={`font-bold text-sm uppercase transition-colors ${activeTab === "messages" ? "border-primary border-b-2 text-foreground" : "text-muted-foreground"}`}
-					onClick={() => setActiveTab("messages")}
-				>
+				<div className={"font-bold text-sm uppercase transition-colors"}>
 					Messages <span className="text-xs">({chats.length})</span>
-				</button>
-				<button
-					className={`font-bold text-sm uppercase transition-colors ${activeTab === "friends" ? "border-primary border-b-2 text-foreground" : "text-muted-foreground"}`}
-					onClick={() => setActiveTab("friends")}
-				>
-					Friends <span className="text-xs">({friends.length})</span>
-				</button>
-			</header>
+				</div>
+			</div>
 
 			<div className={"flex w-full px-4 pb-3"}>
 				<div className="relative w-full">
@@ -122,40 +104,23 @@ const ChatThreadsSidebar = ({
 					<div className="flex items-center justify-center py-8">
 						<span className="text-muted-foreground text-xs">Loading...</span>
 					</div>
-				) : activeTab === "messages" ? (
-					filteredChats.length === 0 ? (
-						<div className="flex items-center justify-center py-8">
-							<span className="text-muted-foreground text-xs">
-								{chats.length === 0 ? "No conversations yet" : "No results"}
-							</span>
-						</div>
-					) : (
-						filteredChats.map((chat) => (
+				) : chats.length === 0 ? (
+					<div className="flex items-center justify-center py-8">
+						<span className="text-muted-foreground text-xs">
+							{chats.length === 0 ? "No conversations yet" : "No results"}
+						</span>
+					</div>
+				) : (
+					<div>
+						{chats.map((chat) => (
 							<ChatThreadListItem
 								key={chat.id}
 								chat={chat}
 								isSelected={selectedChat?.id === chat.id}
 								onClick={() => onSelectChat(chat)}
 							/>
-						))
-					)
-				) : filteredFriends.length === 0 ? (
-					<div className="flex items-center justify-center py-8">
-						<span className="text-muted-foreground text-xs">
-							{friends.length === 0 ? "You have no friends yet" : "No results"}
-						</span>
+						))}
 					</div>
-				) : (
-					filteredFriends.map((friend) => (
-						<ChatFriendListItem
-							key={friend.id}
-							friend={friend}
-							onClick={() => {
-								onStartChat(friend.id);
-								setActiveTab("messages");
-							}}
-						/>
-					))
 				)}
 			</div>
 		</section>
@@ -171,18 +136,9 @@ const ChatThreadListItem = ({
 	isSelected: boolean;
 	onClick: () => void;
 }) => {
-	const initials = chat.otherUser.username
-		?.split(/[\s_-]/)
-		.map((p) => p[0])
-		.join("")
-		.toUpperCase()
-		.slice(0, 2);
-
+	const initials = getUserInitials(chat.otherUser.username);
 	const timeStr = chat.lastMessage
-		? new Date(chat.lastMessage.createdAt).toLocaleTimeString([], {
-				hour: "2-digit",
-				minute: "2-digit",
-			})
+		? formatMessageTime(chat.lastMessage.createdAt)
 		: "";
 
 	return (
@@ -224,15 +180,11 @@ const ChatFriendListItem = ({
 	friend,
 	onClick,
 }: {
-	friend: FriendUser;
+	friend: any; // Accept any friend type from API
 	onClick: () => void;
 }) => {
-	const initials = friend.username
-		?.split(/[\s_-]/)
-		.map((p) => p[0])
-		.join("")
-		.toUpperCase()
-		.slice(0, 2);
+	const username = friend.username || friend.nickname || "";
+	const initials = getUserInitials(username);
 
 	return (
 		<button
@@ -252,7 +204,7 @@ const ChatFriendListItem = ({
 			</div>
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<span className={"truncate font-medium text-foreground text-xs"}>
-					{friend.username}
+					{username}
 				</span>
 				<span className={"truncate text-[11px] text-muted-foreground"}>
 					Tap to chat
@@ -282,17 +234,7 @@ const ChatConversation = ({
 	onSendMessage: (text: string) => void;
 	onTyping: (isTyping: boolean) => void;
 }) => {
-	const currentUserId = (() => {
-		if (typeof window === "undefined") return null;
-		try {
-			const token = localStorage.getItem("access_token");
-			if (token) {
-				const payload = JSON.parse(atob(token.split(".")[1]));
-				return payload.id ?? null;
-			}
-		} catch {}
-		return null;
-	})();
+	const { id: currentUserId } = useCurrentUser();
 
 	return (
 		<section
@@ -310,12 +252,7 @@ const ChatConversation = ({
 };
 
 const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
-	const initials = chat.otherUser.username
-		?.split(/[\s_-]/)
-		.map((p) => p[0])
-		.join("")
-		.toUpperCase()
-		.slice(0, 2);
+	const initials = getUserInitials(chat.otherUser.username);
 
 	return (
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
@@ -395,10 +332,7 @@ const ChatMessagesArea = ({
 				<ChatMessageBubble
 					key={msg.id}
 					text={msg.message}
-					time={new Date(msg.createdAt).toLocaleTimeString([], {
-						hour: "2-digit",
-						minute: "2-digit",
-					})}
+					time={formatMessageTime(msg.createdAt)}
 					isOwn={msg.senderId === currentUserId}
 				/>
 			))}

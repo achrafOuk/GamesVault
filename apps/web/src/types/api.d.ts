@@ -84,38 +84,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/auth/logout": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["AuthController_logout"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/auth/me": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["AuthController_getMe"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/auth/2fa/verify-login": {
         parameters: {
             query?: never;
@@ -174,6 +142,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["AuthController_disableTwoFa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_getMe"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -319,6 +319,86 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["BlocklistController_unblockUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_getAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_getUnread"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markAllAsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["NotificationsController_markAsRead"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -506,45 +586,73 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications": {
+    "/chat": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: {
-            parameters: {
-                query?: never;
-                header?: never;
-                path?: never;
-                cookie?: never;
-            };
-            requestBody?: never;
-            responses: {
-                200: {
-                    headers: {
-                        [name: string]: unknown;
-                    };
-                    content: {
-                        "application/json": {
-                            id: number;
-                            userId: number;
-                            type: string;
-                            message: string;
-                            isRead: boolean;
-                            createdAt: string;
-                        }[];
-                    };
-                };
-            };
-        };
+        /** Get all chats for the current user */
+        get: operations["ChatController_getUserChats"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/chat/start/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start or get an existing chat with a user */
+        post: operations["ChatController_startChat"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{chatId}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get messages for a chat */
+        get: operations["ChatController_getChatMessages"];
+        put?: never;
+        /** Send a message in a chat */
+        post: operations["ChatController_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/{chatId}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Mark all messages in a chat as read */
+        patch: operations["ChatController_markAsRead"];
         trace?: never;
     };
 }
@@ -582,11 +690,11 @@ export interface components {
             email: string;
             password: string;
         };
-        TwoFaCodeDto: {
-            code: string;
-        };
         TwoFaLoginDto: {
             tempToken: string;
+            code: string;
+        };
+        TwoFaCodeDto: {
             code: string;
         };
         SendFriendRequestDto: {
@@ -597,6 +705,16 @@ export interface components {
         };
         BlockUserDto: {
             blocked_user_id: number;
+        };
+        BlockUserGetDto: {
+            id: number;
+            firstName: string;
+            lastName: string;
+            email: string;
+            nickname: string;
+            profilePic: string;
+            /** Format: date-time */
+            blocked_at: string;
         };
         FootballConfigDto: {
             /** @enum {string} */
@@ -620,6 +738,7 @@ export interface components {
         TeamDto: {
             id: number;
             players: components["schemas"]["PlayerDto"][];
+            invitedPlayers: components["schemas"]["PlayerDto"][];
             config: components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
             searchingForMatch: boolean;
         };
@@ -657,6 +776,180 @@ export interface components {
             /** Format: date-time */
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
+        };
+        OtherUserDto: {
+            /**
+             * @description User ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Username
+             * @example john_doe
+             */
+            username: string;
+            /**
+             * @description Profile image URL
+             * @example https://example.com/avatar.jpg
+             */
+            image: Record<string, never> | null;
+            /**
+             * @description Online status
+             * @example true
+             */
+            isOnline: boolean;
+        };
+        LastMessageDto: {
+            /**
+             * @description Message ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+            /**
+             * Format: date-time
+             * @description Message creation timestamp
+             * @example 2024-01-01T12:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * @description Sender user ID
+             * @example 1
+             */
+            senderId: number;
+        };
+        UserChatDto: {
+            /**
+             * @description Chat ID
+             * @example 1
+             */
+            id: number;
+            /** @description Other user in the chat */
+            otherUser: components["schemas"]["OtherUserDto"];
+            /** @description Last message in the chat */
+            lastMessage: components["schemas"]["LastMessageDto"] | null;
+            /**
+             * @description Number of unread messages
+             * @example 5
+             */
+            unreadCount: number;
+        };
+        ChatResponseDto: {
+            /**
+             * @description Chat ID
+             * @example 1
+             */
+            id: number;
+            /** @description Other user in the chat */
+            otherUser: components["schemas"]["OtherUserDto"];
+        };
+        ChatMessageDto: {
+            /**
+             * @description Message ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+            /**
+             * @description Sender user ID
+             * @example 1
+             */
+            senderId: number;
+            /**
+             * @description Sender username
+             * @example john_doe
+             */
+            senderUsername: string;
+            /**
+             * Format: date-time
+             * @description Message creation timestamp
+             * @example 2024-01-01T12:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * @description Whether the message has been read
+             * @example false
+             */
+            read: boolean;
+        };
+        ChatMessagesResponseDto: {
+            /** @description List of messages */
+            messages: components["schemas"]["ChatMessageDto"][];
+            /**
+             * @description Total number of messages
+             * @example 100
+             */
+            total: number;
+            /**
+             * @description Current page number
+             * @example 1
+             */
+            page: number;
+            /**
+             * @description Number of messages per page
+             * @example 50
+             */
+            limit: number;
+            /**
+             * @description Total number of pages
+             * @example 2
+             */
+            totalPages: number;
+        };
+        SendMessageDto: {
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+        };
+        MessageResponseDto: {
+            /**
+             * @description Message ID
+             * @example 1
+             */
+            id: number;
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+            /**
+             * @description Sender user ID
+             * @example 1
+             */
+            senderId: number;
+            /**
+             * @description Chat ID
+             * @example 1
+             */
+            chatId: number;
+            /**
+             * Format: date-time
+             * @description Message creation timestamp
+             * @example 2024-01-01T12:00:00.000Z
+             */
+            createdAt: string;
+            /**
+             * @description Whether the message has been read
+             * @example false
+             */
+            read: boolean;
+        };
+        MarkReadResponseDto: {
+            /**
+             * @description Whether the operation was successful
+             * @example true
+             */
+            success: boolean;
         };
     };
     responses: never;
@@ -724,7 +1017,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserDto"][];
                 };
             };
         };
@@ -834,6 +1127,86 @@ export interface operations {
             };
         };
     };
+    AuthController_verifyTwoFaLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaLoginDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_generateTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_enableTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_disableTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     AuthController_logout: {
         parameters: {
             query?: never;
@@ -866,103 +1239,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserDto"];
-                };
-            };
-        };
-    };
-    AuthController_verifyTwoFaLogin: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFaLoginDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        token: string;
-                    };
-                };
-            };
-        };
-    };
-    AuthController_generateTwoFa: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        secret: string;
-                        qrCodeDataUrl: string;
-                    };
-                };
-            };
-        };
-    };
-    AuthController_enableTwoFa: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFaCodeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
-                };
-            };
-        };
-    };
-    AuthController_disableTwoFa: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TwoFaCodeDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        message: string;
-                    };
                 };
             };
         };
@@ -1117,7 +1393,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["BlockUserGetDto"][];
+                };
             };
         };
     };
@@ -1154,6 +1432,93 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_getAll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_getUnread: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_getUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_markAllAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_markAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1475,6 +1840,116 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    ChatController_getUserChats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserChatDto"][];
+                };
+            };
+        };
+    };
+    ChatController_startChat: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatResponseDto"];
+                };
+            };
+        };
+    };
+    ChatController_getChatMessages: {
+        parameters: {
+            query?: {
+                limit?: number;
+                page?: number;
+            };
+            header?: never;
+            path: {
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatMessagesResponseDto"];
+                };
+            };
+        };
+    };
+    ChatController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageResponseDto"];
+                };
+            };
+        };
+    };
+    ChatController_markAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarkReadResponseDto"];
+                };
             };
         };
     };

@@ -70,7 +70,7 @@ interface LeaderboardProps {
 	c?: string;
 }
 
-export const Leaderboard: React.FC<LeaderboardProps> = ({ c }) => {
+export const Leaderboard: React.FC<LeaderboardProps> = () => {
 	return (
 		<div
 			className={
@@ -84,8 +84,18 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ c }) => {
 				<h2 className="font-bold text-xl">Leaderboard</h2>
 				<div className="ml-auto">
 					<select className="dark cursor-pointer rounded-sm border bg-secondary p-2 text-sm text-white outline-none">
-						<option value="weekly">FIFA13</option>
-						<option value="monthly">Exploading Kittens</option>
+						<option
+							className="bg-black checked:bg-black active:bg-black"
+							value="weekly"
+						>
+							FIFA13
+						</option>
+						<option
+							className="bg-black checked:bg-black active:bg-black"
+							value="monthly"
+						>
+							Exploading Kittens
+						</option>
 					</select>
 				</div>
 			</div>

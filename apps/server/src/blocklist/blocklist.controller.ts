@@ -2,7 +2,8 @@ import { Controller, Get, Post, Delete, Body, Param, ParseIntPipe } from '@nestj
 import { BlocklistService } from './blocklist.service';
 import { BlockUserDto } from './dto/block-user.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { ApiBearerAuth } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse } from '@nestjs/swagger';
+import { BlockUserGetDto } from './dto/block-user-get.dto';
 
 @Controller('blocklist')
 @ApiBearerAuth()
@@ -26,7 +27,8 @@ export class BlocklistController {
     }
 
     @Get()
-    getBlockedUsers(@CurrentUser() user: { userId: number }) {
-        return this.blocklistService.getBlockedUsers(user.userId);
+    @ApiOkResponse({ type: [BlockUserGetDto]})
+    async getBlockedUsers(@CurrentUser() user: { userId: number }): Promise<BlockUserGetDto[]> {
+        return await this.blocklistService.getBlockedUsers(user.userId);
     }
 }
