@@ -29,6 +29,10 @@ export class ExplodingKittensResults {
 	@Column()
 	score: number;
 
-	@Column()
+	@Column({ name: "is_winner" })
 	isWinner: boolean;
+
+	/** Total players in this game room (same value for all rows sharing `game_room`). */
+	@Column({ name: "players_count", type: "int", default: 0 })
+	playersCount: number;
 }

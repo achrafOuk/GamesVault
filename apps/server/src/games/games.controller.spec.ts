@@ -1,20 +1,21 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { GamesController } from './games.controller';
-import { GamesService } from './games.service';
+import { Test, TestingModule } from "@nestjs/testing";
+import { GamesController } from "./games.controller";
+import { GamesService } from "./games.service";
+import { gamesRepositoryMockProviders } from "./games.repository-mocks";
 
-describe('GamesController', () => {
-  let controller: GamesController;
+describe("GamesController", () => {
+	let controller: GamesController;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [GamesController],
-      providers: [GamesService],
-    }).compile();
+	beforeEach(async () => {
+		const module: TestingModule = await Test.createTestingModule({
+			controllers: [GamesController],
+			providers: [GamesService, ...gamesRepositoryMockProviders],
+		}).compile();
 
-    controller = module.get<GamesController>(GamesController);
-  });
+		controller = module.get<GamesController>(GamesController);
+	});
 
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
-  });
+	it("should be defined", () => {
+		expect(controller).toBeDefined();
+	});
 });

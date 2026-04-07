@@ -352,7 +352,7 @@ export class ExplodingkittendsGateway
 				this.server.to(socketId).emit("game:game_result", gameResult);
 			});
 		});
-		this.gameService.closeRoom(roomId);
+		await this.gameService.closeRoom(roomId);
 		const socketsInRoom = await this.server
 			.in(`roomId-${roomId}`)
 			.fetchSockets();

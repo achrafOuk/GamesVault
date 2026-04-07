@@ -6,13 +6,14 @@ import {
 	ManyToOne,
 	JoinColumn,
 	OneToMany,
+	PrimaryGeneratedColumn,
 } from "typeorm";
 import { Matches } from "./matches.entity";
 import { GameType } from "./game-type.enum";
 
 @Entity("game_room")
 export class GameRoom {
-	@PrimaryColumn({ type: "int" })
+	@PrimaryGeneratedColumn({ type: "int" })
 	id: number;
 
 	@Column({
