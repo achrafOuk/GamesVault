@@ -9,6 +9,7 @@ import { GameRoom } from "./entities/game-room.entity";
 import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { FootballStats } from "./entities/football-stats.entity";
 import { User } from "../users/entities/user.entity";
+import { UserGameProfileService } from './user-game-profile.service';
 
 const gamesEntities = [
 	FootballPlayerMatchStats,
@@ -23,7 +24,7 @@ const gamesEntities = [
 @Module({
 	imports: [TypeOrmModule.forFeature(gamesEntities)],
 	controllers: [GamesController],
-	providers: [GamesService],
+	providers: [GamesService, UserGameProfileService],
 	exports: [GamesService, TypeOrmModule.forFeature(gamesEntities)],
 })
 export class GamesModule {}

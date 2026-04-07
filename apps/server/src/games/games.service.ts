@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { MatchResult, Player } from "@ft_transcendence/shared";
@@ -15,9 +15,10 @@ import {
 import { FootballStats } from "./entities/football-stats.entity";
 import { GameRoom } from "./entities/game-room.entity";
 import { Matches, Winner } from "./entities/matches.entity";
-import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
+import { UserGameProfileService } from "./user-game-profile.service";
+import type { MatchWinner } from "@ft_transcendence/shared";
 
 export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'name' | 'order'>[]}
 		| {game: "football", data: MatchResult}
@@ -35,12 +36,11 @@ export class GamesService {
 		private readonly gameRoomRepository: Repository<GameRoom>,
 		@InjectRepository(Matches)
 		private readonly matchesRepository: Repository<Matches>,
-		@InjectRepository(UsersGameProfile)
-		private readonly usersGameProfileRepository: Repository<UsersGameProfile>,
 
 		@InjectRepository(User)
 		private readonly userRepository: Repository<User>,
 
+		private readonly userGameProfileService: UserGameProfileService,
 	) {}
 
 	async getGameResult(_params: GetGameResultParamsDto)
@@ -60,12 +60,11 @@ export class GamesService {
 		| {game: "football", data: MatchResult}
 	)
 	{
-		if (room.game === 'exploding-kittens')
-		{
-			this.storeExplodingKittensResult(room.data);
-			return ;
+		if (room.game === "exploding-kittens") {
+			await this.storeExplodingKittensResult(room.data);
+			return;
 		}
-		this.storeFootballMatchResult(room.data)
+		await this.storeFootballMatchResult(room.data);
 	}
 
 
@@ -87,18 +86,21 @@ export class GamesService {
 				}
 			});
 			if (!user) continue;
-			const result = this.
-			explodingKittensResultsRepository
-			.create({
-				game_room:room,
-				score:players[i].order,
+			const result = this.explodingKittensResultsRepository.create({
+				game_room: room,
+				score: players[i].order,
 				isWinner: players[i].order === 0,
-				user:user,
+				user: user,
 				playersCount,
-			})
-			this.
-			explodingKittensResultsRepository
-			.save(result);
+			});
+			await this.explodingKittensResultsRepository.save(result);
+			const order = players[i].order;
+			const won = order === 0;
+			const xp = 10 * playersCount
+			await this.userGameProfileService.recordGameOutcome(user.id, GameType.EXPLODING_GAME, {
+				outcome: won ? "win" : "loss",
+				xpGained: Math.ceil(xp * (playersCount - order) / (playersCount - 1)),
+			});
 		}
 	}
 
@@ -142,7 +144,30 @@ export class GamesService {
 				? await this.footballPlayerMatchStatsRepository.save(statsEntities)
 				: [];
 
+		const w = matchResult.winner;
+		for (const stat of matchResult.playerStats) {
+			const outcome = this.footballMatchOutcome(w, stat.team);
+			// TODO: come out with better formula for match 
+			const xpGained =
+				outcome === "win" ? 40 : outcome === "loss" ? 15 : 22;
+			await this.userGameProfileService.recordGameOutcome(
+				stat.userId,
+				GameType.FOOTBALL,
+				{ outcome, xpGained },
+			);
+		}
+
 		return { match, playerStats: savedPlayerStats };
+	}
+
+	private footballMatchOutcome(
+		winner: MatchWinner,
+		team: "red" | "blue",
+	): "win" | "loss" | "draw" {
+		if (winner === "draw") {
+			return "draw";
+		}
+		return winner === team ? "win" : "loss";
 	}
 
 	private buildPaginationMeta(
@@ -254,16 +279,59 @@ export class GamesService {
 		return this.getExplodingKittensHistory(params.userId, query);
 	}
 
-	async getUserStats(_params: GetUserStatsParamsDto) {
+	private async getUserFootballStats(userId: number)
+	{
+		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+			userId,
+			GameType.FOOTBALL,
+		);
+		const user = await this.userRepository.find({
+			where: {
+				id:userId
+			}
+		})
+		if (!user) 
+		{
+			throw new NotFoundException('user does not exists')
+		}
 
+		const matches_stats = await this.footballStatsRepository
+		.findOne({
+			where:{
+			user,
+			},
+			select: ['assists', 'goals','mvp']
+		})
+		if (!matches_stats)
+		{
+			throw new NotFoundException('football stats does not exists')
+		}
+
+		const result = {...basic_stats, ...matches_stats};
+		return result;
+	}
+
+	private async getUserExplodingKittensStats(userId: number)
+	{
+		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+			userId,
+			GameType.EXPLODING_GAME,
+		);
+		return { ...basic_stats };
+	}
+
+	async getUserStats(params: GetUserStatsParamsDto)
+	{
+		if (params.game === "football") {
+			return this.getUserFootballStats(params.userId);
+		}
+		return this.getUserExplodingKittensStats(params.userId);
 	}
 
 	async getLeaderboard(
-		_params: GetLeaderboardParamsDto,
-		_query: PaginationQueryDto,
+		params: GetLeaderboardParamsDto,
+		query: PaginationQueryDto,
 	) {
-
-
 	}
 
 

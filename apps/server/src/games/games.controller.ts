@@ -15,11 +15,16 @@ import { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
 import { PaginatedUserGameHistoryDto } from "./dto/paginated-user-game-history.dto";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
 import { GamesService } from "./games.service";
+import { UserGameProfileService } from "./user-game-profile.service";
+import { GameType } from "./entities/game-type.enum";
 
 @ApiTags("games")
 @Controller("games")
 export class GamesController {
-	constructor(private readonly gamesService: GamesService) {}
+	constructor(
+		private readonly gamesService: GamesService,
+		private readonly usergameprofile: UserGameProfileService,
+	) {}
 
 	@Get("result/:game/:roomId")
 	getGameResult(@Param() params: GetGameResultParamsDto) {
@@ -62,4 +67,31 @@ export class GamesController {
 	) {
 		return this.gamesService.getLeaderboard(params, query);
 	}
+
+	@Get('profile/:game/:userId')
+	@ApiOperation({
+		summary: "User profile",
+		description:
+			"Returns profile on user",
+	})
+	@ApiParam({
+		name: "game",
+		enum: GAME_ROUTE_SLUGS,
+		description: "Game slug: football or exploding-kittens",
+	})
+	@ApiParam({ name: "userId", type: Number, description: "User id" })
+
+	async getUserProfile(
+		@Param() params: GetUserGameHistoryParamsDto,
+	)
+	{
+		const game = params.game === 'exploding-kittens' ? GameType.EXPLODING_GAME : GameType.FOOTBALL;
+		const result = await  this.usergameprofile.getUserProfile(
+			params.userId,
+			game
+		);
+		return result;
+
+	}
+
 }

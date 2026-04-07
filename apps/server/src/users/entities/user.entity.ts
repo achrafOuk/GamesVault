@@ -8,10 +8,8 @@ import {
 import { FootballPlayerMatchStats } from "../../games/entities/football-playeys-match-stats.entity";
 import { ExplodingKittensResults } from "../../games/entities/exploding-kittens-results.entity";
 import { Matches } from "../../games/entities/matches.entity";
-import type { GameRoom } from "../../games/entities/game-room.entity";
 import { UsersGameProfile } from "../../games/entities/users-game-profile.entity";
 import { FootballStats } from "../../games/entities/football-stats.entity";
-import { resourceLimits } from "node:worker_threads";
 
 @Entity("users")
 export class User {
