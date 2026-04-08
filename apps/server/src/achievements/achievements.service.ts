@@ -1,0 +1,111 @@
+import { Injectable } from '@nestjs/common';
+import { Repository } from 'typeorm';
+import Achievement, { AchievementType, GameName } from './entities/achievements.entity';
+import { InjectRepository } from '@nestjs/typeorm';
+
+interface AchievementSeed {
+  description: string;
+  counter: number;
+  achievement_type: AchievementType;
+  game_name: GameName;
+}
+
+@Injectable()
+export class AchievementsService {
+    constructor(
+        @InjectRepository(Achievement)
+        private achievements: Repository<Achievement>,
+    )
+    {
+
+    }
+    // insert achievemnts inside the db
+    async seedAchievements()
+    {
+        const footballAchievements: Record<string, AchievementSeed> = {
+            "First Match": {
+                description: "Play 1 match.",
+                counter: 1,
+                game_name:"football",
+                achievement_type:"progress"
+            },
+            "Getting Started": {
+                description: "Play 3 matches.",
+                counter: 3,
+
+                game_name:"football",
+                achievement_type:"progress"
+            },
+            "Veteran Player": {
+                description: "Play 7 matches.",
+                counter: 7,
+                game_name:"football",
+                achievement_type:"progress"
+            },
+            "First Win": {
+                description: "Win 1 match.",
+                counter: 1,
+                game_name:"football",
+                achievement_type:"win"
+
+            },
+            MVP: {
+                description: "Get MVP one time.",
+                counter: 1,
+                game_name:"football",
+                achievement_type:"progress"
+            },
+        };
+
+        const explodingKittensAchievements: Record<string, AchievementSeed> = {
+            "First match": {
+                description: "Play 1 match of Exploding Kittens.",
+                counter: 1,
+                game_name:"exploding_kittens",
+                achievement_type:"progress"
+            },
+            "First Victory": {
+                description: "Win your first round of Exploding Kittens.",
+                counter: 1,
+                game_name:"exploding_kittens",
+                achievement_type:"win"
+            },
+            "Frequent Player": {
+                description: "Play 5 rounds of Exploding Kittens.",
+                counter: 50,
+                game_name:"exploding_kittens",
+                achievement_type:"progress"
+            },
+        };
+
+        const allSeeds = {
+            ...footballAchievements,
+            ...explodingKittensAchievements,
+        };
+
+        for (const [name, seed] of Object.entries(allSeeds)) {
+            try {
+                const row = new Achievement();
+                row.name = name;
+                row.details = seed.description;
+                row.condition = seed.counter;
+                row.achievement_type = seed.achievement_type;
+                row.game_name = seed.game_name;
+                await this.achievements.save(row);
+            } catch {
+                continue;
+            }
+        }
+    }
+
+
+    async getUserAchievemnts(
+    )
+    {
+        // get the user achievmemnt
+    }
+
+
+
+
+}

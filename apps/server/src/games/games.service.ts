@@ -285,7 +285,7 @@ export class GamesService {
 			userId,
 			GameType.FOOTBALL,
 		);
-		const user = await this.userRepository.find({
+		const user = await this.userRepository.findOne({
 			where: {
 				id:userId
 			}
@@ -328,17 +328,6 @@ export class GamesService {
 		return this.getUserExplodingKittensStats(params.userId);
 	}
 
-	// async getLeaderboard(
-	// 	params: GetLeaderboardParamsDto,
-	// 	query: PaginationQueryDto,
-	// ) {
-	// 	// if (params.game === "football")
-	// 	// {
-	// 	// 	return ;
-	// 	// }
-	// 	// return ;
-	// 	return this.
-	// }
 
 
 }

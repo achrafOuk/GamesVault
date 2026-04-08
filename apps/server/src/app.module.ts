@@ -12,6 +12,7 @@ import { MatchMakingModule } from './match-making/match-making.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ChatModule } from './chat/chat.module';
 import { GamesModule } from './games/games.module';
+import { AchievementsModule } from './achievements/achievements.module';
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { GamesModule } from './games/games.module';
     ChatModule,
     TypeOrmModule.forRoot(databaseConfig),
     GamesModule,
+    AchievementsModule,
   ],
   providers: [
     {
