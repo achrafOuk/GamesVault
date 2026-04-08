@@ -1,30 +1,31 @@
-import { Injectable } from "@nestjs/common";
+import { CanActivate, ExecutionContext, Injectable } from "@nestjs/common";
 import { AuthService } from "../auth.service";
 import { Socket } from "socket.io";
 
 @Injectable()
-export class WsGuardGuard {
+export class WsGuardGuard implements CanActivate {
 	constructor(private readonly authService: AuthService) {}
-	create() {
-		return async (socket: Socket, next: (err?: Error) => void) => {
-			try {
-				// //console.log('socket cookie:', socket.handshake.headers.cookie);
-				const cookie = socket.handshake.headers.cookie;
-				const token = cookie
-					?.split("; ")
-					.find((c) => c.startsWith("access_token="))
-					?.split("=")[1];
 
-				if (!token) {
-					return next(new Error("UNAUTHORIZED"));
-				}
-				const user = await this.authService.verifyToken(token);
-				// Set user data on socket for use in gateway handlers
-				socket.data.user = user;
-				next();
-			} catch {
-				next(new Error("UNAUTHORIZED"));
-			}
-		};
+	async canActivate(context: ExecutionContext): Promise<boolean> {
+		const client: Socket = context.switchToWs().getClient();
+		return this.authenticateClient(client);
+	}
+
+	async authenticateClient(socket: Socket): Promise<boolean> {
+		try {
+			const cookie = socket.handshake.headers.cookie;
+			const token = cookie
+				?.split("; ")
+				.find((c) => c.startsWith("access_token="))
+				?.split("=")[1];
+
+			if (!token) return false;
+
+			const user = await this.authService.verifyToken(token);
+			socket.data.user = user;
+			return true;
+		} catch {
+			return false;
+		}
 	}
 }

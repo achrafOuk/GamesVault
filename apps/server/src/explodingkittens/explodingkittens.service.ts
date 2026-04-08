@@ -1,13 +1,12 @@
 import { ExplodingkittensroomsService } from "./explodingkittensrooms.service";
-import {
-	DecorateAcknowledgementsWithMultipleResponses,
-	DefaultEventsMap,
-} from "node_modules/socket.io/dist/typed-events";
-import { RemoteSocket } from "socket.io";
+import type { DefaultEventsMap, RemoteSocket } from "socket.io";
 
-export interface User {
-	id: number;
-	name: string;
+import { User  as UserEntity } from "../users/entities/user.entity";
+
+
+export interface User extends Pick<UserEntity, 'id'>
+{
+	name: UserEntity['nickname'];
 }
 
 export class ExplodingkittensService {
@@ -33,10 +32,7 @@ export class ExplodingkittensService {
 
 	public closeRoom(roomId: number) {
 		// TODO: store the result here
-		console.log("close room:");
-		console.log("before size:", this.rooms.size);
 		this.rooms.delete(roomId);
-		console.log("after size:", this.rooms.size);
 	}
 
 	public getRoomById(roomId: number) {
@@ -71,10 +67,7 @@ export class ExplodingkittensService {
 
 	public waitForAllPLayerToJoin(
 		roomId: number,
-		socketsInRoom: RemoteSocket<
-			DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>,
-			any
-		>[],
+		socketsInRoom: RemoteSocket<DefaultEventsMap, any>[],
 	) {
 		const room = this.getRoomById(roomId);
 		if (!room) return { type: "error", message: "Room does not exist" };

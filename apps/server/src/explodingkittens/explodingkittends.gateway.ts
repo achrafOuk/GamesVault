@@ -1,4 +1,6 @@
+import { UseGuards } from "@nestjs/common";
 import {
+	MessageBody,
 	OnGatewayConnection,
 	OnGatewayDisconnect,
 	OnGatewayInit,
@@ -14,7 +16,12 @@ import { WsGuardGuard } from "src/auth/guards/ws-guard.guard";
 import type { CardType, MakeMove, Player } from "@ft_transcendence/shared";
 import { UsersSessionService } from "src/users/users-session.service";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
+import { MakeMoveValidationPipe } from "./pipes/make-move.pipe";
+import { SelectPlayerValidationPipe } from "./pipes/select-player.pipe";
+import { NameCardValidationPipe } from "./pipes/name-card.pipe";
+import type { NameCardPayload } from "./pipes/name-card.pipe";
 
+@UseGuards(WsGuardGuard)
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
@@ -26,7 +33,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server: Server;
+	@WebSocketServer() server!: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>
@@ -41,7 +48,6 @@ export class ExplodingkittendsGateway
 
 	afterInit(server: Server) {
 		this.broadcaster.bindServer(server);
-		server.use(this.wsAuthMiddleware.create());
 	}
 
 	private stopRoomCountdown(roomId: number) {
@@ -55,7 +61,7 @@ export class ExplodingkittendsGateway
 	private flushPendingDeathEvents(roomId: number) {
 		const room = this.gameService.getRoom(roomId);
 		for (const e of room.pullPendingDeathEvents()) {
-			this.server.to(`roomId-${roomId}`).emit("game:player_died", e);
+			this.broadcaster.broadcastToRoom(`roomId-${roomId}`, "game:player_died", e);
 		}
 	}
 
@@ -140,8 +146,12 @@ export class ExplodingkittendsGateway
 	}
 
 	async handleConnection(client: Socket) {
-		// client.data.user is set by the Socket.IO auth middleware
-		// handle error connection
+		const isAuthenticated = await this.wsAuthMiddleware.authenticateClient(client);
+		if (!isAuthenticated) {
+			client.emit("game:error", { error: "Unauthorized" });
+			client.disconnect();
+			return;
+		}
 		const roomId = this.validateRoomConnection(client);
 		if (roomId === undefined) {
 			return;
@@ -173,7 +183,7 @@ export class ExplodingkittendsGateway
 		}
 		await this.gameService.handleGameStart(roomId, userId);
 		if (game_status === "start") {
-			this.server.to(`roomId-${roomId}`).emit("game:game_ready");
+			this.broadcaster.broadcastToRoom(`roomId-${roomId}`, "game:game_ready", {});
 			this.startRoomCountdown(roomId);
 		} else if (game_status === "ongoing") {
 			this.startRoomCountdown(roomId);
@@ -230,16 +240,17 @@ export class ExplodingkittendsGateway
 		const room = this.gameService.getRoom(roomId);
 		if (room.getPlayerTime(userId) > 0) return;
 		await this.handleDisconnectClient(client, userId);
-		this.server
-			.to(`roomId-${roomId}`)
-			.emit("game:player_disconnected", { playerId: Number(userId) });
+		this.broadcaster.broadcastToRoom(`roomId-${roomId}`, "game:player_disconnected", { playerId: Number(userId) });
 		// todo: need to send game end if every player died
 		this.broadcastGameStatus(roomId);
 	}
 
 	// event that handle the player select player for (favor, 2 of a kind, 3 of a kind)
 	@SubscribeMessage("game:select_player")
-	handleSelectPlayer(client: Socket, selectedPlayerId: Player["id"]) {
+	handleSelectPlayer(
+		client: Socket,
+		@MessageBody(new SelectPlayerValidationPipe()) selectedPlayerId: Player["id"],
+	) {
 		const user = client.data.user;
 		if (!user) {
 			return;
@@ -290,7 +301,10 @@ export class ExplodingkittendsGateway
 	}
 
 	@SubscribeMessage("game:name_card")
-	async handleNameCard(client: Socket, data: { selected_card_name: string }) {
+	async handleNameCard(
+		client: Socket,
+		@MessageBody(new NameCardValidationPipe()) data: NameCardPayload,
+	) {
 		const user = client.data.user;
 		if (!user) return;
 		const ctx = this.gameService.getRoomContext(user.id);
@@ -345,12 +359,7 @@ export class ExplodingkittendsGateway
 		const players = room.getPlayers();
 		players.forEach((player) => {
 			const gameResult = room.getGameOrder();
-			const sockets = this.userSessionService.getUserSession(
-				player.id,
-			)?.sockets;
-			sockets?.forEach((socketId: string) => {
-				this.server.to(socketId).emit("game:game_result", gameResult);
-			});
+			this.broadcaster.broadcastPayloadToUser(player.id, "game:game_result", gameResult);
 		});
 		this.gameService.closeRoom(roomId);
 		const socketsInRoom = await this.server
@@ -364,10 +373,7 @@ export class ExplodingkittendsGateway
 	}
 
 	broadcastGameData(playerId: number, event: string, data: object) {
-		const sockets = this.userSessionService.getUserSession(playerId)?.sockets;
-		sockets?.forEach((socketId: string) => {
-			this.server.to(socketId).emit(event, data);
-		});
+		this.broadcaster.broadcastPayloadToUser(playerId, event, data);
 	}
 
 	broadcastGameStatus(roomId: number) {
@@ -475,7 +481,10 @@ export class ExplodingkittendsGateway
 
 	@SubscribeMessage("game:play")
 	// TODO: handle input validation
-	handleUserInput(client: Socket, move: MakeMove) {
+	handleUserInput(
+		client: Socket,
+		@MessageBody(new MakeMoveValidationPipe()) move: MakeMove,
+	) {
 		const user = client.data.user;
 		if (!user) {
 			return;
@@ -529,11 +538,7 @@ export class ExplodingkittendsGateway
 		) {
 			const requesterPlayerId = gameData.requesterPlayerId;
 			if (requesterPlayerId != null) {
-				const sockets =
-					this.userSessionService.getUserSession(requesterPlayerId)?.sockets;
-				sockets?.forEach((socketId: string) => {
-					this.server.to(socketId).emit("game:resolved_favor_card");
-				});
+				this.broadcaster.broadcastPayloadToUser(requesterPlayerId, "game:resolved_favor_card", {});
 			}
 		}
 		if (
