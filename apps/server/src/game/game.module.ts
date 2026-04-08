@@ -7,12 +7,14 @@ import { AuthModule } from '../auth/auth.module';
 import { UsersModule } from 'src/users/users.module';
 import { Match } from './entities/match.entity';
 import { PlayerMatchStats } from './entities/player-match-stats.entity';
+import { GamesModule } from '../games/games.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([Match, PlayerMatchStats]),
     forwardRef(() => AuthModule),
     forwardRef(() => UsersModule),
+    GamesModule,
   ],
   providers: [GameGateway, GameService],
   controllers: [GameController],

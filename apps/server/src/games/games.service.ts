@@ -3,7 +3,6 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { MatchResult, Player } from "@ft_transcendence/shared";
 import type { GetGameResultParamsDto } from "./dto/get-game-result-params.dto";
-import type { GetLeaderboardParamsDto } from "./dto/get-leaderboard-params.dto";
 import type { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import type { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
 import type { PaginationQueryDto } from "./dto/pagination-query.dto";
@@ -114,7 +113,7 @@ export class GamesService {
 
 		const match = this.matchesRepository.create({
 			gameRoom: room,
-			winner: matchResult.winner as Winner,
+			winner: matchResult.winner.toUpperCase() as Winner,
 			blueScore: matchResult.blueScore,
 			redScore: matchResult.redScore,
 			duration: matchResult.duration,
@@ -148,8 +147,9 @@ export class GamesService {
 		for (const stat of matchResult.playerStats) {
 			const outcome = this.footballMatchOutcome(w, stat.team);
 			// TODO: come out with better formula for match 
-			const xpGained =
-				outcome === "win" ? 40 : outcome === "loss" ? 15 : 22;
+			const xp = stat.goals * 10 + stat.assists * 5 + (outcome === "win" ? 20 : outcome === "draw" ? 10 : 0);
+			const maxXp = 100; 
+			const xpGained = Math.min(xp, maxXp);
 			await this.userGameProfileService.recordGameOutcome(
 				stat.userId,
 				GameType.FOOTBALL,
@@ -207,7 +207,7 @@ export class GamesService {
 			.select("m.blueScore", "blueScore")
 			.addSelect("m.redScore", "redScore")
 			.addSelect(
-				"CASE WHEN m.winner = fpm.team THEN true ELSE false END",
+				"CASE WHEN m.winner::text = fpm.team::text THEN true ELSE false END",
 				"isWinner",
 			)
 			.orderBy("m.id", "DESC")
@@ -285,7 +285,7 @@ export class GamesService {
 			userId,
 			GameType.FOOTBALL,
 		);
-		const user = await this.userRepository.find({
+		const user = await this.userRepository.findOne({
 			where: {
 				id:userId
 			}
@@ -294,18 +294,7 @@ export class GamesService {
 		{
 			throw new NotFoundException('user does not exists')
 		}
-
-		const matches_stats = await this.footballStatsRepository
-		.findOne({
-			where:{
-			user,
-			},
-			select: ['assists', 'goals','mvp']
-		})
-		if (!matches_stats)
-		{
-			throw new NotFoundException('football stats does not exists')
-		}
+		const matches_stats = user.footballStats;
 
 		const result = {...basic_stats, ...matches_stats};
 		return result;

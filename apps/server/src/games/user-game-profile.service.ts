@@ -45,6 +45,12 @@ export class UserGameProfileService {
 		return level;
 	}
 
+	calculateNeededXpForNextLevel(currentXp: number): number {
+		const currentLevel = this.calculateLevelFromXp(currentXp);
+		const nextLevelXpThreshold = this.xpThresholdForLevel(currentLevel + 1);
+		return Math.max(0, nextLevelXpThreshold - currentXp);
+	}
+
 	async getBasicGameStats(
 		userId: number,
 		gameType: GameType,
@@ -130,15 +136,16 @@ export class UserGameProfileService {
         .usersGameProfileRepository
         .createQueryBuilder('ugp')
         .select([
-            'u.nickname',
-            'u.profilePic',
-            'ugp.level',
-            'ugp.xp',
+            'u.nickname as nickname',
+            'u.profilePic as profilePic',
+            'ugp.level as level',
+            'ugp.xp as xp',
         ])
         .innerJoin(User, 'u', 'ugp.user_id = u.id')
         .where('ugp.game_type = :game', {game})
         .getRawOne();
-        return result;
+
+        return {...result, xpToNextLevel: this.calculateNeededXpForNextLevel(result.xp)};
     }
 
 	async leaderBoard(game: GameType, query: PaginationQueryDto) {
@@ -158,6 +165,8 @@ export class UserGameProfileService {
 			.select([
 				"u.id as id",
 				"u.nickname as nickname",
+				"u.firstName as firstName",
+				"u.lastName as lastName",
 				"u.profilePic as profilePic",
 				"ugp.level as level",
 				"ugp.xp as xp",
@@ -174,7 +183,7 @@ export class UserGameProfileService {
 
 		const data = rows.map((row) => ({
 			id: Number(row.id),
-			nickname: row.nickname ?? "user",
+			nickname: row.nickname || `${row.firstname} ${row.lastname}`,
 			profilePic: row.profilePic ?? "",
 			level: Number(row.level),
 			xp: Number(row.xp),

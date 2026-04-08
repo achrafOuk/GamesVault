@@ -106,6 +106,9 @@ export function useFriendsData() {
 	});
 
 	const acceptRequestMutation = $api.useMutation("post", "/friends/accept", {
+		// meta: {
+		// 	invalidatesQueries: [QUERY_OPTIONS.requests.queryKey, QUERY_OPTIONS.friends.queryKey],
+		// },
 		onMutate: async (variables) => {
 			const userId = (variables.body as UserActionBody).user_id;
 			const user = requests.find((u) => u.id === userId);

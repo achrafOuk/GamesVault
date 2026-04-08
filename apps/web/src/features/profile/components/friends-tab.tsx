@@ -68,7 +68,7 @@ export const FriendsTab = () => {
 							</PopoverTrigger>
 							<PopoverContent className="w-full border">
 								{searchQuery.trim() && (
-									<div className="w-full divide-y divide-border">
+									<div className="scrollbar max-h-60 w-full divide-y divide-border overflow-y-scroll">
 										{searching ? (
 											<div className="flex items-center justify-center py-4">
 												<div className="h-4 w-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />

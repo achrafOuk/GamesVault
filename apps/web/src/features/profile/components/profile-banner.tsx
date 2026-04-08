@@ -1,4 +1,5 @@
-import { Camera } from "lucide-react";
+import { Camera, Trophy } from "lucide-react";
+import Image from "next/image";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { Capitialize } from "@/utils/string-helpers";
 
@@ -119,6 +120,23 @@ export const ProfileBanner = ({
 							className="h-full rounded-full bg-primary transition-all duration-500"
 							style={{ width: `${xpCurrent * 10}%` }}
 						/>
+					</div>
+				</div>
+			</div>
+			<div className="flex flex-col gap-2 p-5">
+				<div className="flex gap-1">
+					<Trophy className="h-4 w-4 text-yellow-400" />
+					<p>Owned Badges</p>
+				</div>
+				<div className="flex items-center gap-4">
+					<div className="flex flex-col items-center">
+						<Image
+							src={"/badges/goal-1.png"}
+							height={72}
+							width={72}
+							alt="badge 1"
+						/>
+						<p className="text-xs">1st Goal</p>
 					</div>
 				</div>
 			</div>

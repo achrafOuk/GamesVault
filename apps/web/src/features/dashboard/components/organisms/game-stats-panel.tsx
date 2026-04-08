@@ -3,25 +3,24 @@ import Image from "next/image";
 import { SectionHeader } from "@/features/dashboard/components/atoms/section-header";
 import { StatCard } from "@/features/dashboard/components/atoms/stat-card";
 import { GAME_KEYS, pixelify } from "@/features/dashboard/constants";
+import type { GameStats } from "@/features/game/types";
 
 interface GameStatsPanelProps {
-	gameKey: string;
-	stats: { totalMatches: number; wins: number; totalGoals: number } | null;
-	winRate: number;
+	game: "football" | "exploding-kittens";
+	stats: GameStats | undefined;
 }
 
 /** Displays per-game statistics with stat cards for matches, wins, losses, and win rate */
 export function GameStatsPanel({
-	gameKey,
+	game,
 	stats,
-	winRate,
 }: GameStatsPanelProps) {
-	const game = GAME_KEYS.find((g) => g.key === gameKey) || GAME_KEYS[0];
-	const isActive = gameKey === "foot";
-	const matches = isActive ? stats?.totalMatches || 0 : 0;
-	const wins = isActive ? stats?.wins || 0 : 0;
+	const game_meta = GAME_KEYS.find((g) => g.key === game)!;
+	// const isActive = gameKey === "football";
+	const matches = stats?.win || 0 + (stats?.loss || 0);
+	const wins = stats?.win || 0;
 	const losses = matches - wins;
-	const wr = isActive ? `${winRate}%` : "0%";
+	const wr = matches !== 0 ? `${(wins / matches) * 100}%` : "0%";
 
 	return (
 		<div className="flex flex-1 flex-col rounded-sm border border-white/10 bg-white/5 p-5">
@@ -29,14 +28,14 @@ export function GameStatsPanel({
 			<div className="mb-4 flex items-center gap-3">
 				<div className="relative h-10 w-16 overflow-hidden rounded-sm">
 					<Image
-						src={game.img}
-						alt={game.title}
+						src={game_meta.img}
+						alt={game_meta.title}
 						fill
 						className="object-cover"
 					/>
 				</div>
 				<p className={`${pixelify.className} font-semibold text-sm`}>
-					{game.title}
+					{game_meta.title}
 				</p>
 			</div>
 			<div className="flex grow flex-col gap-3">

@@ -2,13 +2,16 @@ import { TrendingUp } from "lucide-react";
 import { Section } from "@/features/dashboard/components/atoms/section";
 import { SectionHeader } from "@/features/dashboard/components/atoms/section-header";
 import { pixelify } from "@/features/dashboard/constants";
+import type { components } from "@/types/api";
+
+export type GameProfile = components["schemas"]["UserGameProfilePublicDto"];
 
 interface LevelSectionProps {
-	level: number;
-	xpCurrent: number;
+	gameProfile: GameProfile;
 }
 
-export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
+export function LevelSection({ gameProfile }: LevelSectionProps) {
+	const { level, xp, xpToNextLevel } = gameProfile;
 	return (
 		<Section>
 			<SectionHeader icon={TrendingUp} title="Your Level" />
@@ -28,11 +31,11 @@ export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
 					<div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
 						<div
 							className="h-full rounded-full bg-amber-400 transition-all"
-							style={{ width: `${(xpCurrent / 10) * 100}%` }}
+							style={{ width: `${xpToNextLevel}%` }}
 						/>
 					</div>
 					<p className="mt-1 text-gray-500 text-xs">
-						{xpCurrent}/10 XP to next level
+						{`${xp}/${xp * xpToNextLevel / 10}`} XP to next level
 					</p>
 				</div>
 			</div>
