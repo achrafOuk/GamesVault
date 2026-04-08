@@ -94,7 +94,7 @@ export const SignupDialog = () => {
 		<AuthLayout
 			title="Sign Up"
 			subtitle="Use your account to continue"
-			submitLabel={isPending ? "Creating account..." : "Proceed to Game"}
+			submitLabel={isPending ? "Creating account..." : "Register"}
 			disabled={!isValid || isPending}
 			onSubmit={handleSubmit(signup)}
 			footerText="Already have an account?"

@@ -5,6 +5,7 @@ import { AuthService } from './auth.service';
 import { TwoFaService } from './two-fa.service';
 import { AuthController } from './auth.controller';
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { GoogleStrategy } from './strategies/google.strategy';
 import { WsGuardGuard } from './guards/ws-guard.guard';
 import { UsersModule } from '../users/users.module';
 
@@ -12,13 +13,15 @@ import { UsersModule } from '../users/users.module';
   imports: [
     forwardRef(() => UsersModule),
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your-secret-key',
-      signOptions: { expiresIn: '1d' },
+    JwtModule.registerAsync({
+      useFactory: () => ({
+        secret: process.env.JWT_SECRET || 'your-secret-key',
+        signOptions: { expiresIn: '1d' },
+      }),
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, TwoFaService, JwtStrategy, WsGuardGuard],
+  providers: [AuthService, TwoFaService, JwtStrategy, GoogleStrategy, WsGuardGuard],
   exports: [AuthService, JwtModule, WsGuardGuard],
 })
 export class AuthModule {}

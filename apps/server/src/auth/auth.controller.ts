@@ -7,7 +7,9 @@ import {
   Post,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
+import { AuthGuard } from '@nestjs/passport';
 import { AuthService } from './auth.service';
 import { TwoFaService } from './two-fa.service';
 import { RegisterDto } from './dto/register.dto';
@@ -105,5 +107,23 @@ export class AuthController {
   @ApiOkResponse({ type: UserDto })
   async getMe(@Req() req: Request) {
     return this.authService.getMe(req.user.id);
+  }
+
+  @Public()
+  @Get('google')
+  @UseGuards(AuthGuard('google'))
+  googleLogin() {}
+
+  @Public()
+  @Get('google/callback')
+  @UseGuards(AuthGuard('google'))
+  async googleCallback(
+    @Req() req: Request,
+    @Res() res: Response,
+  ) {
+    const user = req.user;
+    const token = this.authService.signToken({ id: user.id, email: user.email });
+    this.setTokenCookie(res, token);
+    res.redirect(`${process.env.FRONTEND_URL}/auth/callback?token=${token}`);
   }
 }

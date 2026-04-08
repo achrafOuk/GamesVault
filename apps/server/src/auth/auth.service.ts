@@ -63,6 +63,10 @@ export class AuthService {
     return user;
   }
 
+  signToken(payload: { id: number; email: string }): string {
+    return this.jwtService.sign(payload);
+  }
+
   async verifyToken(token: string) {
     try {
       const payload = this.jwtService.verify(token);

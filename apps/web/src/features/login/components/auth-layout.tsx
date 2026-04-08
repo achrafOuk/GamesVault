@@ -53,7 +53,7 @@ export const AuthLayout = ({
 						<Button
 							disabled={disabled}
 							type="submit"
-							className="rounded-none py-3 uppercase"
+							className="rounded-none py-3 uppercase w-full justify-center"
 						>
 							<span>{submitLabel}</span>
 							<ArrowRight className="h-4 w-4" />
@@ -69,8 +69,8 @@ export const AuthLayout = ({
 					</div>
 
 					<div className="flex flex-col gap-3">
-						<button
-							type="button"
+						<a
+							href={`${process.env.NEXT_PUBLIC_SERVER_URL}/auth/google`}
 							className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/5 px-4 py-3 text-sm transition-colors hover:bg-white/10"
 						>
 							<svg className="h-4 w-4" viewBox="0 0 24 24">
@@ -93,7 +93,7 @@ export const AuthLayout = ({
 								/>
 							</svg>
 							<span>Log in with Google</span>
-						</button>
+						</a>
 						<button
 							type="button"
 							className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/5 px-4 py-3 text-sm transition-colors hover:bg-white/10"

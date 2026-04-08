@@ -24,7 +24,7 @@ export const Button = ({
 		outline: "border-2 border-secondary  text-secondary hover:opacity-90",
 		ghost: "bg-transparent text-primary hover:opacity-90",
 		glow: "bg-primary text-foreground shadow-lg shadow-primary/60 transition duration-500 hover:shadow-none",
-		disabled: "opacity-70 hover:opacity-70",
+		disabled: "opacity-70 hover:opacity-100",
 	} as const;
 
 	return (

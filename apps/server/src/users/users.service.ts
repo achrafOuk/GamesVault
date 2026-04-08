@@ -97,4 +97,30 @@ export class UsersService {
   async updateTwoFa(id: number, data: { twoFaSecret?: string | null; isTwoFaEnabled?: boolean }) {
     return this.usersRepository.update(id, data as any);
   }
+
+  async findOrCreateByGoogle(profile: {
+    googleId: string;
+    email: string;
+    firstName: string;
+    lastName: string;
+    profilePic?: string;
+  }): Promise<User> {
+    let user = await this.usersRepository.findOne({ where: { googleId: profile.googleId } });
+    if (user) return user;
+
+    user = await this.usersRepository.findOne({ where: { email: profile.email } });
+    if (user) {
+      await this.usersRepository.update(user.id, { googleId: profile.googleId });
+      return { ...user, googleId: profile.googleId };
+    }
+
+    const newUser = this.usersRepository.create({
+      googleId: profile.googleId,
+      email: profile.email,
+      firstName: profile.firstName,
+      lastName: profile.lastName,
+      profilePic: profile.profilePic ?? undefined,
+    });
+    return this.usersRepository.save(newUser);
+  }
 }
