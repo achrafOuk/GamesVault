@@ -119,6 +119,7 @@ export class UsersService {
       email: profile.email,
       firstName: profile.firstName,
       lastName: profile.lastName,
+      nickname: profile.email.split('@')[0],
       profilePic: profile.profilePic ?? undefined,
     });
     return this.usersRepository.save(newUser);
