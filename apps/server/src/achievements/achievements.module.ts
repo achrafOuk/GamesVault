@@ -11,5 +11,6 @@ const achievementsEntities = [Achievement, UserAchievement];
   imports: [TypeOrmModule.forFeature(achievementsEntities)],
   controllers: [AchievementsController],
   providers: [AchievementsService],
+  exports: [AchievementsService],
 })
 export class AchievementsModule {}

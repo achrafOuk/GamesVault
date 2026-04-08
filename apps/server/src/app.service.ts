@@ -2,7 +2,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common';
 import { AchievementsService } from './achievements/achievements.service';
 
 @Injectable()
-export class AppService implements OnModuleInit{
+export class AppService {
   constructor(
     private readonly achivementsService: AchievementsService
   )

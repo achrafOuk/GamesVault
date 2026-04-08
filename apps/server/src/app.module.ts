@@ -13,6 +13,8 @@ import { NotificationsModule } from './notifications/notifications.module';
 import { ChatModule } from './chat/chat.module';
 import { GamesModule } from './games/games.module';
 import { AchievementsModule } from './achievements/achievements.module';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -33,6 +35,19 @@ import { AchievementsModule } from './achievements/achievements.module';
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    AppService,
   ],
 })
-export class AppModule {}
+
+export class AppModule implements OnModuleInit{
+  constructor(
+    private readonly appmodule: AppService
+
+  ) { }
+
+  async onModuleInit()
+  {
+    await this.appmodule.onModuleInit();
+  }
+
+}
