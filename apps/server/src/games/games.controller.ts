@@ -3,6 +3,7 @@ import {
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
+	ApiQuery,
 	ApiTags,
 } from "@nestjs/swagger";
 import {
@@ -12,11 +13,15 @@ import {
 import { GetLeaderboardParamsDto } from "./dto/get-leaderboard-params.dto";
 import { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
+import { PaginatedLeaderboardDto } from "./dto/paginated-leaderboard.dto";
 import { PaginatedUserGameHistoryDto } from "./dto/paginated-user-game-history.dto";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
+import { UserGameProfilePublicDto } from "./dto/user-game-profile-public.dto";
 import { GamesService } from "./games.service";
-import { UserGameProfileService } from "./user-game-profile.service";
-import { GameType } from "./entities/game-type.enum";
+import {
+	gameRouteSlugToGameType,
+	UserGameProfileService,
+} from "./user-game-profile.service";
 
 @ApiTags("games")
 @Controller("games")
@@ -27,6 +32,21 @@ export class GamesController {
 	) {}
 
 	@Get("result/:game/:roomId")
+	@ApiOperation({
+		summary: "Match result for a room",
+		description:
+			"Returns the stored result for the given game and room identifier.",
+	})
+	@ApiParam({
+		name: "game",
+		enum: GAME_ROUTE_SLUGS,
+		description: "Game slug: football or exploding-kittens",
+	})
+	@ApiParam({ name: "roomId", type: Number, description: "Game room id" })
+	@ApiOkResponse({
+		description: "Result payload; shape depends on `game`",
+		schema: { type: "object", additionalProperties: true },
+	})
 	getGameResult(@Param() params: GetGameResultParamsDto) {
 		return this.gamesService.getGameResult(params);
 	}
@@ -48,6 +68,18 @@ export class GamesController {
 		description:
 			"`data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results.",
 	})
+	@ApiQuery({
+		name: "page",
+		required: false,
+		type: Number,
+		description: "Page number (1-based), default 1",
+	})
+	@ApiQuery({
+		name: "limit",
+		required: false,
+		type: Number,
+		description: "Page size, default 20, max 100",
+	})
 	getUserGameHistory(
 		@Param() params: GetUserGameHistoryParamsDto,
 		@Query() query: PaginationQueryDto,
@@ -56,23 +88,10 @@ export class GamesController {
 	}
 
 	@Get("stats/:game/:userId")
-	getUserStats(@Param() params: GetUserStatsParamsDto) {
-		return this.gamesService.getUserStats(params);
-	}
-
-	@Get("leaderboard/:game")
-	getLeaderboard(
-		@Param() params: GetLeaderboardParamsDto,
-		@Query() query: PaginationQueryDto,
-	) {
-		return this.gamesService.getLeaderboard(params, query);
-	}
-
-	@Get('profile/:game/:userId')
 	@ApiOperation({
-		summary: "User profile",
+		summary: "User statistics for a game",
 		description:
-			"Returns profile on user",
+			"Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.",
 	})
 	@ApiParam({
 		name: "game",
@@ -80,18 +99,73 @@ export class GamesController {
 		description: "Game slug: football or exploding-kittens",
 	})
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
+	@ApiOkResponse({
+		description: "Merged stats object; fields vary by game",
+		schema: { type: "object", additionalProperties: true },
+	})
+	getUserStats(@Param() params: GetUserStatsParamsDto) {
+		return this.gamesService.getUserStats(params);
+	}
 
-	async getUserProfile(
-		@Param() params: GetUserGameHistoryParamsDto,
-	)
-	{
-		const game = params.game === 'exploding-kittens' ? GameType.EXPLODING_GAME : GameType.FOOTBALL;
-		const result = await  this.usergameprofile.getUserProfile(
-			params.userId,
-			game
+	@Get("leaderboard/:game")
+	@ApiOperation({
+		summary: "Paginated leaderboard",
+		description:
+			"Players ranked by level then xp for the given game. Global `position` is stable across pages. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).",
+	})
+	@ApiParam({
+		name: "game",
+		enum: GAME_ROUTE_SLUGS,
+		description: "Game slug: football or exploding-kittens",
+	})
+	@ApiQuery({
+		name: "page",
+		required: false,
+		type: Number,
+		description: "Page number (1-based), default 1",
+	})
+	@ApiQuery({
+		name: "limit",
+		required: false,
+		type: Number,
+		description: "Page size, default 20, max 100",
+	})
+	@ApiOkResponse({
+		type: PaginatedLeaderboardDto,
+		description: "Leaderboard entries and pagination metadata",
+	})
+	getLeaderboard(
+		@Param() params: GetLeaderboardParamsDto,
+		@Query() query: PaginationQueryDto,
+	) {
+		return this.usergameprofile.leaderBoard(
+			gameRouteSlugToGameType(params.game),
+			query,
 		);
-		return result;
+	}
 
+	@Get("profile/:game/:userId")
+	@ApiOperation({
+		summary: "Public game profile for a user",
+		description:
+			"Returns nickname, avatar, level, and xp for the user in the given game. Omitting a profile row yields an empty response body.",
+	})
+	@ApiParam({
+		name: "game",
+		enum: GAME_ROUTE_SLUGS,
+		description: "Game slug: football or exploding-kittens",
+	})
+	@ApiParam({ name: "userId", type: Number, description: "User id" })
+	@ApiOkResponse({
+		type: UserGameProfilePublicDto,
+		description:
+			"Display fields when a `users_game_profile` row exists for the user and game",
+	})
+	async getUserProfile(@Param() params: GetUserGameHistoryParamsDto) {
+		return this.usergameprofile.getUserProfile(
+			params.userId,
+			gameRouteSlugToGameType(params.game),
+		);
 	}
 
 }

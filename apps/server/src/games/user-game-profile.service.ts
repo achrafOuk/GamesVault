@@ -5,6 +5,7 @@ import type { GameRouteSlug } from "./dto/get-game-result-params.dto";
 import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
+import { PaginationQueryDto } from "./dto/pagination-query.dto";
 
 export function gameRouteSlugToGameType(slug: GameRouteSlug): GameType {
 	if (slug === "football") {
@@ -133,11 +134,61 @@ export class UserGameProfileService {
             'u.profilePic',
             'ugp.level',
             'ugp.xp',
-            'u.id',
         ])
         .innerJoin(User, 'u', 'ugp.user_id = u.id')
         .where('ugp.game_type = :game', {game})
         .getRawOne();
         return result;
     }
+
+	async leaderBoard(game: GameType, query: PaginationQueryDto) {
+		const page = query.page ?? 1;
+		const limit = query.limit ?? 20;
+		const skip = (page - 1) * limit;
+
+		const baseQb = this.usersGameProfileRepository
+			.createQueryBuilder("ugp")
+			.innerJoin(User, "u", "ugp.user_id = u.id")
+			.where("ugp.game_type = :game", { game });
+
+		const total = await baseQb.clone().getCount();
+
+		const rows = await baseQb
+			.clone()
+			.select([
+				"u.id as id",
+				"u.nickname as nickname",
+				"u.profilePic as profilePic",
+				"ugp.level as level",
+				"ugp.xp as xp",
+			])
+			.addSelect(
+				"ROW_NUMBER() OVER (ORDER BY ugp.level DESC, ugp.xp DESC)",
+				"position",
+			)
+			.orderBy("ugp.level", "DESC")
+			.addOrderBy("ugp.xp", "DESC")
+			.skip(skip)
+			.take(limit)
+			.getRawMany();
+
+		const data = rows.map((row) => ({
+			id: Number(row.id),
+			nickname: row.nickname ?? "user",
+			profilePic: row.profilePic ?? "",
+			level: Number(row.level),
+			xp: Number(row.xp),
+			position: Number(row.position),
+		}));
+
+		return {
+			data,
+			meta: {
+				total,
+				page,
+				limit,
+				totalPages: limit > 0 ? Math.ceil(total / limit) : 0,
+			},
+		};
+	}
 }

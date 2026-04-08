@@ -198,7 +198,7 @@ export class GamesService {
 				"fpm",
 				"fpm.game_room_id = m.game_room_id",
 			)
-			.where("fpm.user_id = :id", { id: userId });
+			.where("fpm.user_id = :id", { id: userId })
 
 		const total = await baseQb.clone().getCount();
 
@@ -332,6 +332,12 @@ export class GamesService {
 		params: GetLeaderboardParamsDto,
 		query: PaginationQueryDto,
 	) {
+		// if (params.game === "football")
+		// {
+		// 	return ;
+		// }
+		// return ;
+		return this.
 	}
 
 
