@@ -4,7 +4,6 @@ import {
 	ACTIVITY_LABEL,
 	pixelify,
 	STATUS_COLOR,
-	STATUS_ORDER,
 } from "@/features/dashboard/constants";
 import type { Friend } from "@/features/dashboard/types";
 import { cn } from "@/lib/utils";
@@ -15,10 +14,10 @@ interface FriendsSidebarProps {
 
 /** Right sidebar showing friends list sorted by online status with avatars and quotes */
 export function FriendsSidebar({ friends }: FriendsSidebarProps) {
-	const sorted = [...friends].sort(
-		(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
-	);
-	const onlineCount = friends.filter((f) => f.status !== "offline").length;
+	// const sorted = [...friends].sort(
+	// 	(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
+	// );
+	const onlineCount = friends.filter((f) => Boolean(f.isOnline)).length;
 
 	return (
 		<div className="flex w-60 shrink-0 flex-col rounded-sm border border-white/10 bg-white/5 max-lg:hidden">
@@ -32,13 +31,13 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 				</span>
 			</div>
 			<div className="scrollbar flex grow flex-col gap-1 overflow-y-auto p-2">
-				{sorted.length > 0 ? (
-					sorted.map((friend) => (
+				{friends.length > 0 ? (
+					friends.map((friend) => (
 						<div
 							key={friend.id}
 							className={cn(
 								"flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-white/5",
-								friend.status === "offline" && "opacity-50",
+								!friend.isOnline && "opacity-50",
 							)}
 						>
 							<div className="relative shrink-0">

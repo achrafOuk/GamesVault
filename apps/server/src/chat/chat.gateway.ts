@@ -20,7 +20,7 @@ import { ChatService } from './chat.service';
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @WebSocketServer()
-    server: Server;
+    server!: Server;
 
     // socketId → userId
     private userSockets = new Map<number, Set<string>>();
@@ -153,7 +153,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             }
 
             return { event: 'messageSent', data: savedMessage };
-        } catch (error) {
+        } catch (error: any) {
             return { event: 'error', data: { message: error.message } };
         }
     }
@@ -182,7 +182,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
                 chatId: data.chatId,
                 userId: client.data.userId,
             });
-        } catch (error) {
+        } catch (error: any) {
             return { event: 'error', data: { message: error.message } };
         }
     }

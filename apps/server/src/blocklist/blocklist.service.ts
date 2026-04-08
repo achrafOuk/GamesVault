@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Blocklist } from './entities/blocklist.entity';
 import { UsersService } from '../users/users.service';
 import { FriendsService } from '../friends/friends.service';
+import { BlockUserGetDto } from './dto/block-user-get.dto';
 
 @Injectable()
 export class BlocklistService {
@@ -67,7 +68,7 @@ export class BlocklistService {
         return this.blocklistRepository.remove(block);
     }
 
-    async getBlockedUsers(userId: number) {
+    async getBlockedUsers(userId: number): Promise<BlockUserGetDto[]> {
         const blockedUsers = await this.blocklistRepository.find({
             where: {
                 user_id: userId,
@@ -81,7 +82,7 @@ export class BlocklistService {
             lastName: block.blockedUser.lastName,
             email: block.blockedUser.email,
             nickname: block.blockedUser.nickname,
-            profilePic: block.blockedUser.profilePic,
+            profilePic: block.blockedUser.profilePic || "",
             blocked_at: block.created_at,
         }));
     }

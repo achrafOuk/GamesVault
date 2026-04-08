@@ -24,7 +24,7 @@ export class UsersController {
   }
 
   @Get('search')
-  @ApiOkResponse({ type: UserDto })
+  @ApiOkResponse({ type: [UserDto] })
   @ApiQuery({ name: 'q', type: String, description: 'Search query' })
   searchUsers(
     @Query('q') query: string,
