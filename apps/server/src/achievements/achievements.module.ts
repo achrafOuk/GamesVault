@@ -7,6 +7,8 @@ import UserAchievement from "./entities/user-achivements.entity";
 import { User } from "../users/entities/user.entity";
 import { UsersGameProfile } from "../games/entities/users-game-profile.entity";
 import { ExplodingKittensAchievementChecker } from "./checkers/exploding-kittens-achievement-checker";
+import { FootballChecker } from "./checkers/football-checker";
+import { AchievementCheckerFactory } from "./checkers/achievement-checker-factory";
 
 const achievementsEntities = [
 	Achievement,
@@ -18,7 +20,16 @@ const achievementsEntities = [
 @Module({
 	imports: [TypeOrmModule.forFeature(achievementsEntities)],
 	controllers: [AchievementsController],
-	providers: [AchievementsService, ExplodingKittensAchievementChecker],
-	exports: [AchievementsService, ExplodingKittensAchievementChecker],
+	providers: [
+		AchievementsService,
+		FootballChecker,
+		ExplodingKittensAchievementChecker,
+		AchievementCheckerFactory,
+	],
+	exports: [
+		AchievementsService,
+		ExplodingKittensAchievementChecker,
+		AchievementCheckerFactory,
+	],
 })
 export class AchievementsModule {}

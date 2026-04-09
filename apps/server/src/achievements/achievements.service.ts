@@ -25,9 +25,11 @@ export class AchievementsService {
     )
     {
     }
+
     // insert achievemnts inside the db
     async seedAchievements()
     {
+        // await this.resetAchievemnts()
         const footballAchievements: Record<string, AchievementSeed> = {
             "First Match": {
                 description: "Play 1 match.",
@@ -70,18 +72,19 @@ export class AchievementsService {
                 game_name:"exploding_kittens",
                 achievement_type:"progress"
             },
-            "First Victory": {
-                description: "Win your first matche of Exploding Kittens.",
-                counter: 1,
-                game_name:"exploding_kittens",
-                achievement_type:"win"
-            },
             "Frequent Player": {
                 description: "Play 5 matches of Exploding Kittens.",
                 counter: 5,
                 game_name:"exploding_kittens",
                 achievement_type:"progress"
             },
+            "First Victory": {
+                description: "Win your first match of Exploding Kittens.",
+                counter: 1,
+                game_name:"exploding_kittens",
+                achievement_type:"win"
+            },
+            
         };
 
         const allSeeds = {
@@ -101,9 +104,12 @@ export class AchievementsService {
             } catch {
             }
         }
+        await this.insertUserAchievements();
+        const f_achievements = await this.achievements.find({});
+        console.log('csaka;', f_achievements);
     }
 
-
+  
 
     async getUserAchievemnts(
         userId: number
@@ -139,6 +145,21 @@ export class AchievementsService {
         return result;
     }
 
+    async insertUserAchievements()
+    {
+        //
+        const users = await this.user.find({});
+        // for (const user of users)
+        // {
+        //     try
+        //     {
+        //         // await this.createUserAchievements(user.id);
+        //     }
+        //     catch {}
+        // }
+    }
+
+
     async createUserAchievements(
         userId: number
     )
@@ -151,6 +172,9 @@ export class AchievementsService {
         if (!user) return ;
         const achievements = await this.achievements
         .find({});
+        try
+        {
+
         for (const achievement of achievements)
         {
             this.userachievements.save({
@@ -158,6 +182,8 @@ export class AchievementsService {
                 user: user
             });
         }
+        }
+        catch {} 
     }
 
 }

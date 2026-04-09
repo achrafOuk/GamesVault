@@ -1,13 +1,14 @@
+import { Injectable } from "@nestjs/common";
 import { Repository } from "typeorm";
-// import { User } from "../../explodingkittens/explodingkittens.service";
 import { IachievementChecker } from "./iachievement-checker";
 import { InjectRepository } from "@nestjs/typeorm";
 import UserAchievement from "../entities/user-achivements.entity";
 import { UsersGameProfile } from "../../games/entities/users-game-profile.entity";
 import Achievement from "../entities/achievements.entity";
-import { User } from "../../users.fake/entities/user.entity";
+import { User } from "../../users/entities/user.entity";
 
-export class FootballChckerFactory implements IachievementChecker{
+@Injectable()
+export class FootballChecker implements IachievementChecker {
     // load user stats
     // load the achievements
     constructor(

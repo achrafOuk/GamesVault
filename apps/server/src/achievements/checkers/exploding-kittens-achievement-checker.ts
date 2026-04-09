@@ -1,3 +1,4 @@
+import { Injectable } from "@nestjs/common";
 import { Repository } from "typeorm";
 import { IachievementChecker } from "./iachievement-checker";
 import { InjectRepository } from "@nestjs/typeorm";
@@ -11,6 +12,7 @@ import { User } from "../../users/entities/user.entity";
  * Evaluates Exploding Kittens achievements (seed: play/win counts on
  * {@link UsersGameProfile} for {@link GameType.EXPLODING_GAME}).
  */
+@Injectable()
 export class ExplodingKittensAchievementChecker implements IachievementChecker {
 	constructor(
 		@InjectRepository(User)
@@ -24,51 +26,92 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 	) {}
 
 	async loadUserStats(userId: number): Promise<UsersGameProfile | null> {
-		return this.userGameProfile.findOne({
+		const stats = await this.userGameProfile.findOne({
 			where: {
 				user: { id: userId },
 				gameType: GameType.EXPLODING_GAME,
 			},
-			select: ["win", "loss", "played"],
+			select: ['statsId',"win", "loss", "played"],
 		});
+		console.log("[ExplodingKittensChecker] loadUserStats", { userId, stats });
+		return stats;
 	}
 
 	async loadAchievements() {
-		return this.achievementRepository.find({
+		const list = await this.achievementRepository.find({
 			where: { game_name: "exploding_kittens" },
 		});
+		console.log("[ExplodingKittensChecker] loadAchievements", {
+			count: list.length,
+			ids: list.map((a) => a.id),
+		});
+		return list;
 	}
 
 	private checkAchievement(count: number, achievement: Achievement): boolean {
+		console.log("[ExplodingKittensChecker] checkAchievement", {
+			count,
+			condition: achievement.condition,
+			achievementId: achievement.id,
+			name: achievement.name,
+			achievement_type: achievement.achievement_type,
+			details: achievement.details,
+		});
 		if (achievement.achievement_type === "progress") {
 			if (
-				achievement.details.includes("Play") ||
-				achievement.details.includes("MVP")
+				achievement.details.includes("Play") 
 			) {
-				return count === achievement.condition;
+				const ok = count === achievement.condition;
+				console.log("[ExplodingKittensChecker] checkAchievement progress Play/MVP ->", ok);
+				return ok;
 			}
 		}
-		return count === achievement.condition;
+		const ok = count === achievement.condition;
+		console.log("[ExplodingKittensChecker] checkAchievement default path ->", ok);
+		return ok;
 	}
 
 	async checkAchievements(usersId: number[]): Promise<void> {
+		console.log("[ExplodingKittensChecker] checkAchievements start", { usersId });
 		const achievements = await this.loadAchievements();
 
 		for (const userId of usersId) {
 			const userStats = await this.loadUserStats(userId);
-			if (!userStats) continue;
+			if (!userStats) {
+				console.log("[ExplodingKittensChecker] skip user — no EK game profile", {
+					userId,
+				});
+				continue;
+			}
+			console.log('user stats:', userStats);
 
 			const user = await this.userRepository.findOne({
 				where: { id: userId },
 			});
-			if (!user) continue;
+			if (!user)
+			{
+				console.log("[ExplodingKittensChecker] user not found", { userId });
+				continue;
+			}
 
+			console.log("[ExplodingKittensChecker] evaluating user", {
+				userId,
+				nickname: user.nickname,
+				played: userStats.played,
+				win: userStats.win,
+				achievementCount: achievements.length,
+			});
 			for (const achievement of achievements) {
 				if (achievement.details.includes("Play")) {
 					const check = this.checkAchievement(
 						userStats.played,
 						achievement,
 					);
+					console.log("[ExplodingKittensChecker] Play branch", {
+						userId,
+						achievementId: achievement.id,
+						check,
+					});
 					if (check) {
 						await this.userAchievementRepository
 							.createQueryBuilder("ua")
@@ -79,12 +122,21 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 								achievementId: achievement.id,
 							})
 							.execute();
+							console.log("[ExplodingKittensChecker] granted", {
+								nickname: user.nickname,
+								achievement: achievement.name,
+							});
 					}
 				} else if (
 					achievement.details.includes("Win") ||
 					achievement.achievement_type === "win"
 				) {
 					const check = this.checkAchievement(userStats.win, achievement);
+					console.log("[ExplodingKittensChecker] Win branch", {
+						userId,
+						achievementId: achievement.id,
+						check,
+					});
 					if (check) {
 						await this.userAchievementRepository
 							.createQueryBuilder("ua")
@@ -95,9 +147,14 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 								achievementId: achievement.id,
 							})
 							.execute();
+							console.log("[ExplodingKittensChecker] granted", {
+								nickname: user.nickname,
+								achievement: achievement.name,
+							});
 					}
 				}
 			}
 		}
+		console.log("[ExplodingKittensChecker] checkAchievements done");
 	}
 }
