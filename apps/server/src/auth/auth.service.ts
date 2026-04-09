@@ -50,6 +50,7 @@ export class AuthService {
     const user = await this.usersService.create({
       ...registerDto,
       password: hashedPassword,
+      profilePic: '/header/profile default header.jpg',
     });
     const { password: _, ...result } = user;
     return result;

@@ -94,13 +94,7 @@ export const AuthLayout = ({
 							</svg>
 							<span>Log in with Google</span>
 						</a>
-						<button
-							type="button"
-							className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/5 px-4 py-3 text-sm transition-colors hover:bg-white/10"
-						>
-							<span className="font-bold text-base">42</span>
-							<span>Log in with Intra 42</span>
-						</button>
+						
 					</div>
 
 					<p className="text-center text-muted-foreground text-sm">
