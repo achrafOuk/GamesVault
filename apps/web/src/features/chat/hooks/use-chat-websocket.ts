@@ -10,6 +10,7 @@ import {
 	SOCKET_NAMESPACE,
 	SOCKET_URL,
 } from "../utils/constants";
+import type { Message, ChatResponse } from "@/types/chat";
 
 interface UseChatWebSocketParams {
 	queryClient: QueryClient;
@@ -66,15 +67,15 @@ export function useChatWebSocket({
 		});
 
 		// Message events
-		socket.on("newMessage", (message: ChatMessage) => {
+		socket.on("newMessage", (message: Message) => {
 			// Add message to cache if not duplicate
 			queryClient.setQueryData(
-				CHAT_QUERY_KEYS.messages(message.chatId),
+				CHAT_QUERY_KEYS.messages(message.chatId || 0),
 				(old: any) => {
 					const messages = Array.isArray(old) ? old : (old?.messages ?? []);
 
 					// Prevent duplicates
-					if (messages.some((m: ChatMessage) => m.id === message.id)) {
+					if (messages.some((m: Message) => m.id === message.id)) {
 						return old;
 					}
 
@@ -86,7 +87,7 @@ export function useChatWebSocket({
 			);
 
 			// Update chat preview and sort
-			queryClient.setQueryData<ChatThread[]>(CHAT_QUERY_KEYS.chats, (old) => {
+			queryClient.setQueryData<ChatResponse[]>(CHAT_QUERY_KEYS.chats, (old) => {
 				if (!old) return old;
 
 				const updated = old.map((chat) =>
@@ -133,7 +134,7 @@ export function useChatWebSocket({
 				CHAT_QUERY_KEYS.messages(data.chatId),
 				(old: any) => {
 					const messages = Array.isArray(old) ? old : (old?.messages ?? []);
-					const updatedMessages = messages.map((m: ChatMessage) => ({
+					const updatedMessages = messages.map((m: Message) => ({
 						...m,
 						read: true,
 					}));
@@ -159,7 +160,7 @@ export function useChatWebSocket({
 						isOnline: boolean;
 					};
 				};
-				message: ChatMessage;
+				message: Message;
 			}) => {
 				const updatedLastMessage = {
 					id: data.message.id,
@@ -171,14 +172,14 @@ export function useChatWebSocket({
 				// Check if chat is currently open (don't increment unread)
 				const isOpen = selectedChatIdRef.current === data.chat.id;
 
-				queryClient.setQueryData<ChatThread[]>(CHAT_QUERY_KEYS.chats, (old) => {
+				queryClient.setQueryData<ChatResponse[]>(CHAT_QUERY_KEYS.chats, (old) => {
 					if (!old) return old;
 
 					const existingIndex = old.findIndex((c) => c.id === data.chat.id);
 
 					if (existingIndex === -1) {
 						// Brand new conversation - prepend to list
-						const newThread: ChatThread = {
+						const newThread: ChatResponse = {
 							id: data.chat.id,
 							otherUser: data.chat.otherUser,
 							lastMessage: updatedLastMessage,
