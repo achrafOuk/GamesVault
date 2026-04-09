@@ -2,6 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import Achievement, { AchievementType, GameName } from './entities/achievements.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import UserAchievement from './entities/user-achivements.entity';
+import { User } from '../users/entities/user.entity';
 
 interface AchievementSeed {
   description: string;
@@ -15,9 +17,13 @@ export class AchievementsService {
     constructor(
         @InjectRepository(Achievement)
         private achievements: Repository<Achievement>,
+        @InjectRepository(UserAchievement)
+        private userachievements: Repository<UserAchievement>,
+
+        @InjectRepository(User)
+        private user: Repository<User>,
     )
     {
-
     }
     // insert achievemnts inside the db
     async seedAchievements()
@@ -93,19 +99,56 @@ export class AchievementsService {
                 row.game_name = seed.game_name;
                 await this.achievements.save(row);
             } catch {
-                continue;
             }
         }
     }
 
 
+
     async getUserAchievemnts(
+        userId: number
     )
     {
         // get the user achievmemnt
+        const result = await this.userachievements
+        .createQueryBuilder('ua')
+        .innerJoin(Achievement, 'a', 'a.id = ua.achievement_id')
+        .select([
+            'ua.id',
+            'a.name',
+            'a.details',
+            'ua.obtiened_at',
+            'ua.counter',
+            'a.condition',
+        ])
+        .addSelect([
+            'case when a.condition = ua.counter then true else false end as owned'
+        ])
+        .where('ua.user_id = :userId', {userId})
+        .getRawMany();
+        return result;
     }
 
-
-
+    // TODO: insert this when the
+    async createUserAchievements(
+        userId: number
+    )
+    {
+        const user = await this.user.findOne({
+            where:{
+                id:userId
+            }
+        });
+        if (!user) return ;
+        const achievements = await this.achievements
+        .find({});
+        for (const achievement of achievements)
+        {
+            this.userachievements.save({
+                achievement:achievement,
+                user: user
+            });
+        }
+    }
 
 }

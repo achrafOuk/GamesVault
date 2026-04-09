@@ -1,4 +1,5 @@
 import {
+	AfterInsert,
 	Column,
 	Entity,
 	OneToMany,
@@ -77,11 +78,9 @@ export class User {
 	)
 	mvpMatches: Matches[];
 
-
 	@OneToMany(
 		() => UserAchievement,
-		(achievement) => achievement.user
+		(achievement) => achievement.user,
 	)
-	achievements:UserAchievement[];
-
+	achievements: UserAchievement[];
 }
