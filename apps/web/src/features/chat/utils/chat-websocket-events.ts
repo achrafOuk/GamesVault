@@ -1,7 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { Message, Chat } from "@/types/chat";
-import { CHAT_QUERY_KEYS } from "./constants";
 import { sortChatsByLastMessage } from "./chat-helpers";
+import { $api } from "@/utils/api";
+
+const getChatsQueryKey = () => $api.queryOptions("get", "/chat").queryKey;
+const getMessagesQueryKey = (chatId: number) => $api.queryOptions("get", "/chat/{chatId}/messages", { params: { path: { chatId } } }).queryKey;
 
 export function handleNewMessage(
 	queryClient: QueryClient,
@@ -11,7 +14,7 @@ export function handleNewMessage(
 	const targetChatId = (message as any).chatId || selectedChatId || 0;
 	// Add message to cache if not duplicate
 	queryClient.setQueryData(
-		CHAT_QUERY_KEYS.messages(targetChatId),
+		getMessagesQueryKey(targetChatId),
 		(old: any) => {
 			const messages = Array.isArray(old) ? old : old?.messages ?? [];
 
@@ -28,7 +31,7 @@ export function handleNewMessage(
 	);
 
 	// Update chat preview and sort
-	queryClient.setQueryData<Chat[]>(CHAT_QUERY_KEYS.chats, (old) => {
+	queryClient.setQueryData<Chat[]>(getChatsQueryKey(), (old) => {
 		if (!old) return old;
 
 		const updated = old.map((chat) =>
@@ -53,7 +56,7 @@ export function handleMessagesRead(
 	queryClient: QueryClient,
 	data: { chatId: number },
 ) {
-	queryClient.setQueryData(CHAT_QUERY_KEYS.messages(data.chatId), (old: any) => {
+	queryClient.setQueryData(getMessagesQueryKey(data.chatId), (old: any) => {
 		const messages = Array.isArray(old) ? old : old?.messages ?? [];
 		const updatedMessages = messages.map((m: Message) => ({
 			...m,
@@ -93,7 +96,7 @@ export function handleNewConversation(
 	// Check if chat is currently open (don't increment unread)
 	const isOpen = selectedChatId === data.chat.id;
 
-	queryClient.setQueryData<Chat[]>(CHAT_QUERY_KEYS.chats, (old) => {
+	queryClient.setQueryData<Chat[]>(getChatsQueryKey(), (old) => {
 		if (!old) return old;
 
 		const existingIndex = old.findIndex((c) => c.id === data.chat.id);

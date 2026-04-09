@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useCallback, useMemo } from "react";
 import { socketManager } from "@/utils/socket-manager";
 
 /**
@@ -37,12 +37,25 @@ export function useSocketEvent<T>(
  * Hook to emit socket events
  */
 export function useSocketEmit<T>(namespace: string) {
-	return {
-		emit: (event: string, data?: T) => {
+	const emit = useCallback(
+		(event: string, data?: T) => {
 			socketManager.emit(namespace, event, data);
 		},
-		isConnected: () => socketManager.isConnected(namespace),
-	};
+		[namespace],
+	);
+
+	const isConnected = useCallback(
+		() => socketManager.isConnected(namespace),
+		[namespace],
+	);
+
+	return useMemo(
+		() => ({
+			emit,
+			isConnected,
+		}),
+		[emit, isConnected],
+	);
 }
 /**
  * Hook to manage socket connection lifecycle

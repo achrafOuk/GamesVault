@@ -5,7 +5,6 @@ import { useCallback } from "react";
 import type { Chat, Message } from "@/types/chat";
 import { $api } from "@/utils/api";
 import { updateListItem } from "@/utils/query-cache-helpers";
-import { CHAT_QUERY_KEYS } from "../utils/constants";
 
 /**
  * Hook for managing chat data with React Query
@@ -19,7 +18,14 @@ export function useChatData(selectedChatId: number | null) {
 		data: chats = [],
 		isLoading: chatsLoading,
 		isError: chatsError,
-	} = $api.useQuery("get", "/chat");
+	} = $api.useQuery(
+		"get", 
+		"/chat"
+	);
+
+	// Get correct query keys directly from API client
+	const chatsQueryKey = $api.queryOptions("get", "/chat").queryKey;
+	const messagesQueryKey = (chatId: number) => $api.queryOptions("get", "/chat/{chatId}/messages", { params: { path: { chatId } } }).queryKey;
 
 	// Query: Get messages for selected chat
 	const {
@@ -39,6 +45,11 @@ export function useChatData(selectedChatId: number | null) {
 		},
 	);
 
+	// Extract messages array - handle both array and object response types
+	const extractedMessages = Array.isArray(messagesResponse)
+		? messagesResponse
+		: ((messagesResponse as any)?.messages ?? []);
+
 	// Mutation: Send message (optimistic update)
 	const sendMessageMutation = $api.useMutation(
 		"post",
@@ -50,12 +61,12 @@ export function useChatData(selectedChatId: number | null) {
 
 				// Cancel outgoing refetches
 				await queryClient.cancelQueries({
-					queryKey: CHAT_QUERY_KEYS.messages(chatId),
+					queryKey: messagesQueryKey(chatId),
 				});
 
 				// Snapshot previous value
 				const previousMessages = queryClient.getQueryData(
-					CHAT_QUERY_KEYS.messages(chatId),
+					messagesQueryKey(chatId),
 				);
 
 				// Optimistically add message
@@ -70,7 +81,7 @@ export function useChatData(selectedChatId: number | null) {
 
 				// Update cache with new message
 				queryClient.setQueryData(
-					CHAT_QUERY_KEYS.messages(chatId),
+					messagesQueryKey(chatId),
 					(old: any) => {
 						if (Array.isArray(old)) {
 							return [...old, optimisticMessage];
@@ -89,7 +100,7 @@ export function useChatData(selectedChatId: number | null) {
 				const chatId = variables.params.path.chatId;
 				if (context?.previousMessages) {
 					queryClient.setQueryData(
-						CHAT_QUERY_KEYS.messages(chatId),
+						messagesQueryKey(chatId),
 						context.previousMessages,
 					);
 				}
@@ -98,9 +109,9 @@ export function useChatData(selectedChatId: number | null) {
 				// Refetch after mutation
 				const chatId = variables.params.path.chatId;
 				queryClient.invalidateQueries({
-					queryKey: CHAT_QUERY_KEYS.messages(chatId),
+					queryKey: messagesQueryKey(chatId),
 				});
-				queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.chats });
+				queryClient.invalidateQueries({ queryKey: chatsQueryKey });
 			},
 		},
 	);
@@ -113,14 +124,14 @@ export function useChatData(selectedChatId: number | null) {
 			// Optimistically update unread count
 			updateListItem<Chat>(
 				queryClient,
-				CHAT_QUERY_KEYS.chats,
+				chatsQueryKey,
 				chatId,
 				(chat) => ({ ...chat, unreadCount: 0 }),
 			);
 		},
 		onError: () => {
 			// Rollback on error
-			queryClient.invalidateQueries({ queryKey: CHAT_QUERY_KEYS.chats });
+			queryClient.invalidateQueries({ queryKey: chatsQueryKey });
 		},
 	});
 
@@ -160,7 +171,7 @@ export function useChatData(selectedChatId: number | null) {
 	return {
 		// Data
 		chats,
-		messages: messagesResponse ? messagesResponse.messages : [],
+		messages: extractedMessages,
 		isLoading: false,
 		isChatsLoading: chatsLoading,
 		isMessagesLoading: selectedChatId !== null && messagesLoading,
