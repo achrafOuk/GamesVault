@@ -1,8 +1,9 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, forwardRef, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { Message } from './entities/message.entity';
+import { ChatGateway } from './chat.gateway';
 
 @Injectable()
 export class ChatService {
@@ -11,6 +12,8 @@ export class ChatService {
         private chatRepository: Repository<Chat>,
         @InjectRepository(Message)
         private messageRepository: Repository<Message>,
+            @Inject(forwardRef(() => ChatGateway))
+            private readonly gateway: ChatGateway,
     ) { }
 
     async getUserChats(userId: number) {
@@ -158,6 +161,8 @@ export class ChatService {
             senderId,
             message: messageText,
         });
+
+
 
         const savedMessage = await this.messageRepository.save(message);
 

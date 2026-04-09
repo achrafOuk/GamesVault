@@ -18,6 +18,7 @@ export const ChatInputBar = ({
 	const handleSubmit = (e: FormEvent) => {
 		e.preventDefault();
 		if (!text.trim()) return;
+		console.log("Submitting message:", text);
 		onSendMessage(text);
 		setText("");
 		onTyping(false);

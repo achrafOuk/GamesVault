@@ -115,13 +115,7 @@ export function useChat() {
 		async (text: string) => {
 			if (!selectedChatId || !text.trim()) return;
 
-			// Send via WebSocket for instant delivery
-			if (isConnectedRef.current) {
-				sendMessageWs(selectedChatId, text);
-			} else {
-				// Fallback to REST API if WebSocket is disconnected
-				await sendMessageMutation(selectedChatId, text);
-			}
+			await sendMessageMutation(selectedChatId, text);
 		},
 		[selectedChatId, sendMessageWs, sendMessageMutation],
 	);

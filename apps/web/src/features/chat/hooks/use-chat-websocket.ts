@@ -24,7 +24,7 @@ interface UseChatWebSocketParams {
 interface WebSocketEmitters {
 	joinChat: (chatId: number) => void;
 	leaveChat: (chatId: number) => void;
-	sendMessage: (chatId: number, message: string) => void;
+	sendMessage: (chatId: number, message: string, onSendMessage: (text: string) => void) => void;
 	sendTyping: (chatId: number, isTyping: boolean) => void;
 }
 
@@ -154,7 +154,7 @@ export function useChatWebSocket({
 		),
 
 		sendMessage: useCallback(
-			(chatId: number, message: string) => {
+			(chatId: number, message: string, onSendMessage: (text: string) => void) => {
 				if (!message.trim()) return;
 				emit("sendMessage", {
 					chatId,

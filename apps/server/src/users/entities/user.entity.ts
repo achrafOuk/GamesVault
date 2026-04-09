@@ -28,7 +28,7 @@ export class User {
 	@Column({ type: "varchar", length: 50, nullable: true, unique: true })
 	nickname: string;
 
-	@Column({ type: "varchar", length: 255, nullable: false, select: false })
+	@Column({ type: "varchar", length: 255, nullable: true, select: false })
 	password: string;
 
 	@Column({ type: "varchar", length: 500, nullable: true })
