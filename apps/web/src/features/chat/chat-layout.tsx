@@ -1,8 +1,9 @@
 "use client";
 
-import { useChat } from "./hooks";
+import { useChat, useChatWebSocket } from "./hooks";
 import { ChatThreadsSidebar } from "./components/chat-threads-sidebar";
 import { ChatConversation } from "./components/chat-conversation";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const ChatLayout = () => {
 	const {
@@ -10,7 +11,6 @@ export const ChatLayout = () => {
 		friends,
 		selectedChat,
 		messages,
-		typingUser,
 		isChatsLoading,
 		isMessagesLoading,
 		isChatsError,
@@ -18,8 +18,21 @@ export const ChatLayout = () => {
 		selectChat,
 		startOrSelectChat,
 		sendMessage,
-		sendTyping,
 	} = useChat();
+
+	const queryClient = useQueryClient();
+
+
+		// WebSocket connection and real-time updates
+		const {
+			isConnected,
+			typingUser,
+			sendMessage: sendMessageWs,
+			sendTyping,
+		} = useChatWebSocket({
+			queryClient,
+			selectedChatId: selectedChat?.id ?? null,
+		});
 
 	return (
 		<div
@@ -42,7 +55,7 @@ export const ChatLayout = () => {
 					messages={messages}
 					typingUser={typingUser}
 					onSendMessage={sendMessage}
-					onTyping={sendTyping}
+					onTyping={(isTyping) => sendTyping(selectedChat.id, isTyping)}
 					loading={isMessagesLoading}
 					error={isMessagesError}
 				/>

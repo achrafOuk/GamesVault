@@ -26,7 +26,7 @@ export const ChatMessagesArea = ({
 
 	return (
 		<div
-			className={"flex flex-1 flex-col gap-3 overflow-y-auto px-8 py-6 text-xs"}
+			className={"flex flex-1 flex-col gap-3 max-h-[calc(100%-100px)] overflow-y-scroll px-8 py-6 text-xs"}
 		>
 			{error ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-2">

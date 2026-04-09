@@ -9,7 +9,7 @@ import {
 	useSocketEmit,
 	useSocketEvent,
 } from "@/hooks/use-socket-event";
-import { socketManager } from "@/utils/socket-manager";
+import { useChatStore } from "../store/use-chat-store";
 import {
 	handleNewMessage,
 	handleMessagesRead,
@@ -36,26 +36,31 @@ export function useChatWebSocket({
 	queryClient,
 	selectedChatId,
 }: UseChatWebSocketParams) {
-	const [isConnected, setIsConnected] = useState(false);
-	const [typingUser, setTypingUser] = useState<string | null>(null);
+	const {
+		isConnected,
+		setIsConnected,
+		typingUser,
+		setTypingUser,
+	} = useChatStore();
+
 	const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
 	// Connect to socket namespace
 	useSocketConnection(SOCKET_NAMESPACE);
-	const { emit } = useSocketEmit(SOCKET_NAMESPACE);
+	const { emit, isConnected: checkIsConnected } = useSocketEmit(SOCKET_NAMESPACE);
 
 	// Track connection state
 	useEffect(() => {
-		setIsConnected(socketManager.isConnected(SOCKET_NAMESPACE));
-	}, []);
+		setIsConnected(checkIsConnected());
+	}, [checkIsConnected, setIsConnected]);
 
 	useSocketEvent(SOCKET_NAMESPACE, "connect", () => {
 		setIsConnected(true);
-	});
+	}, { enabled: true });
 
 	useSocketEvent(SOCKET_NAMESPACE, "disconnect", () => {
 		setIsConnected(false);
-	});
+	}, { enabled: true });
 
 	// Register chat events
 	useSocketEvent(
