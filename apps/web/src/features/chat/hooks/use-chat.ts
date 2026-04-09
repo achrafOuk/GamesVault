@@ -26,7 +26,11 @@ export function useChat() {
 		chats,
 		messages,
 		isLoading,
+		isChatsLoading,
+		isMessagesLoading,
 		isError,
+		isChatsError,
+		isMessagesError,
 		sendMessage: sendMessageMutation,
 		markAsRead,
 		startChat: startChatMutation,
@@ -124,9 +128,13 @@ export function useChat() {
 
 		// State
 		loading: isLoading,
+		isChatsLoading,
+		isMessagesLoading,
 		isConnected,
 		isSending,
 		isError,
+		isChatsError,
+		isMessagesError,
 
 		// Actions
 		selectChat,

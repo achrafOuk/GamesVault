@@ -165,16 +165,23 @@ export function useChatData(selectedChatId: number | null) {
 		[startChatMutation],
 	);
 
-	const isLoading =
-		chatsLoading || (selectedChatId !== null && messagesLoading);
-	const isError = chatsError || messagesError;
+	const isChatsLoading = chatsLoading;
+	const isMessagesLoading = selectedChatId !== null && messagesLoading;
+	const isLoading = isChatsLoading || isMessagesLoading;
+	const isChatsError = chatsError;
+	const isMessagesError = messagesError;
+	const isError = isChatsError || isMessagesError;
 
 	return {
 		// Data
 		chats,
 		messages,
 		isLoading,
+		isChatsLoading,
+		isMessagesLoading,
 		isError,
+		isChatsError,
+		isMessagesError,
 
 		// Actions
 		sendMessage,

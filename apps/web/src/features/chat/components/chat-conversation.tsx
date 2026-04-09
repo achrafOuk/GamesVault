@@ -12,12 +12,16 @@ export const ChatConversation = ({
 	typingUser,
 	onSendMessage,
 	onTyping,
+	loading,
+	error,
 }: {
 	chat: ChatResponse;
 	messages: Message[];
 	typingUser: string | null;
 	onSendMessage: (text: string) => void;
 	onTyping: (isTyping: boolean) => void;
+	loading?: boolean;
+	error?: boolean;
 }) => {
 	const { id: currentUserId } = useCurrentUser();
 
@@ -30,6 +34,8 @@ export const ChatConversation = ({
 				messages={messages}
 				currentUserId={currentUserId}
 				typingUser={typingUser}
+				loading={loading}
+				error={error}
 			/>
 			<ChatInputBar onSendMessage={onSendMessage} onTyping={onTyping} />
 		</section>

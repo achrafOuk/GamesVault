@@ -42,7 +42,7 @@ export class ChatService {
                     id: chat.id,
                     otherUser: {
                         id: otherUser.id,
-                        username: otherUser.nickname,
+                        username: otherUser.nickname || `${otherUser.firstName} ${otherUser.lastName}`,
                         image: otherUser.profilePic,
                         isOnline: otherUser.isOnline,
                     },
@@ -103,7 +103,7 @@ export class ChatService {
             id: chat.id,
             otherUser: {
                 id: otherUserData.id,
-                username: otherUserData.nickname,
+                username: otherUserData.nickname || `${otherUserData.firstName} ${otherUserData.lastName}`,
                 image: otherUserData.profilePic,
                 isOnline: otherUserData.isOnline,
             },
@@ -133,7 +133,7 @@ export class ChatService {
                 id: msg.id,
                 message: msg.message,
                 senderId: msg.senderId,
-                senderUsername: msg.sender.nickname,
+                senderUsername: msg.sender.nickname || `${msg.sender.firstName} ${msg.sender.lastName}`,
                 createdAt: msg.createdAt,
                 read: !!msg.senderReadAt,
             })),

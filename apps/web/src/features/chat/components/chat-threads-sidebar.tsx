@@ -13,6 +13,7 @@ export const ChatThreadsSidebar = ({
 	onSelectChat,
 	onStartChat,
 	loading,
+	error,
 }: {
 	chats: ChatResponse[];
 	friends: ChatUser[]; // Accept ChatUser type from API
@@ -20,6 +21,7 @@ export const ChatThreadsSidebar = ({
 	onSelectChat: (chat: ChatResponse) => void;
 	onStartChat: (userId: number) => void;
 	loading: boolean;
+	error?: boolean;
 }) => {
 	const [search, setSearch] = useState("");
 
@@ -48,9 +50,25 @@ export const ChatThreadsSidebar = ({
 			</div>
 
 			<div className={"flex-1 space-y-1 overflow-y-auto px-2 py-3"}>
-				{loading ? (
-					<div className="flex items-center justify-center py-8">
-						<span className="text-muted-foreground text-xs">Loading...</span>
+				{error ? (
+					<div className="flex flex-col items-center justify-center py-8 text-center px-4">
+						<p className="text-destructive text-sm font-medium mb-1">Failed to load chats</p>
+						<p className="text-muted-foreground text-xs">Please refresh to try again.</p>
+					</div>
+				) : loading ? (
+					<div className="space-y-2">
+						{[...Array(5)].map((_, i) => (
+							<div
+								key={i}
+								className="flex w-full items-center gap-3 rounded-lg px-3 py-2"
+							>
+								<div className="h-9 w-9 shrink-0 animate-pulse rounded-full bg-muted" />
+								<div className="flex flex-1 flex-col gap-2 overflow-hidden">
+									<div className="h-3 w-1/2 animate-pulse rounded bg-muted" />
+									<div className="h-2 w-3/4 animate-pulse rounded bg-muted" />
+								</div>
+							</div>
+						))}
 					</div>
 				) : chats.length === 0 ? (
 					<div className="flex items-center justify-center py-8">

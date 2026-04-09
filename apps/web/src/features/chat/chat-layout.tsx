@@ -11,7 +11,10 @@ export const ChatLayout = () => {
 		selectedChat,
 		messages,
 		typingUser,
-		loading,
+		isChatsLoading,
+		isMessagesLoading,
+		isChatsError,
+		isMessagesError,
 		selectChat,
 		startOrSelectChat,
 		sendMessage,
@@ -30,7 +33,8 @@ export const ChatLayout = () => {
 				selectedChat={selectedChat}
 				onSelectChat={selectChat}
 				onStartChat={startOrSelectChat}
-				loading={loading}
+				loading={isChatsLoading}
+				error={isChatsError}
 			/>
 			{selectedChat ? (
 				<ChatConversation
@@ -39,6 +43,8 @@ export const ChatLayout = () => {
 					typingUser={typingUser}
 					onSendMessage={sendMessage}
 					onTyping={sendTyping}
+					loading={isMessagesLoading}
+					error={isMessagesError}
 				/>
 			) : (
 				<div className="flex flex-1 items-center justify-center border border-border bg-background/40">
