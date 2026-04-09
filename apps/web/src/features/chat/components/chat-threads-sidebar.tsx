@@ -3,8 +3,18 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/atoms/input";
-import type { ChatResponse, ChatUser } from "@/types/chat";
+import type { Chat, ChatUser } from "@/types/chat";
 import { formatMessageTime, getUserInitials } from "../utils/chat-helpers";
+
+interface ChatThreadsSidebarProps {
+	chats: Chat[];
+	friends: ChatUser[]; // Accept ChatUser type from API
+	selectedChat: Chat | null;
+	onSelectChat: (chat: Chat) => void;
+	onStartChat: (userId: number) => void;
+	loading: boolean;
+	error?: boolean;
+}
 
 export const ChatThreadsSidebar = ({
 	chats,
@@ -14,15 +24,7 @@ export const ChatThreadsSidebar = ({
 	onStartChat,
 	loading,
 	error,
-}: {
-	chats: ChatResponse[];
-	friends: ChatUser[]; // Accept ChatUser type from API
-	selectedChat: ChatResponse | null;
-	onSelectChat: (chat: ChatResponse) => void;
-	onStartChat: (userId: number) => void;
-	loading: boolean;
-	error?: boolean;
-}) => {
+}: ChatThreadsSidebarProps) => {
 	const [search, setSearch] = useState("");
 
 	return (
@@ -98,7 +100,7 @@ export const ChatThreadListItem = ({
 	isSelected,
 	onClick,
 }: {
-	chat: ChatResponse;
+	chat: Chat;
 	isSelected: boolean;
 	onClick: () => void;
 }) => {
@@ -149,7 +151,7 @@ export const ChatFriendListItem = ({
 	friend: ChatUser; // Accept ChatUser type from API
 	onClick: () => void;
 }) => {
-	const username = friend.username || friend.nickname || "";
+	const username = friend.username || (friend as any).nickname || "";
 	const initials = getUserInitials(username);
 
 	return (

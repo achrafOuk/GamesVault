@@ -30,8 +30,12 @@ export const ChatMessagesArea = ({
 		>
 			{error ? (
 				<div className="flex flex-1 flex-col items-center justify-center gap-2">
-					<p className="text-destructive font-medium text-sm">Failed to load messages</p>
-					<p className="text-muted-foreground text-xs">Please check your connection and try again.</p>
+					<p className="font-medium text-destructive text-sm">
+						Failed to load messages
+					</p>
+					<p className="text-muted-foreground text-xs">
+						Please check your connection and try again.
+					</p>
 				</div>
 			) : loading ? (
 				<div className="flex flex-col gap-4">

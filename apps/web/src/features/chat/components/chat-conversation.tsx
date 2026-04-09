@@ -1,10 +1,10 @@
 "use client";
 
-import type { ChatResponse, Message } from "@/types/chat";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
+import type { Chat, Message } from "@/types/chat";
 import { ChatConversationHeader } from "./chat-conversation-header";
-import { ChatMessagesArea } from "./chat-messages-area";
 import { ChatInputBar } from "./chat-input-bar";
+import { ChatMessagesArea } from "./chat-messages-area";
 
 export const ChatConversation = ({
 	chat,
@@ -15,7 +15,7 @@ export const ChatConversation = ({
 	loading,
 	error,
 }: {
-	chat: ChatResponse;
+	chat: Chat;
 	messages: Message[];
 	typingUser: string | null;
 	onSendMessage: (text: string) => void;

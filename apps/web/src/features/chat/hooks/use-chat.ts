@@ -1,18 +1,18 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, useCallback } from "react";
+import { useCallback, useState } from "react";
 import { useFriendsData } from "@/features/profile/hooks/use-friends-data";
+import type { Chat } from "@/types/chat";
 import { useChatData } from "./use-chat-data";
 import { useChatWebSocket } from "./use-chat-websocket";
-import type { ChatResponse } from "@/types/chat";
 
 /**
  * Main hook that orchestrates all chat functionality
  * Combines data fetching, WebSocket events, and UI state
  */
 
-type ChatThread = ChatResponse;
+type ChatThread = Chat;
 
 export function useChat() {
 	const queryClient = useQueryClient();
@@ -38,7 +38,12 @@ export function useChat() {
 	} = useChatData(selectedChat?.id ?? null);
 
 	// WebSocket connection and real-time updates
-	const { isConnected, typingUser, sendMessage: sendMessageWs, sendTyping } = useChatWebSocket({
+	const {
+		isConnected,
+		typingUser,
+		sendMessage: sendMessageWs,
+		sendTyping,
+	} = useChatWebSocket({
 		queryClient,
 		selectedChatId: selectedChat?.id ?? null,
 	});

@@ -2,10 +2,10 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useCallback } from "react";
+import type { Chat, Message } from "@/types/chat";
 import { $api } from "@/utils/api";
 import { updateListItem } from "@/utils/query-cache-helpers";
 import { CHAT_QUERY_KEYS } from "../utils/constants";
-import type { Message, ChatResponse } from "@/types/chat";
 
 /**
  * Hook for managing chat data with React Query
@@ -36,16 +36,8 @@ export function useChatData(selectedChatId: number | null) {
 		},
 		{
 			enabled: selectedChatId !== null,
-			queryKey: selectedChatId
-				? CHAT_QUERY_KEYS.messages(selectedChatId)
-				: undefined,
 		},
 	);
-
-	// Extract messages array - handle both array and object response types
-	const messages = Array.isArray(messagesResponse)
-		? messagesResponse
-		: ((messagesResponse as any)?.messages ?? []);
 
 	// Mutation: Send message (optimistic update)
 	const sendMessageMutation = $api.useMutation(
@@ -66,15 +58,15 @@ export function useChatData(selectedChatId: number | null) {
 					CHAT_QUERY_KEYS.messages(chatId),
 				);
 
-			// Optimistically add message
-			const optimisticMessage: Message = {
-				id: Date.now(), // Temporary ID
-				message: messageText,
-				senderId: 0, // Will be set by server
-				senderUsername: "You",
-				createdAt: new Date().toISOString(),
-				read: false,
-			};
+				// Optimistically add message
+				const optimisticMessage: Message = {
+					id: Date.now(), // Temporary ID
+					message: messageText,
+					senderId: 0, // Will be set by server
+					senderUsername: "You",
+					createdAt: new Date().toISOString(),
+					read: false,
+				};
 
 				// Update cache with new message
 				queryClient.setQueryData(
@@ -118,13 +110,13 @@ export function useChatData(selectedChatId: number | null) {
 		onMutate: async (variables) => {
 			const chatId = variables.params.path.chatId;
 
-		// Optimistically update unread count
-		updateListItem<ChatResponse>(
-			queryClient,
-			CHAT_QUERY_KEYS.chats,
-			chatId,
-			(chat) => ({ ...chat, unreadCount: 0 }),
-		);
+			// Optimistically update unread count
+			updateListItem<Chat>(
+				queryClient,
+				CHAT_QUERY_KEYS.chats,
+				chatId,
+				(chat) => ({ ...chat, unreadCount: 0 }),
+			);
 		},
 		onError: () => {
 			// Rollback on error
@@ -165,23 +157,16 @@ export function useChatData(selectedChatId: number | null) {
 		[startChatMutation],
 	);
 
-	const isChatsLoading = chatsLoading;
-	const isMessagesLoading = selectedChatId !== null && messagesLoading;
-	const isLoading = isChatsLoading || isMessagesLoading;
-	const isChatsError = chatsError;
-	const isMessagesError = messagesError;
-	const isError = isChatsError || isMessagesError;
-
 	return {
 		// Data
 		chats,
-		messages,
-		isLoading,
-		isChatsLoading,
-		isMessagesLoading,
-		isError,
-		isChatsError,
-		isMessagesError,
+		messages: messagesResponse ? messagesResponse.messages : [],
+		isLoading: false,
+		isChatsLoading: chatsLoading,
+		isMessagesLoading: selectedChatId !== null && messagesLoading,
+		isError: false,
+		isChatsError: chatsError,
+		isMessagesError: messagesError,
 
 		// Actions
 		sendMessage,

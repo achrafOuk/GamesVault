@@ -2,20 +2,23 @@
 
 import type { QueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { io, type Socket } from "socket.io-client";
-import { sortChatsByLastMessage } from "../utils/chat-helpers";
+import { CHAT_CONFIG, SOCKET_NAMESPACE } from "../utils/constants";
+import type { Message } from "@/types/chat";
 import {
-	CHAT_CONFIG,
-	CHAT_QUERY_KEYS,
-	SOCKET_NAMESPACE,
-	SOCKET_URL,
-} from "../utils/constants";
-import type { Message, ChatResponse } from "@/types/chat";
+	useSocketConnection,
+	useSocketEmit,
+	useSocketEvent,
+} from "@/hooks/use-socket-event";
+import { socketManager } from "@/utils/socket-manager";
+import {
+	handleNewMessage,
+	handleMessagesRead,
+	handleNewConversation,
+} from "../utils/chat-websocket-events";
 
 interface UseChatWebSocketParams {
 	queryClient: QueryClient;
 	selectedChatId: number | null;
-	onConnectionChange?: (connected: boolean) => void;
 }
 
 interface WebSocketEmitters {
@@ -32,84 +35,42 @@ interface WebSocketEmitters {
 export function useChatWebSocket({
 	queryClient,
 	selectedChatId,
-	onConnectionChange,
 }: UseChatWebSocketParams) {
 	const [isConnected, setIsConnected] = useState(false);
 	const [typingUser, setTypingUser] = useState<string | null>(null);
-	const socketRef = useRef<Socket | null>(null);
 	const typingTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-	const selectedChatIdRef = useRef<number | null>(null);
 
-	// Keep ref in sync
+	// Connect to socket namespace
+	useSocketConnection(SOCKET_NAMESPACE);
+	const { emit } = useSocketEmit(SOCKET_NAMESPACE);
+
+	// Track connection state
 	useEffect(() => {
-		selectedChatIdRef.current = selectedChatId;
-	}, [selectedChatId]);
+		setIsConnected(socketManager.isConnected(SOCKET_NAMESPACE));
+	}, []);
 
-	// Initialize socket connection
-	useEffect(() => {
-		const token = localStorage.getItem("access_token");
-		if (!token) return;
+	useSocketEvent(SOCKET_NAMESPACE, "connect", () => {
+		setIsConnected(true);
+	});
 
-		const socket = io(`${SOCKET_URL}${SOCKET_NAMESPACE}`, {
-			auth: { token },
-			transports: ["websocket", "polling"],
-		});
+	useSocketEvent(SOCKET_NAMESPACE, "disconnect", () => {
+		setIsConnected(false);
+	});
 
-		// Connection events
-		socket.on("connect", () => {
-			setIsConnected(true);
-			onConnectionChange?.(true);
-		});
+	// Register chat events
+	useSocketEvent(
+		SOCKET_NAMESPACE,
+		"newMessage",
+		(message: Message) => {
+			handleNewMessage(queryClient, message, selectedChatId);
+		},
+		{ enabled: isConnected },
+	);
 
-		socket.on("disconnect", () => {
-			setIsConnected(false);
-			onConnectionChange?.(false);
-		});
-
-		// Message events
-		socket.on("newMessage", (message: Message) => {
-			// Add message to cache if not duplicate
-			queryClient.setQueryData(
-				CHAT_QUERY_KEYS.messages(message.chatId || 0),
-				(old: any) => {
-					const messages = Array.isArray(old) ? old : (old?.messages ?? []);
-
-					// Prevent duplicates
-					if (messages.some((m: Message) => m.id === message.id)) {
-						return old;
-					}
-
-					if (Array.isArray(old)) {
-						return [...messages, message];
-					}
-					return { ...old, messages: [...messages, message] };
-				},
-			);
-
-			// Update chat preview and sort
-			queryClient.setQueryData<ChatResponse[]>(CHAT_QUERY_KEYS.chats, (old) => {
-				if (!old) return old;
-
-				const updated = old.map((chat) =>
-					chat.id === message.chatId
-						? {
-								...chat,
-								lastMessage: {
-									id: message.id,
-									message: message.message,
-									createdAt: message.createdAt,
-									senderId: message.senderId,
-								},
-							}
-						: chat,
-				);
-
-				return sortChatsByLastMessage(updated);
-			});
-		});
-
-		// Typing indicator events
-		socket.on("userTyping", (data: { username: string; isTyping: boolean }) => {
+	useSocketEvent(
+		SOCKET_NAMESPACE,
+		"userTyping",
+		(data: { username: string; isTyping: boolean }) => {
 			if (data.isTyping) {
 				setTypingUser(data.username);
 
@@ -126,134 +87,84 @@ export function useChatWebSocket({
 			} else {
 				setTypingUser(null);
 			}
-		});
+		},
+		{ enabled: isConnected },
+	);
 
-		// Read receipts
-		socket.on("messagesRead", (data: { chatId: number }) => {
-			queryClient.setQueryData(
-				CHAT_QUERY_KEYS.messages(data.chatId),
-				(old: any) => {
-					const messages = Array.isArray(old) ? old : (old?.messages ?? []);
-					const updatedMessages = messages.map((m: Message) => ({
-						...m,
-						read: true,
-					}));
+	useSocketEvent(
+		SOCKET_NAMESPACE,
+		"messagesRead",
+		(data: { chatId: number }) => {
+			handleMessagesRead(queryClient, data);
+		},
+		{ enabled: isConnected },
+	);
 
-					if (Array.isArray(old)) {
-						return updatedMessages;
-					}
-					return { ...old, messages: updatedMessages };
-				},
-			);
-		});
+	useSocketEvent(
+		SOCKET_NAMESPACE,
+		"newConversation",
+		(data: any) => {
+			handleNewConversation(queryClient, data, selectedChatId);
+		},
+		{ enabled: isConnected },
+	);
 
-		// New conversation event
-		socket.on(
-			"newConversation",
-			(data: {
-				chat: {
-					id: number;
-					otherUser: {
-						id: number;
-						username: string;
-						image: string | null;
-						isOnline: boolean;
-					};
-				};
-				message: Message;
-			}) => {
-				const updatedLastMessage = {
-					id: data.message.id,
-					message: data.message.message,
-					createdAt: data.message.createdAt,
-					senderId: data.message.senderId,
-				};
+	// Handle chat room joining/leaving when selection changes
+	useEffect(() => {
+		if (!isConnected || !selectedChatId) return;
 
-				// Check if chat is currently open (don't increment unread)
-				const isOpen = selectedChatIdRef.current === data.chat.id;
+		// Join new chat room
+		emit("joinChat", { chatId: selectedChatId });
 
-				queryClient.setQueryData<ChatResponse[]>(CHAT_QUERY_KEYS.chats, (old) => {
-					if (!old) return old;
-
-					const existingIndex = old.findIndex((c) => c.id === data.chat.id);
-
-					if (existingIndex === -1) {
-						// Brand new conversation - prepend to list
-						const newThread: ChatResponse = {
-							id: data.chat.id,
-							otherUser: data.chat.otherUser,
-							lastMessage: updatedLastMessage,
-							unreadCount: isOpen ? 0 : 1,
-						};
-						return [newThread, ...old];
-					}
-
-					// Existing conversation - update preview
-					const updated = old.map((chat) =>
-						chat.id === data.chat.id
-							? {
-									...chat,
-									lastMessage: updatedLastMessage,
-									unreadCount: isOpen
-										? chat.unreadCount
-										: (chat.unreadCount || 0) + 1,
-								}
-							: chat,
-					);
-
-					return sortChatsByLastMessage(updated);
-				});
-			},
-		);
-
-		socketRef.current = socket;
-
-		// Cleanup
+		// Leave on unmount or chat change
 		return () => {
-			socket.disconnect();
-			socketRef.current = null;
+			emit("leaveChat", { chatId: selectedChatId });
+			setTypingUser(null); // Clear typing indicator
+		};
+	}, [selectedChatId, isConnected, emit]);
+
+	// Cleanup typing timeout on unmount
+	useEffect(() => {
+		return () => {
 			if (typingTimeoutRef.current) {
 				clearTimeout(typingTimeoutRef.current);
 			}
 		};
-	}, [queryClient, onConnectionChange]);
+	}, []);
 
-	// Handle chat room joining/leaving when selection changes
-	useEffect(() => {
-		const socket = socketRef.current;
-		if (!socket || !selectedChatId) return;
-
-		// Join new chat room
-		socket.emit("joinChat", { chatId: selectedChatId });
-
-		// Leave on unmount or chat change
-		return () => {
-			socket.emit("leaveChat", { chatId: selectedChatId });
-			setTypingUser(null); // Clear typing indicator
-		};
-	}, [selectedChatId]);
-
-	// Emitter functions
+	// Emitter functions matching original interface
 	const emitters: WebSocketEmitters = {
-		joinChat: useCallback((chatId: number) => {
-			socketRef.current?.emit("joinChat", { chatId });
-		}, []),
+		joinChat: useCallback(
+			(chatId: number) => {
+				emit("joinChat", { chatId });
+			},
+			[emit],
+		),
 
-		leaveChat: useCallback((chatId: number) => {
-			socketRef.current?.emit("leaveChat", { chatId });
-		}, []),
+		leaveChat: useCallback(
+			(chatId: number) => {
+				emit("leaveChat", { chatId });
+			},
+			[emit],
+		),
 
-		sendMessage: useCallback((chatId: number, message: string) => {
-			if (!message.trim()) return;
-			socketRef.current?.emit("sendMessage", {
-				chatId,
-				message: message.trim(),
-			});
-		}, []),
+		sendMessage: useCallback(
+			(chatId: number, message: string) => {
+				if (!message.trim()) return;
+				emit("sendMessage", {
+					chatId,
+					message: message.trim(),
+				});
+			},
+			[emit],
+		),
 
-		sendTyping: useCallback((chatId: number, isTyping: boolean) => {
-			socketRef.current?.emit("typing", { chatId, isTyping });
-		}, []),
+		sendTyping: useCallback(
+			(chatId: number, isTyping: boolean) => {
+				emit("typing", { chatId, isTyping });
+			},
+			[emit],
+		),
 	};
 
 	return {

@@ -29,7 +29,7 @@ export const ChatLayout = () => {
 		>
 			<ChatThreadsSidebar
 				chats={chats}
-				friends={friends as any}
+				friends={friends as any[]}
 				selectedChat={selectedChat}
 				onSelectChat={selectChat}
 				onStartChat={startOrSelectChat}

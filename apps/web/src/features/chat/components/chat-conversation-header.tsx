@@ -2,10 +2,10 @@
 
 import { EllipsisVertical } from "lucide-react";
 import { Button } from "@/components/atoms/button";
-import type { ChatResponse } from "@/types/chat";
+import type { Chat } from "@/types/chat";
 import { getUserInitials } from "../utils/chat-helpers";
 
-export const ChatConversationHeader = ({ chat }: { chat: ChatResponse }) => {
+export const ChatConversationHeader = ({ chat }: { chat: Chat }) => {
 	const initials = getUserInitials(chat.otherUser.username);
 
 	return (
