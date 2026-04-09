@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import Achievement, { AchievementType, GameName } from './entities/achievements.entity';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -71,14 +71,14 @@ export class AchievementsService {
                 achievement_type:"progress"
             },
             "First Victory": {
-                description: "Win your first round of Exploding Kittens.",
+                description: "Win your first matche of Exploding Kittens.",
                 counter: 1,
                 game_name:"exploding_kittens",
                 achievement_type:"win"
             },
             "Frequent Player": {
-                description: "Play 5 rounds of Exploding Kittens.",
-                counter: 50,
+                description: "Play 5 matches of Exploding Kittens.",
+                counter: 5,
                 game_name:"exploding_kittens",
                 achievement_type:"progress"
             },
@@ -109,7 +109,17 @@ export class AchievementsService {
         userId: number
     )
     {
-        // get the user achievmemnt
+        const user = this.user
+        .findOne({
+            where:{
+                id:userId
+            }
+        })
+        if (!user)
+        {
+            throw new NotFoundException('user does not exists');
+        }
+        // get the user's achievmemnt
         const result = await this.userachievements
         .createQueryBuilder('ua')
         .innerJoin(Achievement, 'a', 'a.id = ua.achievement_id')
@@ -129,7 +139,6 @@ export class AchievementsService {
         return result;
     }
 
-    // TODO: insert this when the
     async createUserAchievements(
         userId: number
     )
