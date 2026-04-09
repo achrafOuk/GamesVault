@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import type { FormEvent } from "react";
+import Image from "next/image";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import {
@@ -185,9 +186,11 @@ const ProfileBanner = ({
                 <div className="-mt-12 relative z-10 md:-mt-14">
                     <div className="relative">
                         {user.profilePic ? (
-                            <img
+                            <Image
                                 src={user.profilePic}
                                 alt={user.nickname}
+                                width={96}
+                                height={96}
                                 className="h-20 w-20 rounded-full border-4 border-background object-cover md:h-24 md:w-24"
                             />
                         ) : (
@@ -726,9 +729,11 @@ const FriendCard = ({
         <div className="flex items-center gap-4 px-5 py-3">
             <div className="relative">
                 {user.image ? (
-                    <img
+                    <Image
                         src={user.image}
                         alt={user.username}
+                        width={36}
+                        height={36}
                         className="h-9 w-9 rounded-full object-cover"
                     />
                 ) : (
