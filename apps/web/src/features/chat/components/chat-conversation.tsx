@@ -1,0 +1,37 @@
+"use client";
+
+import type { ChatResponse, Message } from "@/types/chat";
+import { useCurrentUser } from "@/hooks/useCurrentUser";
+import { ChatConversationHeader } from "./chat-conversation-header";
+import { ChatMessagesArea } from "./chat-messages-area";
+import { ChatInputBar } from "./chat-input-bar";
+
+export const ChatConversation = ({
+	chat,
+	messages,
+	typingUser,
+	onSendMessage,
+	onTyping,
+}: {
+	chat: ChatResponse;
+	messages: Message[];
+	typingUser: string | null;
+	onSendMessage: (text: string) => void;
+	onTyping: (isTyping: boolean) => void;
+}) => {
+	const { id: currentUserId } = useCurrentUser();
+
+	return (
+		<section
+			className={"flex flex-1 flex-col border border-border bg-background/40"}
+		>
+			<ChatConversationHeader chat={chat} />
+			<ChatMessagesArea
+				messages={messages}
+				currentUserId={currentUserId}
+				typingUser={typingUser}
+			/>
+			<ChatInputBar onSendMessage={onSendMessage} onTyping={onTyping} />
+		</section>
+	);
+};
