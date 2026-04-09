@@ -5,15 +5,14 @@ import { useState, useCallback } from "react";
 import { useFriendsData } from "@/features/profile/hooks/use-friends-data";
 import { useChatData } from "./use-chat-data";
 import { useChatWebSocket } from "./use-chat-websocket";
-import type { CpuInfo } from "os";
-import type { components } from "@/types/api";
+import type { ChatResponse } from "@/types/chat";
 
 /**
  * Main hook that orchestrates all chat functionality
  * Combines data fetching, WebSocket events, and UI state
  */
 
-type ChatThread = components["schemas"]["ChatMessageDto"];
+type ChatThread = ChatResponse;
 
 export function useChat() {
 	const queryClient = useQueryClient();

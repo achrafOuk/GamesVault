@@ -5,6 +5,7 @@ import { useCallback } from "react";
 import { $api } from "@/utils/api";
 import { updateListItem } from "@/utils/query-cache-helpers";
 import { CHAT_QUERY_KEYS } from "../utils/constants";
+import type { Message, ChatResponse } from "@/types/chat";
 
 /**
  * Hook for managing chat data with React Query
@@ -65,16 +66,15 @@ export function useChatData(selectedChatId: number | null) {
 					CHAT_QUERY_KEYS.messages(chatId),
 				);
 
-				// Optimistically add message
-				const optimisticMessage: ChatMessage = {
-					id: Date.now(), // Temporary ID
-					message: messageText,
-					senderId: 0, // Will be set by server
-					senderUsername: "You",
-					chatId,
-					createdAt: new Date().toISOString(),
-					read: false,
-				};
+			// Optimistically add message
+			const optimisticMessage: Message = {
+				id: Date.now(), // Temporary ID
+				message: messageText,
+				senderId: 0, // Will be set by server
+				senderUsername: "You",
+				createdAt: new Date().toISOString(),
+				read: false,
+			};
 
 				// Update cache with new message
 				queryClient.setQueryData(
@@ -118,13 +118,13 @@ export function useChatData(selectedChatId: number | null) {
 		onMutate: async (variables) => {
 			const chatId = variables.params.path.chatId;
 
-			// Optimistically update unread count
-			updateListItem<ChatThread>(
-				queryClient,
-				CHAT_QUERY_KEYS.chats,
-				chatId,
-				(chat) => ({ ...chat, unreadCount: 0 }),
-			);
+		// Optimistically update unread count
+		updateListItem<ChatResponse>(
+			queryClient,
+			CHAT_QUERY_KEYS.chats,
+			chatId,
+			(chat) => ({ ...chat, unreadCount: 0 }),
+		);
 		},
 		onError: () => {
 			// Rollback on error

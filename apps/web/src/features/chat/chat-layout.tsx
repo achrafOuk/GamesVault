@@ -8,8 +8,7 @@ import { Input } from "@/components/atoms/input";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
 import { useChat } from "./hooks";
 import { formatMessageTime, getUserInitials } from "./utils/chat-helpers";
-import type { components } from "@/types/api";
-
+import type { ChatResponse, Message, ChatUser } from "@/types/chat";
 
 export const ChatLayout = () => {
 	const {
@@ -66,10 +65,10 @@ const ChatThreadsSidebar = ({
 	onStartChat,
 	loading,
 }: {
-	chats: ChatThread[];
-	friends: any[]; // Accept any friend type from API
-	selectedChat: ChatThread | null;
-	onSelectChat: (chat: ChatThread) => void;
+	chats: ChatResponse[];
+	friends: ChatUser[]; // Accept ChatUser type from API
+	selectedChat: ChatResponse | null;
+	onSelectChat: (chat: ChatResponse) => void;
 	onStartChat: (userId: number) => void;
 	loading: boolean;
 }) => {
@@ -132,7 +131,7 @@ const ChatThreadListItem = ({
 	isSelected,
 	onClick,
 }: {
-	chat: ChatThread;
+	chat: ChatResponse;
 	isSelected: boolean;
 	onClick: () => void;
 }) => {
@@ -180,7 +179,7 @@ const ChatFriendListItem = ({
 	friend,
 	onClick,
 }: {
-	friend: any; // Accept any friend type from API
+	friend: ChatUser; // Accept ChatUser type from API
 	onClick: () => void;
 }) => {
 	const username = friend.username || friend.nickname || "";
@@ -221,15 +220,8 @@ const ChatConversation = ({
 	onSendMessage,
 	onTyping,
 }: {
-	chat: ChatThread;
-	messages: {
-		id: number;
-		message: string;
-		senderId: number;
-		senderUsername: string;
-		createdAt: string;
-		read: boolean;
-	}[];
+	chat: ChatResponse;
+	messages: Message[];
 	typingUser: string | null;
 	onSendMessage: (text: string) => void;
 	onTyping: (isTyping: boolean) => void;
@@ -251,7 +243,7 @@ const ChatConversation = ({
 	);
 };
 
-const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
+const ChatConversationHeader = ({ chat }: { chat: ChatResponse }) => {
 	const initials = getUserInitials(chat.otherUser.username);
 
 	return (
@@ -302,12 +294,7 @@ const ChatMessagesArea = ({
 	currentUserId,
 	typingUser,
 }: {
-	messages: {
-		id: number;
-		message: string;
-		senderId: number;
-		createdAt: string;
-	}[];
+	messages: Message[];
 	currentUserId: number | null;
 	typingUser: string | null;
 }) => {
