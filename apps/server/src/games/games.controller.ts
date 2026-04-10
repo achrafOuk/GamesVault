@@ -22,6 +22,7 @@ import {
 	gameRouteSlugToGameType,
 	UserGameProfileService,
 } from "./user-game-profile.service";
+import { UserGameStatDto } from "./dto/get-user-game-stats.dto";
 
 @ApiTags("games")
 @Controller("games")
@@ -101,7 +102,8 @@ export class GamesController {
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
 	@ApiOkResponse({
 		description: "Merged stats object; fields vary by game",
-		schema: { type: "object", additionalProperties: true },
+		type: UserGameStatDto,
+		schema: { additionalProperties: true },
 	})
 	getUserStats(@Param() params: GetUserStatsParamsDto) {
 		return this.gamesService.getUserStats(params);

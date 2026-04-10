@@ -25,6 +25,7 @@ import { applyPlayerBallInteractions } from '../interactions/player.interactions
 import { Ball } from './ball';
 import { MatchResult, PlayerInput, Snapshot } from '@ft_transcendence/shared';
 import { Player } from '../interfaces/player';
+import { RoomConfig } from '../interfaces/room-config';
 
 export class Room {
   private readonly teams: { A: Team; B: Team };
@@ -40,8 +41,15 @@ export class Room {
   private _status: Snapshot['status'];
   private interval: NodeJS.Timeout | null;
   private pendingGoldenGoalEnd: boolean;
+  private readonly onGameEnd: (room: Room) => void;
+  public readonly teamAId?: number;
+  public readonly teamBId?: number;
 
-  constructor(matchDurationMinutes = 1) {
+  constructor(onGameEnd: (room: Room) => void, config?: RoomConfig) {
+    const matchDurationMinutes = config?.matchDurationMinutes ?? 1;
+    this.onGameEnd = onGameEnd;
+    this.teamAId = config?.teamAId;
+    this.teamBId = config?.teamBId;
     this.clock = new MatchClock(matchDurationMinutes);
     this.teams = {
       A: new Team('1', 'team a'),
@@ -214,6 +222,8 @@ export class Room {
   private endGame(): void {
     this._status = 'ended';
     this.stop();
+    // Fire-and-forget: notify that game has ended
+    this.onGameEnd(this);
   }
 
   private goalScored(teamKey: 'A' | 'B'): void {

@@ -117,16 +117,18 @@ export class MatchmakingQueueService {
 					id: p.id,
 					username: p.username,
 				}));
-				const matchDurationMinutes =
-					result.team1.config.game_type === "football"
-						? (result.team1.config as FootballConfigDto).time
-						: 1;
-				const roomAssignment = this.gameService.createRoomWithTeams(
-					team1PlayerIds,
-					team2PlayerIds,
-					matchDurationMinutes,
-				);
-				result.roomId = roomAssignment.roomId;
+			const matchDurationMinutes =
+				result.team1.config.game_type === "football"
+					? (result.team1.config as FootballConfigDto).time
+					: 1;
+			const roomAssignment = this.gameService.createRoomWithTeams(
+				team1PlayerIds,
+				team2PlayerIds,
+				matchDurationMinutes,
+				result.team2.id, // teamAId (blue team)
+				result.team1.id, // teamBId (red team)
+			);
+			result.roomId = roomAssignment.roomId;
 			} else if (result && result.team1) {
 				const team1PlayerIds: User[] = result.team1.players.map((p) => ({
 					id: p.id,

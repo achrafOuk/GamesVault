@@ -16,4 +16,7 @@ export const ACTIVITY_LABEL: Record<Activity, { text: string; color: string }> =
 
 export const STATUS_ORDER: Record<Status, number> = { online: 0, busy: 1, offline: 2 };
 
-export const GAME_KEYS = Object.entries(GAMES_METADATA).map(([key, game]) => ({ key, ...game }));
+export const GAME_KEYS = [
+	{ key: "football", ...GAMES_METADATA.foot },
+	{ key: "exploding-kittens", ...GAMES_METADATA.kittens },
+];

@@ -17,7 +17,7 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 	// const sorted = [...friends].sort(
 	// 	(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
 	// );
-	const onlineCount = friends.filter((f) => Boolean(f.isOnline)).length;
+	const onlineCount = friends?.filter((f) => Boolean(f.isOnline)).length;
 
 	return (
 		<div className="flex w-60 shrink-0 flex-col rounded-sm border border-white/10 bg-white/5 max-lg:hidden">
@@ -31,7 +31,7 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 				</span>
 			</div>
 			<div className="scrollbar flex grow flex-col gap-1 overflow-y-auto p-2">
-				{friends.length > 0 ? (
+				{friends?.length > 0 ? (
 					friends.map((friend) => (
 						<div
 							key={friend.id}
@@ -51,7 +51,7 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 								<div
 									className={cn(
 										"-right-0.5 -bottom-0.5 absolute h-3 w-3 rounded-full border-2 border-background",
-										STATUS_COLOR[friend.status],
+										STATUS_COLOR[friend.isOnline ? "online" : "offline"],
 									)}
 								/>
 							</div>
@@ -61,18 +61,13 @@ export function FriendsSidebar({ friends }: FriendsSidebarProps) {
 										{friend.nickname}
 									</p>
 									<span
-										className={cn(
-											"text-[10px]",
-											ACTIVITY_LABEL[friend.activity].color,
-										)}
+										className={cn("text-[10px]", ACTIVITY_LABEL["idle"].color)}
 									>
-										{friend.status !== "offline"
-											? ACTIVITY_LABEL[friend.activity].text
-											: ""}
+										{ACTIVITY_LABEL["idle"].text}
 									</span>
 								</div>
 								<p className="truncate text-gray-500 text-xs italic">
-									&quot;{friend.quote}&quot;
+									&quot;quoote&quot;
 								</p>
 							</div>
 						</div>

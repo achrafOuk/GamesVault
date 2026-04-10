@@ -97,4 +97,13 @@ export class UsersService {
   async updateTwoFa(id: number, data: { twoFaSecret?: string | null; isTwoFaEnabled?: boolean }) {
     return this.usersRepository.update(id, data as any);
   }
+
+
+  async setAllUsersOffline() {
+    // return this.usersRepository
+    //   .createQueryBuilder()
+    //   .update(User)
+    //   .set({ isOnline: false })
+    //   .execute();
+  }
 }

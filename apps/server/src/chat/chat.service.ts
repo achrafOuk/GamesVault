@@ -1,8 +1,9 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, forwardRef, Inject } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { Message } from './entities/message.entity';
+import { ChatGateway } from './chat.gateway';
 
 @Injectable()
 export class ChatService {
@@ -11,6 +12,8 @@ export class ChatService {
         private chatRepository: Repository<Chat>,
         @InjectRepository(Message)
         private messageRepository: Repository<Message>,
+            @Inject(forwardRef(() => ChatGateway))
+            private readonly gateway: ChatGateway,
     ) { }
 
     async getUserChats(userId: number) {
@@ -42,7 +45,7 @@ export class ChatService {
                     id: chat.id,
                     otherUser: {
                         id: otherUser.id,
-                        username: otherUser.nickname,
+                        username: otherUser.nickname || `${otherUser.firstName} ${otherUser.lastName}`,
                         image: otherUser.profilePic,
                         isOnline: otherUser.isOnline,
                     },
@@ -103,7 +106,7 @@ export class ChatService {
             id: chat.id,
             otherUser: {
                 id: otherUserData.id,
-                username: otherUserData.nickname,
+                username: otherUserData.nickname || `${otherUserData.firstName} ${otherUserData.lastName}`,
                 image: otherUserData.profilePic,
                 isOnline: otherUserData.isOnline,
             },
@@ -133,7 +136,7 @@ export class ChatService {
                 id: msg.id,
                 message: msg.message,
                 senderId: msg.senderId,
-                senderUsername: msg.sender.nickname,
+                senderUsername: msg.sender.nickname || `${msg.sender.firstName} ${msg.sender.lastName}`,
                 createdAt: msg.createdAt,
                 read: !!msg.senderReadAt,
             })),
@@ -158,6 +161,8 @@ export class ChatService {
             senderId,
             message: messageText,
         });
+
+
 
         const savedMessage = await this.messageRepository.save(message);
 

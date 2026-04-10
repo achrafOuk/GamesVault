@@ -1,23 +1,24 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
-import { useState, useCallback } from "react";
+	import { useQueryClient } from "@tanstack/react-query";
+import { useCallback, useRef, useEffect } from "react";
 import { useFriendsData } from "@/features/profile/hooks/use-friends-data";
+import { $api } from "@/utils/api";
+import type { Chat } from "@/types/chat";
 import { useChatData } from "./use-chat-data";
 import { useChatWebSocket } from "./use-chat-websocket";
-import type { CpuInfo } from "os";
-import type { components } from "@/types/api";
+import { useChatStore } from "../store/use-chat-store";
 
 /**
  * Main hook that orchestrates all chat functionality
  * Combines data fetching, WebSocket events, and UI state
  */
 
-type ChatThread = components["schemas"]["ChatMessageDto"];
+type ChatThread = Chat;
 
 export function useChat() {
 	const queryClient = useQueryClient();
-	const [selectedChat, setSelectedChat] = useState<ChatThread | null>(null);
+	const { selectedChat, setSelectedChat, isConnected, typingUser } = useChatStore();
 
 	// Get friends list (reusing existing hook)
 	const { friends } = useFriendsData();
@@ -27,18 +28,35 @@ export function useChat() {
 		chats,
 		messages,
 		isLoading,
+		isChatsLoading,
+		isMessagesLoading,
 		isError,
+		isChatsError,
+		isMessagesError,
 		sendMessage: sendMessageMutation,
 		markAsRead,
 		startChat: startChatMutation,
 		isSending,
 	} = useChatData(selectedChat?.id ?? null);
 
+
+
 	// WebSocket connection and real-time updates
-	const { isConnected, typingUser, sendMessage: sendMessageWs, sendTyping } = useChatWebSocket({
+	const {
+		sendMessage: sendMessageWs,
+		sendTyping,
+	} = useChatWebSocket({
 		queryClient,
 		selectedChatId: selectedChat?.id ?? null,
 	});
+
+	// Use refs for stable callbacks to avoid re-renders
+	const isConnectedRef = useRef(isConnected);
+	useEffect(() => {
+		isConnectedRef.current = isConnected;
+	}, [isConnected]);
+
+	const selectedChatId = selectedChat?.id ?? null;
 
 	// Select a chat and load messages
 	const selectChat = useCallback(
@@ -60,7 +78,9 @@ export function useChat() {
 		async (userId: number) => {
 			try {
 				// Check if chat already exists
-				const existingChat = chats.find((c) => c.otherUser?.id === userId);
+				const chatsQueryKey = $api.queryOptions("get", "/chat").queryKey;
+				const existingChats = queryClient.getQueryData<Chat[]>(chatsQueryKey) || [];
+				const existingChat = existingChats.find((c) => c.otherUser?.id === userId);
 				if (existingChat) {
 					await selectChat(existingChat);
 					return;
@@ -87,32 +107,26 @@ export function useChat() {
 				console.error("Failed to start chat:", err);
 			}
 		},
-		[chats, selectChat, startChatMutation],
+		[selectChat, startChatMutation, queryClient],
 	);
 
 	// Send message (use WebSocket for real-time, fallback to REST API)
 	const sendMessage = useCallback(
 		async (text: string) => {
-			if (!selectedChat || !text.trim()) return;
+			if (!selectedChatId || !text.trim()) return;
 
-			// Send via WebSocket for instant delivery
-			if (isConnected) {
-				sendMessageWs(selectedChat.id, text);
-			} else {
-				// Fallback to REST API if WebSocket is disconnected
-				await sendMessageMutation(selectedChat.id, text);
-			}
+			await sendMessageMutation(selectedChatId, text);
 		},
-		[selectedChat, isConnected, sendMessageWs, sendMessageMutation],
+		[selectedChatId, sendMessageWs, sendMessageMutation],
 	);
 
 	// Send typing indicator
 	const handleTyping = useCallback(
 		(isTyping: boolean) => {
-			if (!selectedChat) return;
-			sendTyping(selectedChat.id, isTyping);
+			if (!selectedChatId) return;
+			sendTyping(selectedChatId, isTyping);
 		},
-		[selectedChat, sendTyping],
+		[selectedChatId, sendTyping],
 	);
 
 	return {
@@ -125,9 +139,13 @@ export function useChat() {
 
 		// State
 		loading: isLoading,
+		isChatsLoading,
+		isMessagesLoading,
 		isConnected,
 		isSending,
 		isError,
+		isChatsError,
+		isMessagesError,
 
 		// Actions
 		selectChat,

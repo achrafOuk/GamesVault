@@ -1,36 +1,30 @@
-import type {
-	Activity,
-	Friend,
-	MatchDto,
-	Status,
-} from "@/features/dashboard/types";
+import { useState } from "react";
+import type { MatchDto } from "@/features/dashboard/types";
 import { $api } from "@/utils/api";
-
-function mapFriendData(
-	friends: {
-		id: number;
-		nickname: string;
-		profilePic?: string;
-		isOnline: boolean;
-	}[],
-): Friend[] {
-	return friends.map((f) => ({
-		...f,
-		status: (f.isOnline ? "online" : "offline") as Status,
-		activity: "idle" as Activity,
-		quote: "I'm on top of the world",
-	}));
-}
 
 export function useDashboardData() {
 	const { data: me, isLoading, isError } = $api.useQuery("get", "/auth/me");
+	const [game, setGame] = useState<"football" | "exploding-kittens">(
+		"football",
+	);
 
 	const { data: gameStats } = $api.useQuery(
 		"get",
-		"/game/stats/{userId}",
-		{ params: { path: { userId: me?.id || 0 } } },
+		"/games/stats/{game}/{userId}",
+		{ params: { path: { userId: me?.id || 0, game } } },
 		{ enabled: !!me },
 	);
+
+	const {data: gameProfile, isLoading: gameProfileLoading} = $api.useQuery(
+		"get",
+		"/games/profile/{game}/{userId}",
+		{ params: { path: { userId: me?.id || 0, game } } },
+		{ enabled: !!me },
+	);
+
+	const leaderBoardQuery = $api.useQuery("get", "/games/leaderboard/{game}", {
+		params: { path: { game: game } },
+	});
 
 	const { data: matchHistoryData } = $api.useQuery(
 		"get",
@@ -43,23 +37,21 @@ export function useDashboardData() {
 		"get",
 		"/friends",
 		{},
-		{ enabled: !!me },
+		{
+			enabled: !!me,
+			// select: (data) =>
+			// 	data.map((f) => ({
+			// 		...f,
+			// 		status: (data ? "online" : "offline") as Status,
+			// 		activity: "idle" as Activity,
+			// 		quote: "I'm on top of the world",
+			// 	})),
+		},
 	);
 
 	const matchHistory = matchHistoryData as MatchDto[] | undefined;
-	const friends = friendsData as
-		| { id: number; nickname: string; profilePic?: string; isOnline: boolean }[]
-		| undefined;
 
-	const winRate = gameStats?.totalMatches
-		? Math.round((gameStats.wins / gameStats.totalMatches) * 100)
-		: 0;
-	const totalXp = gameStats
-		? gameStats.wins * 3 + gameStats.totalGoals + gameStats.totalAssists
-		: 0;
-	const level = Math.floor(totalXp / 10) + 1;
-	const xpCurrent = totalXp % 10;
-	const friendsList = mapFriendData(friends || []);
+	const friendsList = friendsData;
 
 	return {
 		me,
@@ -68,8 +60,10 @@ export function useDashboardData() {
 		gameStats,
 		matchHistory,
 		friendsList,
-		winRate,
-		level,
-		xpCurrent,
+		gameProfile,
+		gameProfileLoading,
+		leaderBoardQuery,
+		setGame,
+		game,
 	};
 }
