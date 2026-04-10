@@ -940,7 +940,7 @@ export interface components {
              * @description Profile image URL
              * @example https://example.com/avatar.jpg
              */
-            image: Record<string, never> | null;
+            image: string | null;
             /**
              * @description Online status
              * @example true
@@ -2150,6 +2150,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
+                /** @description ID of the other user */
                 userId: number;
             };
             cookie?: never;

@@ -5,32 +5,46 @@ import type { FormEvent } from "react";
 import { useRef, useState } from "react";
 import { Input } from "@/components/atoms/input";
 
+import { useSocketEmit } from "@/hooks/use-socket-event";
+
 export const ChatInputBar = ({
 	onSendMessage,
 	onTyping,
+	selectedChatId,
 }: {
 	onSendMessage: (text: string) => void;
 	onTyping: (isTyping: boolean) => void;
+	selectedChatId: number | null;
 }) => {
 	const [text, setText] = useState("");
 	const typingTimerRef = useRef<NodeJS.Timeout | null>(null);
+	const { emit: emitSocketEvent } = useSocketEmit("chat");
 
 	const handleSubmit = (e: FormEvent) => {
 		e.preventDefault();
 		if (!text.trim()) return;
-		console.log("Submitting message:", text);
 		onSendMessage(text);
 		setText("");
+		if (typingTimerRef.current) {
+			clearTimeout(typingTimerRef.current);
+		}
 		onTyping(false);
 	};
 
 	const handleChange = (val: string) => {
 		setText(val);
+		if (selectedChatId && val) {
+			emitSocketEvent("typing", { chatId: selectedChatId, isTyping: true });
+		}
 		onTyping(true);
 
-		// Debounce typing stop
 		if (typingTimerRef.current) clearTimeout(typingTimerRef.current);
-		typingTimerRef.current = setTimeout(() => onTyping(false), 2000);
+		typingTimerRef.current = setTimeout(() => {
+			if (selectedChatId) {
+				emitSocketEvent("typing", { chatId: selectedChatId, isTyping: false });
+			}
+			onTyping(false);
+		}, 2000);
 	};
 
 	return (

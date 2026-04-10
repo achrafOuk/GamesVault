@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import type { Message } from "@/types/chat";
+import type { Message } from "@/features/chat/types/chat";
 import { formatMessageTime } from "../utils/chat-helpers";
 import { ChatMessageBubble } from "./chat-message-bubble";
 

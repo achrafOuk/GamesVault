@@ -2,7 +2,8 @@
 
 import { EllipsisVertical } from "lucide-react";
 import { Button } from "@/components/atoms/button";
-import type { Chat } from "@/types/chat";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
+import type { Chat } from "@/features/chat/types/chat";
 import { getUserInitials } from "../utils/chat-helpers";
 
 export const ChatConversationHeader = ({ chat }: { chat: Chat }) => {
@@ -12,15 +13,12 @@ export const ChatConversationHeader = ({ chat }: { chat: Chat }) => {
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
 			<div className={"flex items-center gap-3"}>
 				<div className="relative">
-					<div
-						className={
-							"flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
-						}
-					>
-						<span className={"font-semibold text-sm text-white"}>
-							{initials}
-						</span>
-					</div>
+					<ProfilePicture
+						height={40}
+						width={40}
+						src={chat.otherUser.image}
+						alt={initials}
+					/>
 					{chat.otherUser.isOnline && (
 						<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 					)}

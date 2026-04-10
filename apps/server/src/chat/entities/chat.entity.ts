@@ -6,6 +6,7 @@ import {
   OneToMany,
   JoinColumn,
   Unique,
+  UpdateDateColumn,
 } from 'typeorm';
 import { User } from '../../users/entities/user.entity';
 import { Message } from './message.entity';
@@ -21,6 +22,9 @@ export class Chat {
 
   @Column({ name: 'user2_id' })
   user2Id: number;
+
+  @UpdateDateColumn({ name: 'updated_at' })
+  updatedAt: Date;
 
   @ManyToOne(() => User, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'user1_id' })

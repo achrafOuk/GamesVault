@@ -1,7 +1,7 @@
 "use client";
 
+import type { Chat, Message } from "@/features/chat/types/chat";
 import { useCurrentUser } from "@/hooks/useCurrentUser";
-import type { Chat, Message } from "@/types/chat";
 import { ChatConversationHeader } from "./chat-conversation-header";
 import { ChatInputBar } from "./chat-input-bar";
 import { ChatMessagesArea } from "./chat-messages-area";
@@ -37,7 +37,11 @@ export const ChatConversation = ({
 				loading={loading}
 				error={error}
 			/>
-			<ChatInputBar onSendMessage={onSendMessage} onTyping={onTyping} />
+			<ChatInputBar
+				onSendMessage={onSendMessage}
+				onTyping={onTyping}
+				selectedChatId={chat.id}
+			/>
 		</section>
 	);
 };

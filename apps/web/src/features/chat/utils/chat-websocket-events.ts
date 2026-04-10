@@ -1,10 +1,13 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { Message, Chat } from "@/types/chat";
-import { sortChatsByLastMessage } from "./chat-helpers";
+import type { Chat, Message } from "@/features/chat/types/chat";
 import { $api } from "@/utils/api";
+import { sortChatsByLastMessage } from "./chat-helpers";
 
 const getChatsQueryKey = () => $api.queryOptions("get", "/chat").queryKey;
-const getMessagesQueryKey = (chatId: number) => $api.queryOptions("get", "/chat/{chatId}/messages", { params: { path: { chatId } } }).queryKey;
+const getMessagesQueryKey = (chatId: number) =>
+	$api.queryOptions("get", "/chat/{chatId}/messages", {
+		params: { path: { chatId } },
+	}).queryKey;
 
 export function handleNewMessage(
 	queryClient: QueryClient,
@@ -13,22 +16,19 @@ export function handleNewMessage(
 ) {
 	const targetChatId = (message as any).chatId || selectedChatId || 0;
 	// Add message to cache if not duplicate
-	queryClient.setQueryData(
-		getMessagesQueryKey(targetChatId),
-		(old: any) => {
-			const messages = Array.isArray(old) ? old : old?.messages ?? [];
+	queryClient.setQueryData(getMessagesQueryKey(targetChatId), (old: any) => {
+		const messages = Array.isArray(old) ? old : (old?.messages ?? []);
 
-			// Prevent duplicates
-			if (messages.some((m: Message) => m.id === message.id)) {
-				return old;
-			}
+		// Prevent duplicates
+		if (messages.some((m: Message) => m.id === message.id)) {
+			return old;
+		}
 
-			if (Array.isArray(old)) {
-				return [...messages, message];
-			}
-			return { ...old, messages: [...messages, message] };
-		},
-	);
+		if (Array.isArray(old)) {
+			return [...messages, message];
+		}
+		return { ...old, messages: [...messages, message] };
+	});
 
 	// Update chat preview and sort
 	queryClient.setQueryData<Chat[]>(getChatsQueryKey(), (old) => {
@@ -57,7 +57,7 @@ export function handleMessagesRead(
 	data: { chatId: number },
 ) {
 	queryClient.setQueryData(getMessagesQueryKey(data.chatId), (old: any) => {
-		const messages = Array.isArray(old) ? old : old?.messages ?? [];
+		const messages = Array.isArray(old) ? old : (old?.messages ?? []);
 		const updatedMessages = messages.map((m: Message) => ({
 			...m,
 			read: true,

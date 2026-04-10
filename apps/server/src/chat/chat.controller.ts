@@ -8,7 +8,7 @@ import {
     Query,
     ParseIntPipe,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags, ApiOperation, ApiQuery, ApiOkResponse } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiTags, ApiOperation, ApiQuery, ApiOkResponse, ApiParam } from '@nestjs/swagger';
 import { ChatService } from './chat.service';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
@@ -34,6 +34,7 @@ export class ChatController {
     @Post('start/:userId')
     @ApiOperation({ summary: 'Start or get an existing chat with a user' })
     @ApiOkResponse({ type: ChatResponseDto })
+    @ApiParam({ name: 'userId', description: 'ID of the other user', type: Number })
     async startChat(
         @CurrentUser() user: { id: number },
         @Param('userId', ParseIntPipe) userId: number,
