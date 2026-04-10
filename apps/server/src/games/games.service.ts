@@ -317,17 +317,6 @@ export class GamesService {
 		return this.getUserExplodingKittensStats(params.userId);
 	}
 
-	// async getLeaderboard(
-	// 	params: GetLeaderboardParamsDto,
-	// 	query: PaginationQueryDto,
-	// ) {
-	// 	// if (params.game === "football")
-	// 	// {
-	// 	// 	return ;
-	// 	// }
-	// 	// return ;
-	// 	return this.
-	// }
 
 
 }

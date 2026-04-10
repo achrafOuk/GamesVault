@@ -6,6 +6,8 @@ import {
 } from "node_modules/socket.io/dist/typed-events";
 import { RemoteSocket } from "socket.io";
 import { gameResult, GamesService } from "../games/games.service";
+import { AchievementCheckerFactory } from "../achievements/checkers/achievement-checker-factory";
+import { check } from "zod";
 
 export interface User {
 	id: number;
@@ -16,7 +18,10 @@ export interface User {
 export class ExplodingkittensService {
 	private rooms: Map<number, ExplodingkittensroomsService> = new Map();
 	private roomCounter: number = 0;
-	constructor(private readonly gamesService: GamesService) {}
+	constructor(
+		private readonly gamesService: GamesService,
+		private readonly checkerFactory: AchievementCheckerFactory,
+	) {}
 
 	private createRoomId() {
 		return this.roomCounter++;
@@ -47,6 +52,10 @@ export class ExplodingkittensService {
 		const match = await this.gamesService.saveGameResult(match_result);
 		console.log("match:", match);
 		this.rooms.delete(roomId);
+		// check achievements
+		const checker = this.checkerFactory.getChecker("exploding_kittens");
+		const users = match_result.data.map((p) => p.id);
+		await checker.checkAchievements(users);
 	}
 
 	public getRoomById(roomId: number) {

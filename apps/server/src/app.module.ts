@@ -12,6 +12,9 @@ import { MatchMakingModule } from './match-making/match-making.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ChatModule } from './chat/chat.module';
 import { GamesModule } from './games/games.module';
+import { AchievementsModule } from './achievements/achievements.module';
+import { Injectable, OnModuleInit } from '@nestjs/common';
+import { AppService } from './app.service';
 
 @Module({
   imports: [
@@ -25,12 +28,26 @@ import { GamesModule } from './games/games.module';
     ChatModule,
     TypeOrmModule.forRoot(databaseConfig),
     GamesModule,
+    AchievementsModule,
   ],
   providers: [
     {
       provide: APP_GUARD,
       useClass: JwtAuthGuard,
     },
+    AppService,
   ],
 })
-export class AppModule {}
+
+export class AppModule implements OnModuleInit{
+  constructor(
+    private readonly appmodule: AppService
+
+  ) { }
+
+  async onModuleInit()
+  {
+    await this.appmodule.onModuleInit();
+  }
+
+}
