@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { forwardRef, Inject, Injectable } from "@nestjs/common";
 import { TeamDto } from "../dto/team.dto";
 import { FootballConfigDto } from "../dto/FootballConfig.dto";
 import { TeamService } from "./team.service";
@@ -18,6 +18,7 @@ import {
 @Injectable()
 export class MatchmakingQueueService {
 	constructor(
+		@Inject(forwardRef(() => TeamService))
 		private readonly teamService: TeamService,
 		private readonly strategyFactory: GameTypeStrategyFactory,
 		private readonly gameService: GameService,

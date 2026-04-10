@@ -104,12 +104,9 @@ export class AchievementsService {
             } catch {
             }
         }
-        await this.insertUserAchievements();
+        // await this.insertUserAchievements();
         const f_achievements = await this.achievements.find({});
-        console.log('csaka;', f_achievements);
     }
-
-  
 
     async getUserAchievemnts(
         userId: number
@@ -130,12 +127,12 @@ export class AchievementsService {
         .createQueryBuilder('ua')
         .innerJoin(Achievement, 'a', 'a.id = ua.achievement_id')
         .select([
-            'ua.id',
-            'a.name',
-            'a.details',
-            'ua.obtiened_at',
-            'ua.counter',
-            'a.condition',
+            'ua.id as id',
+            'a.name as name',
+            'a.details as details',
+            'ua.obtiened_at as obtiened_at',
+            'ua.counter as counter',
+            'a.condition as condition',
         ])
         .addSelect([
             'case when ua.obtiened_at is not null then true else false end as owned'
@@ -145,19 +142,19 @@ export class AchievementsService {
         return result;
     }
 
-    async insertUserAchievements()
-    {
-        //
-        const users = await this.user.find({});
-        // for (const user of users)
-        // {
-        //     try
-        //     {
-        //         // await this.createUserAchievements(user.id);
-        //     }
-        //     catch {}
-        // }
-    }
+    // async insertUserAchievements()
+    // {
+    //     //
+    //     const users = await this.user.find({});
+    //     // for (const user of users)
+    //     // {
+    //     //     try
+    //     //     {
+    //     //         // await this.createUserAchievements(user.id);
+    //     //     }
+    //     //     catch {}
+    //     // }
+    // }
 
 
     async createUserAchievements(

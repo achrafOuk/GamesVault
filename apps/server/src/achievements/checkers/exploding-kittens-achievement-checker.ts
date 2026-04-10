@@ -57,22 +57,25 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 			achievement_type: achievement.achievement_type,
 			details: achievement.details,
 		});
-		if (achievement.achievement_type === "progress") {
-			if (
-				achievement.details.includes("Play") 
-			) {
-				const ok = count === achievement.condition;
-				console.log("[ExplodingKittensChecker] checkAchievement progress Play/MVP ->", ok);
-				return ok;
-			}
-		}
-		const ok = count >= achievement.condition;
+		return count >= achievement.condition;
+		// if (achievement.achievement_type === "progress") {
+		// 	if (
+		// 		achievement.details.includes("Play") 
+		// 	) {
+		// 		const ok = count === achievement.condition;
+		// 		console.log("[ExplodingKittensChecker] checkAchievement progress Play/MVP ->", ok);
+		// 		return ok;
+		// 	}
+		// }
+		// const ok = count >= achievement.condition;
 
-		console.log("[ExplodingKittensChecker] checkAchievement default path ->", ok);
-		return ok;
+		// console.log("[ExplodingKittensChecker] checkAchievement default path ->", ok);
+		// return ok;
 	}
+
 	async updateCounter(userId:number, achievementId: number, count:number)
 	{
+		
 		await this.userAchievementRepository
 		.createQueryBuilder()
 		.update()
@@ -115,60 +118,42 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 				achievementCount: achievements.length,
 			});
 			for (const achievement of achievements) {
-				if (achievement.details.includes("Play")) {
-					await this.updateCounter(userId, achievement.id, userStats.played);
-					const check = this.checkAchievement(
-						userStats.played,
-						achievement,
-					);
-					console.log("[ExplodingKittensChecker] Play branch", {
-						userId,
-						achievementId: achievement.id,
-						check,
-					});
-					// update counter
-					if (check) {
-						await this.userAchievementRepository
-							.createQueryBuilder()
-							.update()
-							.set({ obtiened_at: new Date() })
-							.where("user_id = :userId", { userId })
-							.andWhere("achievement_id = :achievementId", {
-								achievementId: achievement.id,
-							})
-							.execute();
-							console.log("[ExplodingKittensChecker] granted", {
-								nickname: user.nickname,
-								achievement: achievement.name,
-							});
-					}
-				} else if (
+				let stat = 0;
+				if (achievement.details.includes("Play"))
+				{
+					stat = userStats.played;
+				}
+				else if (
 					achievement.details.includes("Win") ||
 					achievement.achievement_type === "win"
-				) {
-					await this.updateCounter(userId, achievement.id, userStats.win);
-					const check = this.checkAchievement(userStats.win, achievement);
-					console.log("[ExplodingKittensChecker] Win branch", {
-						userId,
-						achievementId: achievement.id,
-						check,
-					});
-					if (check) {
-						await this.userAchievementRepository
-							.createQueryBuilder()
-							.update()
-							.set({ obtiened_at: new Date() })
-							.where("user_id = :userId", { userId })
-							.andWhere("achievement_id = :achievementId", {
-								achievementId: achievement.id,
-							})
-							.execute();
-							console.log("[ExplodingKittensChecker] granted", {
-								nickname: user.nickname,
-								achievement: achievement.name,
-							});
-					}
+				)
+				{
+					stat = userStats.win;
 				}
+				if (stat <= achievement.condition)
+				{
+					await this.updateCounter(userId, achievement.id, stat);
+				}
+				const check = this.checkAchievement(
+						stat,
+						achievement,
+				);
+				if (check) {
+					await this.userAchievementRepository
+						.createQueryBuilder()
+						.update()
+						.set({ obtiened_at: new Date() })
+						.where("user_id = :userId", { userId })
+						.andWhere("achievement_id = :achievementId", {
+							achievementId: achievement.id,
+						})
+						.execute();
+						console.log("[ExplodingKittensChecker] granted", {
+							nickname: user.nickname,
+							achievement: achievement.name,
+					});
+				}
+				
 			}
 		}
 		console.log("[ExplodingKittensChecker] checkAchievements done");

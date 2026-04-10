@@ -14,6 +14,7 @@ import { MatchmakingGateway } from '../matchmaking.gateway';
 @Injectable()
 export class InviteService {
   constructor(
+    @Inject(forwardRef(() => TeamService))
     private readonly teamService: TeamService,
     private readonly userService: UsersService,
     @Inject(forwardRef(() => MatchmakingGateway))

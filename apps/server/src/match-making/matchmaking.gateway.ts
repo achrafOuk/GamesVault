@@ -16,7 +16,6 @@ import { UnauthorizedException, Inject, forwardRef, UseGuards } from '@nestjs/co
 import { UserDto } from 'src/users/dto/user.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
-import { WsGuardGuard } from '../auth/guards/ws-guard.guard';
 
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
@@ -29,11 +28,13 @@ export class MatchmakingGateway
   constructor(
     private readonly authService: AuthService,
     private readonly usersStatusService: UsersSessionService,
+    @Inject(forwardRef(() => TeamService))
     private readonly teamService: TeamService,
     @Inject(forwardRef(() => InviteService))
     private readonly inviteService: InviteService,
+    @Inject(forwardRef(() => MatchmakingQueueService))
     private readonly matchmakingQueueService: MatchmakingQueueService,
-		private wsAuthMiddleware: WsGuardGuard,
+		// private wsAuthMiddleware: WsGuardGuard,
   ) {}
 
   async handleConnection(client: Socket) {

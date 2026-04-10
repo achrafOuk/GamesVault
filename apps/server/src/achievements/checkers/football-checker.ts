@@ -62,16 +62,32 @@ export class FootballChecker implements IachievementChecker {
 
     private checkAchievement(count: number, achievement: Achievement)
     {
-        if (achievement.achievement_type === 'progress')
-        {
-            if (achievement.details.includes('Play') || achievement.details.includes('MVP'))
-            {
-                return count === achievement.condition;
-            }
-        }
 
-        return count === achievement.condition;
+        return count >= achievement.condition;
+        // if (achievement.achievement_type === 'progress')
+        // {
+        //     if (achievement.details.includes('Play') || achievement.details.includes('MVP'))
+        //     {
+        //         return count === achievement.condition;
+        //     }
+        // }
+
+        // return count === achievement.condition;
     }
+
+    async updateCounter(userId:number, achievementId: number, count:number)
+	{
+		
+		await this.userAchievemntRiposotory
+		.createQueryBuilder()
+		.update()
+		.set({  counter: count })
+		.where("user_id = :userId", { userId })
+		.andWhere("achievement_id = :achievementId", {
+			achievementId: achievementId,
+		})
+		.execute();
+	}
 
     async checkAchievements(usersId: number[])
     {
@@ -87,47 +103,62 @@ export class FootballChecker implements IachievementChecker {
                     id:userId
                 }
             });
-            // for compiler onyl, should never happend
+            // for compiler only, should never happend
             if (!user) continue;
             for (const achievement of achievements)
             {
                 // checkAchievement
-                if (achievement.details.includes('Play'))
+                const stat = (achievement.details.includes('Play')) ?userStats.played  : userStats.win;
+                if (stat <= achievement.condition)
+				{
+					await this.updateCounter(userId, achievement.id, stat);
+				}
+                const check = this.checkAchievement(stat, achievement);
+                if (check)
                 {
-                    const check = this.checkAchievement(userStats.played, achievement);
-                    if (check)
-                    {
-                        await this.userAchievemntRiposotory
-                        .createQueryBuilder()
-                        .update()
-                        .set({
-                            obtiened_at: new Date()
-                        })
-                        .where('user_id = :userId', {userId})
-                    }
-
+                    await this.userAchievemntRiposotory
+                    .createQueryBuilder()
+                    .update()
+                    .set({
+                        obtiened_at: new Date()
+                    })
+                    .where('user_id = :userId', {userId})
                 }
-                else if (achievement.details.includes('Win'))
-                {
 
-                    const check = this.checkAchievement(userStats.win, achievement);
-                    if (check)
-                    {
-                        await this.userAchievemntRiposotory
-                        .createQueryBuilder()
-                        .update()
-                        .set({
-                            obtiened_at: new Date()
-                        })
-                        .where('user_id = :userId', {userId})
-                        .andWhere("achievement_id = :achievementId", {
-                            achievementId: achievement.id,
-                        })
-                        .execute();
-                    }
+                // if (achievement.details.includes('Play'))
+                // {
+                //     const check = this.checkAchievement(userStats.played, achievement);
+                //     if (check)
+                //     {
+                //         await this.userAchievemntRiposotory
+                //         .createQueryBuilder()
+                //         .update()
+                //         .set({
+                //             obtiened_at: new Date()
+                //         })
+                //         .where('user_id = :userId', {userId})
+                //     }
+                // }
+                // else if (achievement.details.includes('Win'))
+                // {
 
-                }
-                console.log('achievement:', achievement.name);
+                //     const check = this.checkAchievement(userStats.win, achievement);
+                //     if (check)
+                //     {
+                //         await this.userAchievemntRiposotory
+                //         .createQueryBuilder()
+                //         .update()
+                //         .set({
+                //             obtiened_at: new Date()
+                //         })
+                //         .where('user_id = :userId', {userId})
+                //         .andWhere("achievement_id = :achievementId", {
+                //             achievementId: achievement.id,
+                //         })
+                //         .execute();
+                //     }
+
+                // }
             }
         }
 
