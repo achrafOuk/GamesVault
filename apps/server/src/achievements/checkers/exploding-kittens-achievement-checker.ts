@@ -66,9 +66,22 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 				return ok;
 			}
 		}
-		const ok = count === achievement.condition;
+		const ok = count >= achievement.condition;
+
 		console.log("[ExplodingKittensChecker] checkAchievement default path ->", ok);
 		return ok;
+	}
+	async updateCounter(userId:number, achievementId: number, count:number)
+	{
+		await this.userAchievementRepository
+		.createQueryBuilder()
+		.update()
+		.set({  counter: count })
+		.where("user_id = :userId", { userId })
+		.andWhere("achievement_id = :achievementId", {
+			achievementId: achievementId,
+		})
+		.execute();
 	}
 
 	async checkAchievements(usersId: number[]): Promise<void> {
@@ -103,6 +116,7 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 			});
 			for (const achievement of achievements) {
 				if (achievement.details.includes("Play")) {
+					await this.updateCounter(userId, achievement.id, userStats.played);
 					const check = this.checkAchievement(
 						userStats.played,
 						achievement,
@@ -112,13 +126,14 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 						achievementId: achievement.id,
 						check,
 					});
+					// update counter
 					if (check) {
 						await this.userAchievementRepository
-							.createQueryBuilder("ua")
+							.createQueryBuilder()
 							.update()
 							.set({ obtiened_at: new Date() })
-							.where("ua.user_id = :userId", { userId })
-							.andWhere("ua.achievement_id = :achievementId", {
+							.where("user_id = :userId", { userId })
+							.andWhere("achievement_id = :achievementId", {
 								achievementId: achievement.id,
 							})
 							.execute();
@@ -131,6 +146,7 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 					achievement.details.includes("Win") ||
 					achievement.achievement_type === "win"
 				) {
+					await this.updateCounter(userId, achievement.id, userStats.win);
 					const check = this.checkAchievement(userStats.win, achievement);
 					console.log("[ExplodingKittensChecker] Win branch", {
 						userId,
@@ -139,11 +155,11 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 					});
 					if (check) {
 						await this.userAchievementRepository
-							.createQueryBuilder("ua")
+							.createQueryBuilder()
 							.update()
 							.set({ obtiened_at: new Date() })
-							.where("ua.user_id = :userId", { userId })
-							.andWhere("ua.achievement_id = :achievementId", {
+							.where("user_id = :userId", { userId })
+							.andWhere("achievement_id = :achievementId", {
 								achievementId: achievement.id,
 							})
 							.execute();

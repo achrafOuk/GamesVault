@@ -138,7 +138,7 @@ export class AchievementsService {
             'a.condition',
         ])
         .addSelect([
-            'case when a.condition = ua.counter then true else false end as owned'
+            'case when ua.obtiened_at is not null then true else false end as owned'
         ])
         .where('ua.user_id = :userId', {userId})
         .getRawMany();

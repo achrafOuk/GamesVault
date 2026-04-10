@@ -98,12 +98,12 @@ export class FootballChecker implements IachievementChecker {
                     if (check)
                     {
                         await this.userAchievemntRiposotory
-                        .createQueryBuilder('ua')
+                        .createQueryBuilder()
                         .update()
                         .set({
                             obtiened_at: new Date()
                         })
-                        .where('ua.user_id = :userId', {userId})
+                        .where('user_id = :userId', {userId})
                     }
 
                 }
@@ -114,13 +114,13 @@ export class FootballChecker implements IachievementChecker {
                     if (check)
                     {
                         await this.userAchievemntRiposotory
-                        .createQueryBuilder('ua')
+                        .createQueryBuilder()
                         .update()
                         .set({
                             obtiened_at: new Date()
                         })
-                        .where('ua.user_id = :userId', {userId})
-                        .andWhere("ua.achievement_id = :achievementId", {
+                        .where('user_id = :userId', {userId})
+                        .andWhere("achievement_id = :achievementId", {
                             achievementId: achievement.id,
                         })
                         .execute();
