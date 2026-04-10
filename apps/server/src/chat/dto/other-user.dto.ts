@@ -8,7 +8,7 @@ export class OtherUserDto {
     username: string;
 
     @ApiProperty({ description: 'Profile image URL', example: 'https://example.com/avatar.jpg', nullable: true })
-    image: string | null;
+    image: string;
 
     @ApiProperty({ description: 'Online status', example: true })
     isOnline: boolean;

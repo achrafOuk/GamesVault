@@ -3,27 +3,24 @@
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { Input } from "@/components/atoms/input";
-import type { Chat, ChatUser } from "@/types/chat";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
+import type { Chat, ChatUser } from "@/features/chat/types/chat";
 import { formatMessageTime, getUserInitials } from "../utils/chat-helpers";
 
 interface ChatThreadsSidebarProps {
-	chats: Chat[];
-	friends: ChatUser[]; // Accept ChatUser type from API
-	selectedChat: Chat | null;
-	onSelectChat: (chat: Chat) => void;
-	onStartChat: (userId: number) => void;
-	loading: boolean;
-	error?: boolean;
+	conversations: Chat[];
+	conversationsLoading: boolean;
+	conversationsError: boolean;
+	selectedChat: number | null;
+	onSelectChat: (chatId: number) => void;
 }
 
 export const ChatThreadsSidebar = ({
-	chats,
-	friends,
-	selectedChat,
+	conversations,
+	conversationsLoading,
+	conversationsError,
 	onSelectChat,
-	onStartChat,
-	loading,
-	error,
+	selectedChat,
 }: ChatThreadsSidebarProps) => {
 	const [search, setSearch] = useState("");
 
@@ -35,7 +32,7 @@ export const ChatThreadsSidebar = ({
 				}
 			>
 				<div className={"font-bold text-sm uppercase transition-colors"}>
-					Messages <span className="text-xs">({chats.length})</span>
+					Messages <span className="text-xs">({conversations.length})</span>
 				</div>
 			</div>
 
@@ -52,15 +49,20 @@ export const ChatThreadsSidebar = ({
 			</div>
 
 			<div className={"flex-1 space-y-1 overflow-y-auto px-2 py-3"}>
-				{error ? (
-					<div className="flex flex-col items-center justify-center py-8 text-center px-4">
-						<p className="text-destructive text-sm font-medium mb-1">Failed to load chats</p>
-						<p className="text-muted-foreground text-xs">Please refresh to try again.</p>
+				{conversationsError ? (
+					<div className="flex flex-col items-center justify-center px-4 py-8 text-center">
+						<p className="mb-1 font-medium text-destructive text-sm">
+							Failed to load conversations
+						</p>
+						<p className="text-muted-foreground text-xs">
+							Please refresh to try again.
+						</p>
 					</div>
-				) : loading ? (
+				) : conversationsLoading ? (
 					<div className="space-y-2">
 						{[...Array(5)].map((_, i) => (
 							<div
+								// biome-ignore lint/suspicious/noArrayIndexKey: <skelton>
 								key={i}
 								className="flex w-full items-center gap-3 rounded-lg px-3 py-2"
 							>
@@ -72,20 +74,22 @@ export const ChatThreadsSidebar = ({
 							</div>
 						))}
 					</div>
-				) : chats.length === 0 ? (
+				) : conversations.length === 0 ? (
 					<div className="flex items-center justify-center py-8">
 						<span className="text-muted-foreground text-xs">
-							{chats.length === 0 ? "No conversations yet" : "No results"}
+							{conversations.length === 0
+								? "No conversations yet"
+								: "No results"}
 						</span>
 					</div>
 				) : (
 					<div>
-						{chats.map((chat) => (
+						{conversations.map((conversation) => (
 							<ChatThreadListItem
-								key={chat.id}
-								chat={chat}
-								isSelected={selectedChat?.id === chat.id}
-								onClick={() => onSelectChat(chat)}
+								key={conversation.id}
+								chat={conversation}
+								isSelected={selectedChat === conversation.id}
+								onClick={() => onSelectChat(conversation.id)}
 							/>
 						))}
 					</div>
@@ -104,7 +108,6 @@ export const ChatThreadListItem = ({
 	isSelected: boolean;
 	onClick: () => void;
 }) => {
-	const initials = getUserInitials(chat.otherUser.username);
 	const timeStr = chat.lastMessage
 		? formatMessageTime(chat.lastMessage.createdAt)
 		: "";
@@ -117,9 +120,12 @@ export const ChatThreadListItem = ({
 				isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
 			}`}
 		>
-			<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-				<span className={"font-semibold text-white text-xs"}>{initials}</span>
-			</div>
+			<ProfilePicture
+				height={40}
+				width={40}
+				src={chat.otherUser.image}
+				alt={getUserInitials(chat.otherUser.username)}
+			/>
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<div className={"flex items-center justify-between"}>
 					<span className={"truncate font-medium text-foreground text-xs"}>
@@ -151,9 +157,6 @@ export const ChatFriendListItem = ({
 	friend: ChatUser; // Accept ChatUser type from API
 	onClick: () => void;
 }) => {
-	const username = friend.username || (friend as any).nickname || "";
-	const initials = getUserInitials(username);
-
 	return (
 		<button
 			type={"button"}
@@ -163,16 +166,14 @@ export const ChatFriendListItem = ({
 			}
 		>
 			<div className="relative">
-				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-					<span className={"font-semibold text-white text-xs"}>{initials}</span>
-				</div>
+				<ProfilePicture height={40} width={40} src={friend.image} />
 				{friend.isOnline && (
 					<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 				)}
 			</div>
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<span className={"truncate font-medium text-foreground text-xs"}>
-					{username}
+					{friend.username}
 				</span>
 				<span className={"truncate text-[11px] text-muted-foreground"}>
 					Tap to chat

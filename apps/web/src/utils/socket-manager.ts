@@ -17,13 +17,10 @@ class SocketManager {
 			return null;
 		}
 
-		// Return existing connection if already connected
+		// Return existing connection if it exists
 		if (this.sockets.has(namespace)) {
 			// biome-ignore lint/style/noNonNullAssertion: <sure>
-			const socket = this.sockets.get(namespace)!;
-			if (socket.connected) {
-				return socket;
-			}
+			return this.sockets.get(namespace)!;
 		}
 		// Create new connection
 		const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/${namespace}`, {
@@ -135,9 +132,9 @@ class SocketManager {
 		reply?: (response: T) => void,
 	) {
 		const socket = this.getSocket(namespace);
-		if (!socket || !socket.connected) {
+		if (!socket) {
 			console.warn(
-				`[Socket] Cannot emit: namespace ${namespace} not connected`,
+				`[Socket] Cannot emit: namespace ${namespace} not found`,
 			);
 			return;
 		}
@@ -154,7 +151,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("joinRoom", room);
+		socket.emit("joinChat", { chatId: room });
 	}
 
 	public leaveRoom(namespace: string, room: string) {
@@ -165,7 +162,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("leaveRoom", room);
+		socket.emit("leaveChat", { chatId: room });
 	}
 }
 

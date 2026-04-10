@@ -1,191 +1,115 @@
-"use client";
-
-import { useQueryClient } from "@tanstack/react-query";
-import { useCallback } from "react";
-import type { Chat, Message } from "@/types/chat";
+import { useQuery } from "@tanstack/react-query";
+import type { Chat, ChatMessages } from "@/features/chat/types/chat";
 import { $api } from "@/utils/api";
-import { updateListItem } from "@/utils/query-cache-helpers";
+import { addListItem } from "@/utils/query-cache-helpers";
 
-/**
- * Hook for managing chat data with React Query
- * Provides queries and mutations for chats and messages
- */
-export function useChatData(selectedChatId: number | null) {
-	const queryClient = useQueryClient();
+export const useConversations = () => {
+	const conversationsQueryOptions = $api.queryOptions("get", "/chat");
 
-	// Query: Get all chats
-	const {
-		data: chats = [],
-		isLoading: chatsLoading,
-		isError: chatsError,
-	} = $api.useQuery(
-		"get", 
-		"/chat"
-	);
+	const conversationsQuery = useQuery(conversationsQueryOptions);
 
-	// Get correct query keys directly from API client
-	const chatsQueryKey = $api.queryOptions("get", "/chat").queryKey;
-	const messagesQueryKey = (chatId: number) => $api.queryOptions("get", "/chat/{chatId}/messages", { params: { path: { chatId } } }).queryKey;
-
-	// Query: Get messages for selected chat
-	const {
-		data: messagesResponse,
-		isLoading: messagesLoading,
-		isError: messagesError,
-	} = $api.useQuery(
-		"get",
-		"/chat/{chatId}/messages",
-		{
-			params: {
-				path: { chatId: selectedChatId ?? 0 },
-			},
-		},
-		{
-			enabled: selectedChatId !== null,
-		},
-	);
-
-	// Extract messages array - handle both array and object response types
-	const extractedMessages = Array.isArray(messagesResponse)
-		? messagesResponse
-		: ((messagesResponse as any)?.messages ?? []);
-
-	// Mutation: Send message (optimistic update)
-	const sendMessageMutation = $api.useMutation(
+	const conversationsMutation = $api.useMutation(
 		"post",
-		"/chat/{chatId}/messages",
+		"/chat/start/{userId}",
 		{
-			onMutate: async (variables) => {
-				const chatId = variables.params.path.chatId;
-				const messageText = (variables.body as { message: string }).message;
-
-				// Cancel outgoing refetches
-				await queryClient.cancelQueries({
-					queryKey: messagesQueryKey(chatId),
-				});
-
-				// Snapshot previous value
-				const previousMessages = queryClient.getQueryData(
-					messagesQueryKey(chatId),
-				);
-
-				// Optimistically add message
-				const optimisticMessage: Message = {
-					id: Date.now(), // Temporary ID
-					message: messageText,
-					senderId: 0, // Will be set by server
-					senderUsername: "You",
-					createdAt: new Date().toISOString(),
-					read: false,
+			meta: {
+				invalidatesQueries: [
+					conversationsQueryOptions.queryKey as any as string,
+				],
+			},
+			// optimistic updates
+			onMutate: async (variables, context) => {
+				const new_conversation: Chat = {
+					id: Math.random(), // temporary ID
+					lastMessage: null,
+					otherUser: {
+						id: variables.params.path.userId,
+						username: "Loading...",
+						image: null,
+						isOnline: false,
+					},
+					unreadCount: 0,
 				};
 
-				// Update cache with new message
-				queryClient.setQueryData(
-					messagesQueryKey(chatId),
-					(old: any) => {
-						if (Array.isArray(old)) {
-							return [...old, optimisticMessage];
-						}
-						return {
-							...old,
-							messages: [...(old?.messages ?? []), optimisticMessage],
-						};
-					},
+				addListItem(
+					context.client,
+					conversationsQueryOptions.queryKey,
+					new_conversation,
 				);
-
-				return { previousMessages };
 			},
-			onError: (_err, variables, context: any) => {
-				// Rollback on error
-				const chatId = variables.params.path.chatId;
-				if (context?.previousMessages) {
-					queryClient.setQueryData(
-						messagesQueryKey(chatId),
-						context.previousMessages,
-					);
-				}
-			},
-			onSettled: (_data, _error, variables) => {
-				// Refetch after mutation
-				const chatId = variables.params.path.chatId;
-				queryClient.invalidateQueries({
-					queryKey: messagesQueryKey(chatId),
-				});
-				queryClient.invalidateQueries({ queryKey: chatsQueryKey });
+			onSettled: (_data, _error, _variables, _context) => {
+				// removed context because of _onMutateResult issue from code
 			},
 		},
 	);
 
-	// Mutation: Mark chat as read
-	const markAsReadMutation = $api.useMutation("patch", "/chat/{chatId}/read", {
-		onMutate: async (variables) => {
-			const chatId = variables.params.path.chatId;
+	// Removed infinite loop: conversationsMutation.mutate({ params: { path: { userId: 0 } } });
 
-			// Optimistically update unread count
-			updateListItem<Chat>(
-				queryClient,
-				chatsQueryKey,
-				chatId,
-				(chat) => ({ ...chat, unreadCount: 0 }),
-			);
+	return {
+		conversations: conversationsQuery.data,
+		conversationsLoading: conversationsQuery.isLoading,
+		conversationsError: conversationsQuery.isError,
+		conversationsMutation: conversationsMutation,
+		conversationsMutationLoading: conversationsMutation.isPending,
+	};
+};
+
+export const useChat = (chatId: number | null) => {
+	const chatQueryOptions = $api.queryOptions("get", "/chat/{chatId}/messages", {
+		params: { path: { chatId: chatId! } },
+		enabled: !!chatId,
+	});
+
+	const chatQuery = useQuery({
+		...chatQueryOptions,
+		enabled: !!chatId,
+	});
+
+	const chatMutation = $api.useMutation("post", "/chat/{chatId}/messages", {
+		meta: {
+			invalidatesQueries: [chatQueryOptions.queryKey as any as string],
 		},
-		onError: () => {
-			// Rollback on error
-			queryClient.invalidateQueries({ queryKey: chatsQueryKey });
+		// optimistic updates
+		onMutate: async (variables, context) => {
+			const new_message = {
+				chatId: chatId || 0,
+				id: -1, // temporary ID
+				message: variables.body.message,
+				senderId: 0, // current user ID (should be replaced with actual user ID)
+				senderUsername: "Me",
+				// senderUsername: "Me",
+				createdAt: new Date().toISOString(),
+				read: true,
+			};
+
+			const chat: ChatMessages | undefined = context.client.getQueryData(
+				chatQueryOptions.queryKey,
+			);
+
+			if (!chat) return;
+
+			context.client.setQueryData(chatQueryOptions.queryKey, {
+				...chat,
+				messages: [new_message],
+			});
+		},
+		onSettled(_data, _error, _variables, _onMutateResult, context) {
+			context.client.invalidateQueries({
+				queryKey: chatQueryOptions.queryKey,
+			});
 		},
 	});
 
-	// Mutation: Start new chat
-	const startChatMutation = $api.useMutation("post", "/chat/start/{userId}");
-
-	// Actions
-	const sendMessage = useCallback(
-		(chatId: number, message: string) => {
-			if (!message.trim()) return;
-			return sendMessageMutation.mutateAsync({
-				params: { path: { chatId } },
-				body: { message: message.trim() },
-			});
-		},
-		[sendMessageMutation],
-	);
-
-	const markAsRead = useCallback(
-		(chatId: number) => {
-			return markAsReadMutation.mutateAsync({
-				params: { path: { chatId } },
-			});
-		},
-		[markAsReadMutation],
-	);
-
-	const startChat = useCallback(
-		(userId: number) => {
-			return startChatMutation.mutateAsync({
-				params: { path: { userId } },
-			});
-		},
-		[startChatMutation],
-	);
+	const markAsReadMutation = $api.useMutation("patch", "/chat/{chatId}/read");
 
 	return {
-		// Data
-		chats,
-		messages: extractedMessages,
-		isLoading: false,
-		isChatsLoading: chatsLoading,
-		isMessagesLoading: selectedChatId !== null && messagesLoading,
-		isError: false,
-		isChatsError: chatsError,
-		isMessagesError: messagesError,
-
-		// Actions
-		sendMessage,
-		markAsRead,
-		startChat,
-
-		// Mutation states (for loading indicators)
-		isSending: sendMessageMutation.isPending,
-		isStartingChat: startChatMutation.isPending,
+		messages: chatQuery.data?.messages,
+		messagesTotal: chatQuery.data?.total,
+		messagesLoading: chatQuery.isLoading,
+		messagesError: chatQuery.isError,
+		sendMessage: chatMutation.mutate,
+		sendMessageLoading: chatMutation.isPending,
+		markAsRead: markAsReadMutation.mutate,
+		markAsReadLoading: markAsReadMutation.isPending,
 	};
-}
+};

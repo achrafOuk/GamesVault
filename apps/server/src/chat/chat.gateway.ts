@@ -10,6 +10,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService } from './chat.service';
+import { forwardRef, Inject, Logger } from '@nestjs/common';
 
 @WebSocketGateway({
     cors: {
@@ -19,6 +20,7 @@ import { ChatService } from './chat.service';
     namespace: '/chat',
 })
 export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
+    logger = new Logger(ChatGateway.name);
     @WebSocketServer()
     server!: Server;
 
@@ -28,6 +30,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private chatRooms = new Map<number, Set<string>>();
 
     constructor(
+        @Inject(forwardRef(() => ChatService))
         private readonly chatService: ChatService,
         private readonly jwtService: JwtService,
     ) { }
@@ -168,6 +171,7 @@ export class ChatGateway implements OnGatewayConnection, OnGatewayDisconnect {
             userId: client.data.userId,
             email: client.data.email,
             isTyping: data.isTyping,
+            chatId: data.chatId,
         });
     }
 

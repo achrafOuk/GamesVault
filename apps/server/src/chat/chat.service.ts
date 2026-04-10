@@ -1,4 +1,4 @@
-import { Injectable, ForbiddenException, NotFoundException, forwardRef, Inject } from '@nestjs/common';
+import { Injectable, ForbiddenException, NotFoundException, forwardRef, Inject, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
@@ -7,13 +7,14 @@ import { ChatGateway } from './chat.gateway';
 
 @Injectable()
 export class ChatService {
+    logger = new Logger(ChatService.name);
     constructor(
         @InjectRepository(Chat)
         private chatRepository: Repository<Chat>,
         @InjectRepository(Message)
         private messageRepository: Repository<Message>,
-            @Inject(forwardRef(() => ChatGateway))
-            private readonly gateway: ChatGateway,
+        @Inject(forwardRef(() => ChatGateway))
+        private readonly chatgateway: ChatGateway,
     ) { }
 
     async getUserChats(userId: number) {
@@ -22,7 +23,7 @@ export class ChatService {
             .leftJoinAndSelect('chat.user1', 'user1')
             .leftJoinAndSelect('chat.user2', 'user2')
             .where('chat.user1Id = :userId OR chat.user2Id = :userId', { userId })
-            .orderBy('chat.id', 'DESC')
+            .orderBy('chat.updatedAt', 'DESC')
             .getMany();
 
         const chatsWithLastMessage = await Promise.all(
@@ -127,7 +128,7 @@ export class ChatService {
             where: { chatId },
             order: { createdAt: 'ASC' },
             skip: (page - 1) * limit,
-            take: limit,
+            take: 10000,
             relations: ['sender'],
         });
 
@@ -161,18 +162,26 @@ export class ChatService {
             senderId,
             message: messageText,
         });
-
-
-
         const savedMessage = await this.messageRepository.save(message);
 
+        this.logger.log(`User ${senderId} sent message in chat ${chatId}: ${messageText}`);
+
+        // Update chat's updatedAt to reflect recent activity
+        await this.chatRepository.update(chatId, { updatedAt: new Date() });
+        this.chatgateway.server.to(`chat_${chatId}`).emit('newMessage', {
+            id: savedMessage.id,
+            message: savedMessage.message,
+            chatId: savedMessage.chatId,
+            senderId: savedMessage.senderId,
+            createdAt: savedMessage.createdAt,
+        });
+        this.logger.log(`Message sent in chat ${chatId}: ${messageText}`);
         return {
             id: savedMessage.id,
             message: savedMessage.message,
             senderId: savedMessage.senderId,
-            chatId: savedMessage.chatId,
             createdAt: savedMessage.createdAt,
-            read: false,
+            chatId: savedMessage.chatId,
         };
     }
 
