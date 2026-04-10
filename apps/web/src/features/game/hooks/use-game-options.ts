@@ -11,8 +11,9 @@ import { useMatchmakeStore } from "../stores/use-matchmake";
 import type { GameOptions, Team } from "../types";
 
 export const useGameOptions = (game: GameType, team_id: number | null) => {
+	const default_size = game === "kittens" ? 2 : 1;
 	const [time, setTime] = useState<number>(1);
-	const [size, setSize] = useState<number>(1);
+	const [size, setSize] = useState<number>(default_size);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
 	const router = useRouter();
 
