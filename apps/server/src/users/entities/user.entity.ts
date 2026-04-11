@@ -20,6 +20,9 @@ export class User {
     @Column({ type: 'varchar', length: 255, nullable: true, select: false })
     password: string;
 
+    @Column({ type: 'varchar', length: 200, nullable: true })
+    quote: string;
+
     @Column({ type: 'varchar', length: 500, nullable: true })
     profilePic: string;
 

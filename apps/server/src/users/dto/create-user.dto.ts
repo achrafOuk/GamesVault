@@ -18,4 +18,7 @@ export class CreateUserDto {
 
     @ApiProperty({ required: false })
     profilePic?: string;
+
+    @ApiProperty({ required: false })
+    quote?: string;
 }

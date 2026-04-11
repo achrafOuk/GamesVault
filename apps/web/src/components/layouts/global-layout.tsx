@@ -80,8 +80,10 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 				<Header
 					title={title}
 					nickname={me?.nickname}
+					quote={me?.quote}
 					profilePic={me?.profilePic}
 					level={level}
+					userId={me?.id}
 				/>
 				<div className={"h-full w-full p-4"}>{children}</div>
 			</div>

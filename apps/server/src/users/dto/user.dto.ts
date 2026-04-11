@@ -21,6 +21,9 @@ export class UserDto {
   @ApiProperty({ required: false })
   profilePic?: string;
 
+  @ApiProperty({ required: false })
+  quote?: string;
+
   @ApiProperty()
   isOnline: boolean;
 

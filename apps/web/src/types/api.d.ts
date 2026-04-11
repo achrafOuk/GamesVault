@@ -558,6 +558,7 @@ export interface components {
             nickname: string;
             password: string;
             profilePic?: string;
+            quote?: string;
         };
         UserDto: {
             id: number;
@@ -566,6 +567,7 @@ export interface components {
             email: string;
             nickname: string;
             profilePic?: string;
+            quote?: string;
             isOnline: boolean;
             isTwoFaEnabled: boolean;
         };
