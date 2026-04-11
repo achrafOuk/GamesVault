@@ -1,17 +1,22 @@
+import { Injectable } from "@nestjs/common";
 import { ExplodingkittensroomsService } from "./explodingkittensrooms.service";
-import type { DefaultEventsMap, RemoteSocket } from "socket.io";
+import {
+	DecorateAcknowledgementsWithMultipleResponses,
+	DefaultEventsMap,
+} from "node_modules/socket.io/dist/typed-events";
+import { RemoteSocket } from "socket.io";
+import { gameResult, GamesService } from "../games/games.service";
 
-import { User  as UserEntity } from "../users/entities/user.entity";
-
-
-export interface User extends Pick<UserEntity, 'id'>
-{
-	name: UserEntity['nickname'];
+export interface User {
+	id: number;
+	name: string;
 }
 
+@Injectable()
 export class ExplodingkittensService {
 	private rooms: Map<number, ExplodingkittensroomsService> = new Map();
 	private roomCounter: number = 0;
+	constructor(private readonly gamesService: GamesService) {}
 
 	private createRoomId() {
 		return this.roomCounter++;
@@ -30,8 +35,17 @@ export class ExplodingkittensService {
 		return room;
 	}
 
-	public closeRoom(roomId: number) {
+	public async closeRoom(roomId: number) {
 		// TODO: store the result here
+		const room = this.rooms.get(roomId);
+		if (!room) return;
+		const match_result: gameResult = {
+			game: "exploding-kittens",
+			data: room.getGameOrder(),
+		};
+		console.log("match:", match_result);
+		const match = await this.gamesService.saveGameResult(match_result);
+		console.log("match:", match);
 		this.rooms.delete(roomId);
 	}
 
@@ -67,7 +81,10 @@ export class ExplodingkittensService {
 
 	public waitForAllPLayerToJoin(
 		roomId: number,
-		socketsInRoom: RemoteSocket<DefaultEventsMap, any>[],
+		socketsInRoom: RemoteSocket<
+			DecorateAcknowledgementsWithMultipleResponses<DefaultEventsMap>,
+			any
+		>[],
 	) {
 		const room = this.getRoomById(roomId);
 		if (!room) return { type: "error", message: "Room does not exist" };
@@ -123,7 +140,7 @@ export class ExplodingkittensService {
 			)
 				payload.action = activeCardData.selected_card_name;
 			return {
-				status: playerStatusEventMap["select_player"],
+				status: playerStatusEventMap.select_player,
 				payload: payload,
 			};
 		} else if (player_status === "name_card") {

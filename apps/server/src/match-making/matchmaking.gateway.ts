@@ -227,4 +227,29 @@ export class MatchmakingGateway
   async onJoinRoom(client: Socket, room: string) {
     client.join(room);
   }
+
+  /**
+   * Handles cleanup of teams after a matchmaking game ends.
+   * Called via WebSocket event from GameService when match completes.
+   */
+  @SubscribeMessage('match_teams_cleanup')
+  async handleMatchTeamsCleanup(
+    client: Socket,
+    payload: { teamAId?: number; teamBId?: number },
+  ) {
+    if (payload.teamAId) {
+      try {
+        this.teamService.removeTeam(payload.teamAId);
+      } catch (error) {
+        console.error(`Failed to remove team A (${payload.teamAId}):`, error);
+      }
+    }
+    if (payload.teamBId) {
+      try {
+        this.teamService.removeTeam(payload.teamBId);
+      } catch (error) {
+        console.error(`Failed to remove team B (${payload.teamBId}):`, error);
+      }
+    }
+  }
 }
