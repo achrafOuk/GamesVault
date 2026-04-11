@@ -44,12 +44,14 @@ export class Room {
   private readonly onGameEnd: (room: Room) => void;
   public readonly teamAId?: number;
   public readonly teamBId?: number;
+  public readonly fieldColor: 'green' | 'black';
 
   constructor(onGameEnd: (room: Room) => void, config?: RoomConfig) {
     const matchDurationMinutes = config?.matchDurationMinutes ?? 1;
     this.onGameEnd = onGameEnd;
     this.teamAId = config?.teamAId;
     this.teamBId = config?.teamBId;
+    this.fieldColor = config?.fieldColor ?? 'green';
     this.clock = new MatchClock(matchDurationMinutes);
     this.teams = {
       A: new Team('1', 'team a'),
@@ -188,6 +190,7 @@ export class Room {
       matchResult: this._status === 'ended' ? this.getMatchResult() : undefined,
       powerups: Array.from(this.powerups.getActivePowerups().values()),
       playerEffects: playerEffectsArray,
+      fieldColor: this.fieldColor,
     };
   }
 

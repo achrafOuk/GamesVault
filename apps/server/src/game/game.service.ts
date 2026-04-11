@@ -52,12 +52,14 @@ export class GameService {
     matchDurationMinutes = 1,
     teamAId?: number,
     teamBId?: number,
+    fieldColor?: 'green' | 'black',
   ): RoomAssignment {
     const roomId = randomUUID();
     const room = this.create(roomId, { 
       matchDurationMinutes,
       teamAId, // Blue team
       teamBId, // Red team
+      fieldColor,
     });
     if (!room) {
       throw Error(`Room ${roomId} not found`);
