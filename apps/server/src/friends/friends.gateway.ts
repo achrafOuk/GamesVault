@@ -47,7 +47,7 @@ export class FriendsGateway implements OnGatewayInit {
     if (!userId) return;
     try {
       await this.friendsService.sendFriendRequest(userId, data.friendId);
-      const notifications = await this.notificationsService.getUnread(data.friendId);
+      const notifications = await this.notificationsService.getAll(data.friendId);
       this.emitToUser(data.friendId, 'friend_request_received', {
         fromUserId: userId,
         notification: notifications[0],

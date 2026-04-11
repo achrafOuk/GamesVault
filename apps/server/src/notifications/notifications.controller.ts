@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Param, Req, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Post, Delete, Param, Req, ParseIntPipe } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import type { Request } from 'express';
 
@@ -11,19 +11,15 @@ export class NotificationsController {
     return this.notificationsService.getAll(req.user.id);
   }
 
-  @Get('unread')
-  async getUnread(@Req() req: Request) {
-    return this.notificationsService.getUnread(req.user.id);
-  }
-
-  @Get('unread/count')
-  async getUnreadCount(@Req() req: Request) {
-    return { count: await this.notificationsService.getUnreadCount(req.user.id) };
-  }
-
   @Post('read')
   async markAllAsRead(@Req() req: Request) {
     await this.notificationsService.markAllAsRead(req.user.id);
+    return { success: true };
+  }
+
+  @Delete('read')
+  async deleteRead(@Req() req: Request) {
+    await this.notificationsService.deleteRead(req.user.id);
     return { success: true };
   }
 

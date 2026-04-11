@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { Not, In, Repository } from 'typeorm';
 import { Notification } from './entities/notification.entity';
+
+const ACTION_TYPES = ['friend_request'];
 
 @Injectable()
 export class NotificationsService {
@@ -20,13 +22,6 @@ export class NotificationsService {
     return this.notificationsRepository.save(notification);
   }
 
-  async getUnread(userId: number): Promise<Notification[]> {
-    return this.notificationsRepository.find({
-      where: { userId, isRead: false },
-      order: { createdAt: 'DESC' },
-    });
-  }
-
   async getAll(userId: number): Promise<Notification[]> {
     return this.notificationsRepository.find({
       where: { userId },
@@ -37,9 +32,16 @@ export class NotificationsService {
 
   async markAllAsRead(userId: number): Promise<void> {
     await this.notificationsRepository.update(
-      { userId, isRead: false },
+      { userId, isRead: false, type: Not(In(ACTION_TYPES)) },
       { isRead: true },
     );
+  }
+
+  async deleteRead(userId: number): Promise<void> {
+    await this.notificationsRepository.delete({
+      userId,
+      isRead: true,
+    });
   }
 
   async markAsRead(id: number, userId: number): Promise<void> {
@@ -49,9 +51,4 @@ export class NotificationsService {
     );
   }
 
-  async getUnreadCount(userId: number): Promise<number> {
-    return this.notificationsRepository.count({
-      where: { userId, isRead: false },
-    });
-  }
 }

@@ -4,7 +4,7 @@ import { useSocketEvent } from "@/hooks/use-socket-event";
 import { updateListItem } from "@/utils/query-cache-helpers";
 import type { User } from "../types";
 
-export type FriendStatus = "online" | "offline" | "busy" | "in_game";
+export type FriendStatus = "online" | "offline" | "busy";
 
 /**
  * Hook to sync friend presence status via socket events
