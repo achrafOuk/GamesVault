@@ -22,8 +22,8 @@ export function StatCard({
 	return (
 		<div
 			className={cn(
-				"flex flex-col items-center justify-center gap-2 rounded-sm p-4",
-				className || "bg-white/10",
+				"flex flex-col items-center justify-center gap-2 rounded-lg p-4 transition-all duration-200 hover:scale-105 hover:brightness-125 cursor-pointer",
+				className || "bg-purple-900/30",
 			)}
 		>
 			<Icon className={cn("h-5 w-5", iconColor)} />

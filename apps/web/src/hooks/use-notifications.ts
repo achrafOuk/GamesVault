@@ -6,6 +6,7 @@ export type Notification = {
 	message: string;
 	isRead: boolean;
 	createdAt: string;
+	relatedUserId: number | null;
 };
 
 export function useNotifications() {
@@ -13,7 +14,7 @@ export function useNotifications() {
 		refetchInterval: 15000,
 	});
 
-	const notifications: Notification[] = Array.isArray(data) ? data as Notification[] : [];
+	const notifications: Notification[] = Array.isArray(data) ? data as unknown as Notification[] : [];
 	const unreadCount = notifications.filter((n) => !n.isRead).length;
 
 	const markAllAsRead = async () => {

@@ -19,6 +19,9 @@ export class Notification {
     @Column({ type: 'text' })
     message: string;
 
+    @Column({ type: 'int', nullable: true })
+    relatedUserId: number | null;
+
     @Column({ type: 'boolean', default: false })
     isRead: boolean;
 

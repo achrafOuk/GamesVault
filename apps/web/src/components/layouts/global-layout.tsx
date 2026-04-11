@@ -5,7 +5,9 @@ import { GameSideBar } from "@/components/organism/game-sidebar";
 import { Header } from "@/components/organism/header";
 import { cn } from "@/lib/utils";
 import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
+import { useQueryClient } from "@tanstack/react-query";
 import { $api } from "@/utils/api";
+import { useSocketConnection, useSocketEvent } from "@/hooks/use-socket-event";
 
 const PAGE_TITLES: Record<string, string> = {
 	"/game": "Game",
@@ -37,6 +39,24 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 	const pathname = usePathname();
 	const title = getPageTitle(pathname);
 	const { data: me } = $api.useQuery("get", "/auth/me");
+	const queryClient = useQueryClient();
+	const socketEnabled = !!me;
+	useSocketConnection("presence", { enabled: socketEnabled });
+
+	// Global friend event listeners — always active so both sender and receiver get updates
+	useSocketEvent("presence", "friend_request_received", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+	}, { enabled: socketEnabled });
+	useSocketEvent("presence", "friend_request_accepted", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+	}, { enabled: socketEnabled });
+	useSocketEvent("presence", "friend_list_updated", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+	}, { enabled: socketEnabled });
 	const { data: gameStats } = $api.useQuery(
 		"get",
 		"/game/stats/{userId}",
@@ -60,8 +80,10 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 				<Header
 					title={title}
 					nickname={me?.nickname}
+					quote={me?.quote}
 					profilePic={me?.profilePic}
 					level={level}
+					userId={me?.id}
 				/>
 				<div className={"h-full w-full p-4"}>{children}</div>
 			</div>
