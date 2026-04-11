@@ -10,12 +10,14 @@ import { AuthModule } from "src/auth/auth.module";
 import { UsersModule } from "src/users/users.module";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 import { GamesModule } from "../games/games.module";
+import { AchievementsModule } from "../achievements/achievements.module";
 
 @Module({
 	imports: [
 		forwardRef(() => AuthModule),
 		forwardRef(() => UsersModule),
 		forwardRef(() => GamesModule),
+		AchievementsModule,
 	],
 	providers: [
 		ExplodingkittensService,

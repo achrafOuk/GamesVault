@@ -26,7 +26,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server: Server;
+	@WebSocketServer() server!: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>
@@ -153,7 +153,7 @@ export class ExplodingkittendsGateway
 		await this.userSessionService.handleUserConnect(client);
 		const gameData = room.getGameData(userId);
 		client.join(`roomId-${roomId}`);
-		this.broadcastGameData(Number(userId), "game:init", gameData as object);
+		this.broadcastGameData(Number(userId), "game:init", gameData);
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
 		const game_status = await this.gameService.getGameStatus(roomId, userId);
