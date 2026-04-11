@@ -2,11 +2,12 @@ import { ExplodingkittensGame, Player } from "@ft_transcendence/shared";
 
 export class PlayerAdapter {
 	initPlayerData(
-		player: Pick<Player, "id" | "name">,
+		player: Pick<Player, "id" | "name"> & { profilePic?: string },
 		timelimit: number,
 	): Player {
 		const result: Player = {
 			...player,
+			profilePic: player.profilePic ?? "",
 			hand: [],
 			isAlive: true,
 			draw_count: 1,
@@ -16,7 +17,6 @@ export class PlayerAdapter {
 			time_limit: timelimit,
 			response_to_nope: false,
 		};
-		//console.log("result;", result);
 		return result;
 	}
 
@@ -30,6 +30,7 @@ export class PlayerAdapter {
 			draw_count: player.draw_count,
 			status: player.status,
 			time_limit: player.time_limit,
+			profilePic: player.profilePic,
 		};
 	}
 }
