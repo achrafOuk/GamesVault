@@ -67,7 +67,11 @@ export class GameGateway
       return { error: 'Unauthorized' };
     }
     const userId = client.data.user.id;
-    this.gameService.handlePlayerInput(userId, body.room_id, body.input);
+    try {
+      this.gameService.handlePlayerInput(userId, body.room_id, body.input);
+    } catch (error) {
+      this.logger.error(`Error handling player input for user ${userId}:`, error);
+    }
   }
 
   @SubscribeMessage('get-snapshot')
@@ -78,16 +82,17 @@ export class GameGateway
       if (!client.data.user) {
         return null;
     }
-    const snapshot = this.gameService.getSnapshot(body.room_id);
     try {
+      const snapshot = this.gameService.getSnapshot(body.room_id);
       if (snapshot.matchResult && this.gameService.shouldSaveMatchResult(body.room_id)) {
         await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
         client.emit('match_results', snapshot.matchResult);
       }
+      return snapshot;
     } catch (error) {
       // this.logger.error(`Error saving match result for room ${body.room_id}:`, error);
+      return null;
     }
 
-    return snapshot;
   }
 }

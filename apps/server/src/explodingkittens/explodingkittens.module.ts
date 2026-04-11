@@ -9,11 +9,13 @@ import { ExplodingkittendsGateway } from "./explodingkittends.gateway";
 import { AuthModule } from "src/auth/auth.module";
 import { UsersModule } from "src/users/users.module";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
+import { GamesModule } from "../games/games.module";
 
 @Module({
 	imports: [
 		forwardRef(() => AuthModule),
 		forwardRef(() => UsersModule),
+		forwardRef(() => GamesModule),
 	],
 	providers: [
 		ExplodingkittensService,

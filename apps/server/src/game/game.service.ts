@@ -1,17 +1,21 @@
-import { Injectable } from '@nestjs/common';
+import { forwardRef, Inject, Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { randomUUID } from 'crypto';
 import { Room } from './objects/room';
 import { RoomAssignment } from './interfaces/room-assignment';
+import { RoomConfig } from './interfaces/room-config';
 import { MatchResult, PlayerInput } from '@ft_transcendence/shared';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { Match } from './entities/match.entity';
 import { PlayerMatchStats } from './entities/player-match-stats.entity';
+import { GamesService } from '../games/games.service';
+import { GameGateway } from './game.gateway';
 
 @Injectable()
 export class GameService {
   private static readonly DISCONNECT_GRACE_MS = 30_000;
+  private readonly logger = new Logger(GameService.name);
   protected rooms: Map<string, Room> = new Map();
   protected userRoomMap: Map<number, string> = new Map();
   protected disconnectTimeouts: Map<number, NodeJS.Timeout> = new Map();
@@ -24,17 +28,21 @@ export class GameService {
     private readonly matchRepository: Repository<Match>,
     @InjectRepository(PlayerMatchStats)
     private readonly playerStatsRepository: Repository<PlayerMatchStats>,
+    private readonly gamesService: GamesService,
+    @Inject(forwardRef(() => GameGateway))
+    private readonly gateway: GameGateway,
   ) {}
 
-  create(room_id: string, matchDurationMinutes = 1): Room {
-    const room = new Room(matchDurationMinutes);
+  create(room_id: string, config?: RoomConfig): Room {
+    const callback = (room: Room) => this.handleGameEnd(room_id, room);
+    const room = new Room(callback, config);
     this.rooms.set(room_id, room);
     return room;
   }
 
   createRoom(matchDurationMinutes = 1): RoomAssignment {
     const roomId = randomUUID();
-    this.create(roomId, matchDurationMinutes);
+    this.create(roomId, { matchDurationMinutes });
     return { roomId };
   }
 
@@ -42,9 +50,15 @@ export class GameService {
     redPlayerIds: {id: number, username: string}[],
     bluePlayerIds: {id: number, username: string}[],
     matchDurationMinutes = 1,
+    teamAId?: number,
+    teamBId?: number,
   ): RoomAssignment {
-    const { roomId } = this.createRoom(matchDurationMinutes);
-    const room = this.rooms.get(roomId);
+    const roomId = randomUUID();
+    const room = this.create(roomId, { 
+      matchDurationMinutes,
+      teamAId, // Blue team
+      teamBId, // Red team
+    });
     if (!room) {
       throw Error(`Room ${roomId} not found`);
     }
@@ -149,9 +163,59 @@ export class GameService {
     room.stop();
     for (const playerId of room.getPlayerIds()) {
       this.userRoomMap.delete(playerId);
+      this.userSessionService.setUserRoom(playerId, null);
     }
+
+    // Note: Team cleanup is handled by MatchmakingQueueService after match completion
+    // to avoid circular dependency issues between GameModule and MatchMakingModule
+
     this.savedMatchRooms.delete(roomId);
     this.rooms.delete(roomId);
+  }
+
+  /**
+   * Callback invoked when a game ends. Handles saving results, notifying clients, and cleanup.
+   * This is a fire-and-forget async operation - errors are logged but don't block game end.
+   */
+  private async handleGameEnd(roomId: string, room: Room): Promise<void> {
+    // Step 1: Save match results to database
+    try {
+      const matchResult = room.getMatchResult();
+      await this.gamesService.saveGameResult({
+        game: 'football',
+        data: matchResult,
+      });
+      this.logger.log(`Saved match result for room ${roomId}`);
+    } catch (error) {
+      this.logger.error(`Failed to save game result for room ${roomId}`, error);
+    }
+
+    // Step 2: Notify clients via WebSocket
+    try {
+      const matchResult = room.getMatchResult();
+      // Emit match result to clients
+      this.gateway.server.to(roomId).emit('match_ended', matchResult);
+      
+      // If this was a matchmaking game, emit team cleanup event
+      if (room.teamAId || room.teamBId) {
+        this.gateway.server.to('matchmaking').emit('match_teams_cleanup', {
+          teamAId: room.teamAId,
+          teamBId: room.teamBId,
+        });
+      }
+      
+      this.logger.log(`Emitted match_ended event for room ${roomId}`);
+    } catch (error) {
+      this.logger.error(`Failed to emit match results for room ${roomId}`, error);
+    }
+
+    // Step 3: Clean up room (always execute regardless of above failures)
+    try {
+      this.endRoom(roomId);
+      this.logger.log(`Cleaned up room ${roomId}`);
+    } catch (error) {
+      this.logger.error(`Failed to clean up room ${roomId}`, error);
+    }
   }
 
   handlePlayerInput(player_id: number, room_id: string, input: PlayerInput) {
@@ -183,14 +247,19 @@ export class GameService {
     return result;
   }
 
+  // TODO: Remove this method after verifying the new callback-based save system works
+  // This was the old save system triggered from gateway on snapshot requests
   shouldSaveMatchResult(roomId: string): boolean {
     if (this.savedMatchRooms.has(roomId)) return false;
     this.savedMatchRooms.add(roomId);
     return true;
   }
 
+  // TODO: Remove this method and related Match/PlayerMatchStats entities after cleanup
+  // The new system uses GamesService.saveGameResult() which saves to the legacy schema
   /**
    * Save match results to database
+   * @deprecated Use the callback-based system via handleGameEnd instead
    * @param matchResult - The match result from room.getMatchResult()
    * @returns The saved match entity with ID
    */
