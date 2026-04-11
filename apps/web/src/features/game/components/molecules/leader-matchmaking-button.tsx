@@ -27,7 +27,7 @@ export const LeaderMatchmakingButton: React.FC<
 	return (
 		<Button
 			onClick={onToggle}
-			disabled={!isValidTeam || isSearching}
+			disabled={!isValidTeam}
 			className={cn(
 				"justify-center rounded-none uppercase",
 				isSearching && "opacity-70",

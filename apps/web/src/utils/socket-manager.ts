@@ -133,9 +133,7 @@ class SocketManager {
 	) {
 		const socket = this.getSocket(namespace);
 		if (!socket) {
-			console.warn(
-				`[Socket] Cannot emit: namespace ${namespace} not found`,
-			);
+			console.warn(`[Socket] Cannot emit: namespace ${namespace} not found`);
 			return;
 		}
 		socket.emit(event, data, (response: T) => {
@@ -151,7 +149,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("joinChat", { chatId: room });
+		socket.emit("joinRoom", room);
 	}
 
 	public leaveRoom(namespace: string, room: string) {
@@ -162,7 +160,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("leaveChat", { chatId: room });
+		socket.emit("leaveRoom", room);
 	}
 }
 
