@@ -29,7 +29,7 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 		if (!override) return f;
 		return {
 			...f,
-			status: override === "in_game" ? "online" as const : override,
+			status: override,
 		};
 	});
 
@@ -37,10 +37,6 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 		(a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status],
 	);
 	const onlineCount = friendsWithStatus.filter((f) => f.status !== "offline").length;
-
-	const filtered = sorted.filter((friend) =>
-		friend.nickname.toLowerCase().includes(searchQuery.toLowerCase()),
-	);
 
 	const friendIds = new Set(friends.map((f) => f.id));
 
@@ -68,7 +64,7 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 		socketManager.emit("presence", "send_friend_request", { friendId });
 	};
 
-	const usersToAdd = (searchResults ?? []).filter((u) => !friendIds.has(u.id));
+	const searchMatches = searchResults ?? [];
 
 	return (
 		<div className="flex shrink-0 flex-col rounded-xl border border-purple-400/15 bg-purple-950/40 w-14 lg:w-60">
@@ -99,21 +95,20 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 					/>
 				</div>
 			</div>
-			<div className="scrollbar flex grow flex-col items-center lg:items-stretch gap-1 overflow-y-auto p-1 lg:p-2">
-				{/* Search results — expanded only */}
+			<div className="relative flex grow flex-col items-center lg:items-stretch gap-1 overflow-y-auto p-1 lg:p-2">
+				{/* Search results — overlay */}
 				{searchQuery.length >= 2 && (
-					<div className="hidden lg:block">
+					<div className="absolute inset-0 z-10 hidden lg:flex flex-col p-2">
+						<div className="rounded-md border border-purple-400/20 bg-purple-950 p-2">
 						{isSearching ? (
 							<div className="flex items-center justify-center gap-2 p-3 text-gray-500 text-xs">
 								<Loader2 className="h-3 w-3 animate-spin" />
 								Searching...
 							</div>
-						) : usersToAdd.length > 0 ? (
+						) : searchMatches.length > 0 ? (
 							<>
-								<p className="px-2 pt-1 pb-2 text-amber-400/70 text-[10px] font-semibold uppercase tracking-wider">
-									Add friends
-								</p>
-								{usersToAdd.map((user) => {
+								{searchMatches.map((user) => {
+									const isFriend = friendIds.has(user.id);
 									const alreadySent = sentIds.has(user.id);
 									return (
 										<div
@@ -132,41 +127,42 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 													{user.nickname}
 												</p>
 											</div>
-											<button
-												type="button"
-												disabled={alreadySent}
-												onClick={() => sendRequest(user.id)}
-												className={cn(
-													"shrink-0 rounded-sm p-1 transition-colors",
-													alreadySent
-														? "text-green-500 cursor-default"
-														: "text-amber-400 hover:bg-white/10 cursor-pointer",
-												)}
-											>
-												{alreadySent ? (
-													<Check className="h-4 w-4" />
-												) : (
-													<UserPlus className="h-4 w-4" />
-												)}
-											</button>
+											{!isFriend && (
+												<button
+													type="button"
+													disabled={alreadySent}
+													onClick={() => sendRequest(user.id)}
+													className={cn(
+														"shrink-0 rounded-sm p-1 transition-colors",
+														alreadySent
+															? "text-green-500 cursor-default"
+															: "text-amber-400 hover:bg-white/10 cursor-pointer",
+													)}
+												>
+													{alreadySent ? (
+														<Check className="h-4 w-4" />
+													) : (
+														<UserPlus className="h-4 w-4" />
+													)}
+												</button>
+											)}
 										</div>
 									);
 								})}
 							</>
 						) : (
 							<p className="p-3 text-center text-gray-500 text-xs">
-								No users found
+								User doesn't exist
 							</p>
 						)}
-						{filtered.length > 0 && (
-							<div className="my-1 border-t border-purple-400/15" />
-						)}
+						</div>
 					</div>
 				)}
 
-				{/* Friends list */}
-				{filtered.length > 0 ? (
-					filtered.map((friend) => (
+				{/* Friends list — blurred when searching */}
+				<div className={cn("flex flex-col gap-1 transition-all", searchQuery.length >= 2 && "opacity-30 blur-[2px] pointer-events-none")}>
+				{sorted.length > 0 ? (
+					sorted.map((friend) => (
 						<div
 							key={friend.id}
 							className={cn(
@@ -200,11 +196,12 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 							</div>
 						</div>
 					))
-				) : searchQuery.length < 2 ? (
+				) : (
 					<p className="p-4 text-center text-gray-500 text-sm hidden lg:block">
 						No friends yet
 					</p>
-				) : null}
+				)}
+				</div>
 			</div>
 		</div>
 	);

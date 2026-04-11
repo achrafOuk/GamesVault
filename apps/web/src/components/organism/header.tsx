@@ -48,11 +48,13 @@ export const Header: React.FC<HeaderProps> = ({
 	userId,
 }) => {
 	const queryClient = useQueryClient();
-	const { notifications, unreadCount, markAllAsRead } = useNotifications();
+	const { notifications, unreadCount, markAsRead, deleteReadNotifications } = useNotifications();
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [notifOpen, setNotifOpen] = useState(false);
 	const [nicknamePopupOpen, setNicknamePopupOpen] = useState(false);
+	const [editingNickname, setEditingNickname] = useState(false);
+	const [editingQuote, setEditingQuote] = useState(false);
 	const [editNickname, setEditNickname] = useState(nickname ?? "");
 	const [editQuote, setEditQuote] = useState(quote ?? "");
 	const [saving, setSaving] = useState(false);
@@ -60,21 +62,8 @@ export const Header: React.FC<HeaderProps> = ({
 	const [resolvedRequests, setResolvedRequests] = useState<
 		Record<number, "accepted" | "declined">
 	>({});
-	const [dismissedIds, setDismissedIds] = useState<Set<number>>(new Set());
 	const menuRef = useRef<HTMLDivElement>(null);
 	const nicknameRef = useRef<HTMLDivElement>(null);
-
-	const dismissResolved = () => {
-		const resolvedIds = Object.keys(resolvedRequests).map(Number);
-		if (resolvedIds.length > 0) {
-			setDismissedIds((prev) => {
-				const next = new Set(prev);
-				for (const id of resolvedIds) next.add(id);
-				return next;
-			});
-			setResolvedRequests({});
-		}
-	};
 
 	useEffect(() => {
 		setEditNickname(nickname ?? "");
@@ -88,29 +77,54 @@ export const Header: React.FC<HeaderProps> = ({
 		const handleClickOutside = (e: MouseEvent) => {
 			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
 				setMenuOpen(false);
+				if (notifOpen) {
+					deleteReadNotifications();
+					setResolvedRequests({});
+				}
 				setNotifOpen(false);
-				dismissResolved();
 			}
 			if (nicknameRef.current && !nicknameRef.current.contains(e.target as Node)) {
 				setNicknamePopupOpen(false);
+				setEditingNickname(false);
+				setEditingQuote(false);
+				setEditNickname(nickname ?? "");
+				setEditQuote(quote ?? "");
 				setError("");
 			}
 		};
 		document.addEventListener("mousedown", handleClickOutside);
 		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, [resolvedRequests]);
+	}, [resolvedRequests, nickname, quote, notifOpen]);
 
-	const handleSaveProfile = async () => {
+	const handleSaveNickname = async () => {
 		if (!userId) return;
 		setSaving(true);
 		setError("");
 		try {
 			await profileService.updateProfile(userId, {
 				nickname: editNickname,
+				quote: quote ?? "",
+			});
+			queryClient.invalidateQueries({ queryKey: ["get", "/auth/me"] });
+			setEditingNickname(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : "Failed to save");
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	const handleSaveQuote = async () => {
+		if (!userId) return;
+		setSaving(true);
+		setError("");
+		try {
+			await profileService.updateProfile(userId, {
+				nickname: nickname ?? "",
 				quote: editQuote,
 			});
 			queryClient.invalidateQueries({ queryKey: ["get", "/auth/me"] });
-			setNicknamePopupOpen(false);
+			setEditingQuote(false);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : "Failed to save");
 		} finally {
@@ -132,6 +146,10 @@ export const Header: React.FC<HeaderProps> = ({
 								setNicknamePopupOpen(!nicknamePopupOpen);
 								setMenuOpen(false);
 								setNotifOpen(false);
+								setEditingNickname(false);
+								setEditingQuote(false);
+								setEditNickname(nickname ?? "");
+								setEditQuote(quote ?? "");
 								setError("");
 							}}
 							className={`${pixelify.className} cursor-pointer rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm transition-colors hover:bg-white/20`}
@@ -139,45 +157,119 @@ export const Header: React.FC<HeaderProps> = ({
 							{nickname}
 						</button>
 						{nicknamePopupOpen && (
-							<div className="absolute top-full right-0 z-50 mt-2 w-64 overflow-hidden rounded-md border border-white/10 bg-background p-4 shadow-lg">
-								<div className="mb-3 flex items-center gap-2">
+							<div className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-md border border-white/10 bg-background p-4 shadow-lg">
+								<div className="mb-4 flex items-center gap-2">
 									<Pencil className="h-3.5 w-3.5 text-muted-foreground" />
 									<span className="font-semibold text-muted-foreground text-xs normal-case">
-										Edit Profile
+										Profile
 									</span>
 								</div>
-								<label className="mb-1 block text-muted-foreground text-xs normal-case">
-									Nickname
-								</label>
-								<input
-									type="text"
-									value={editNickname}
-									onChange={(e) => setEditNickname(e.target.value)}
-									maxLength={50}
-									className="mb-3 w-full rounded border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-foreground normal-case outline-none focus:border-white/30"
-								/>
-								<label className="mb-1 block text-muted-foreground text-xs normal-case">
-									Quote
-								</label>
-								<input
-									type="text"
-									value={editQuote}
-									onChange={(e) => setEditQuote(e.target.value)}
-									maxLength={200}
-									placeholder="Set your quote..."
-									className="mb-3 w-full rounded border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-foreground normal-case outline-none focus:border-white/30"
-								/>
+								{/* Nickname row */}
+								<div className="mb-3">
+									<div className="mb-1 flex items-center justify-between">
+										<span className="text-muted-foreground text-xs normal-case">Nickname</span>
+										{!editingNickname && (
+											<button
+												type="button"
+												onClick={() => {
+													setEditingNickname(true);
+													setEditNickname(nickname ?? "");
+												}}
+												className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+											>
+												<Pencil className="h-3 w-3" />
+											</button>
+										)}
+									</div>
+									{editingNickname ? (
+										<div className="flex items-center gap-2">
+											<input
+												type="text"
+												value={editNickname}
+												onChange={(e) => setEditNickname(e.target.value)}
+												maxLength={50}
+												className="w-full rounded border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-foreground normal-case outline-none focus:border-white/30"
+											/>
+											<button
+												type="button"
+												onClick={handleSaveNickname}
+												disabled={saving}
+												className="cursor-pointer rounded bg-white/10 px-3 py-1.5 text-xs font-semibold normal-case transition-colors hover:bg-white/20 disabled:opacity-50"
+											>
+												{saving ? "..." : "Save"}
+											</button>
+											<button
+												type="button"
+												onClick={() => {
+													setEditingNickname(false);
+													setEditNickname(nickname ?? "");
+													setError("");
+												}}
+												className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+											>
+												<X className="h-3.5 w-3.5" />
+											</button>
+										</div>
+									) : (
+										<p className="text-sm text-foreground normal-case">{nickname}</p>
+									)}
+								</div>
+								{/* Quote row */}
+								<div>
+									<div className="mb-1 flex items-center justify-between">
+										<span className="text-muted-foreground text-xs normal-case">Quote</span>
+										{!editingQuote && (
+											<button
+												type="button"
+												onClick={() => {
+													setEditingQuote(true);
+													setEditQuote(quote ?? "");
+												}}
+												className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+											>
+												<Pencil className="h-3 w-3" />
+											</button>
+										)}
+									</div>
+									{editingQuote ? (
+										<div className="flex items-center gap-2">
+											<input
+												type="text"
+												value={editQuote}
+												onChange={(e) => setEditQuote(e.target.value)}
+												maxLength={200}
+												placeholder="Set your quote..."
+												className="w-full rounded border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-foreground normal-case outline-none focus:border-white/30"
+											/>
+											<button
+												type="button"
+												onClick={handleSaveQuote}
+												disabled={saving}
+												className="cursor-pointer rounded bg-white/10 px-3 py-1.5 text-xs font-semibold normal-case transition-colors hover:bg-white/20 disabled:opacity-50"
+											>
+												{saving ? "..." : "Save"}
+											</button>
+											<button
+												type="button"
+												onClick={() => {
+													setEditingQuote(false);
+													setEditQuote(quote ?? "");
+													setError("");
+												}}
+												className="cursor-pointer text-muted-foreground transition-colors hover:text-foreground"
+											>
+												<X className="h-3.5 w-3.5" />
+											</button>
+										</div>
+									) : (
+										<p className="text-sm text-foreground normal-case italic">
+											{quote ? `"${quote}"` : "No quote set"}
+										</p>
+									)}
+								</div>
 								{error && (
-									<p className="mb-2 text-red-400 text-xs normal-case">{error}</p>
+									<p className="mt-2 text-red-400 text-xs normal-case">{error}</p>
 								)}
-								<button
-									type="button"
-									onClick={handleSaveProfile}
-									disabled={saving}
-									className="w-full cursor-pointer rounded bg-white/10 py-1.5 text-xs font-semibold normal-case transition-colors hover:bg-white/20 disabled:opacity-50"
-								>
-									{saving ? "Saving..." : "Save"}
-								</button>
 							</div>
 						)}
 					</div>
@@ -185,8 +277,12 @@ export const Header: React.FC<HeaderProps> = ({
 						<button
 							type="button"
 							onClick={() => {
-								if (!notifOpen) markAllAsRead();
-								else dismissResolved();
+								if (!notifOpen) {
+									markAsRead();
+								} else {
+									deleteReadNotifications();
+									setResolvedRequests({});
+								}
 								setNotifOpen(!notifOpen);
 								setMenuOpen(false);
 							}}
@@ -209,7 +305,8 @@ export const Header: React.FC<HeaderProps> = ({
 										type="button"
 										onClick={() => {
 											setNotifOpen(false);
-											dismissResolved();
+											deleteReadNotifications();
+											setResolvedRequests({});
 										}}
 										className="cursor-pointer text-[14px] text-muted-foreground normal-case transition-colors hover:text-foreground"
 									>
@@ -219,12 +316,8 @@ export const Header: React.FC<HeaderProps> = ({
 								<div className="scrollbar max-h-64 overflow-y-auto">
 									{(() => {
 										const visible = notifications.filter((notif) => {
-											if (dismissedIds.has(notif.id)) return false;
 											if (resolvedRequests[notif.id]) return true;
-											const isActionable =
-												notif.type === "friend_request" &&
-												notif.relatedUserId != null;
-											return isActionable || !notif.isRead;
+											return !notif.isRead;
 										});
 										return visible.length === 0 ? (
 										<p className="p-4 text-center text-muted-foreground text-sm normal-case">
@@ -271,6 +364,7 @@ export const Header: React.FC<HeaderProps> = ({
 																			"accept_friend_request",
 																			{ userId: notif.relatedUserId! },
 																		);
+																		markAsRead(notif.id);
 																		setResolvedRequests((prev) => ({
 																			...prev,
 																			[notif.id]: "accepted",
@@ -289,6 +383,7 @@ export const Header: React.FC<HeaderProps> = ({
 																			"reject_friend_request",
 																			{ userId: notif.relatedUserId! },
 																		);
+																		markAsRead(notif.id);
 																		setResolvedRequests((prev) => ({
 																			...prev,
 																			[notif.id]: "declined",
