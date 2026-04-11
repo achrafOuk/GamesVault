@@ -14,6 +14,8 @@ import { ChatModule } from "./chat/chat.module";
 import { GamesModule } from "./games/games.module";
 import { AchievementsModule } from "./achievements/achievements.module";
 import { ConfigModule } from "@nestjs/config";
+import { AppService } from "./app.service";
+import { OnModuleInit } from "@nestjs/common";
 
 @Module({
 	imports: [
@@ -37,6 +39,13 @@ import { ConfigModule } from "@nestjs/config";
 			provide: APP_GUARD,
 			useClass: JwtAuthGuard,
 		},
+		AppService,
 	],
 })
-export class AppModule {}
+export class AppModule implements OnModuleInit {
+	constructor(private readonly appService: AppService) {}
+
+	async onModuleInit() {
+		await this.appService.onModuleInit();
+	}
+}
