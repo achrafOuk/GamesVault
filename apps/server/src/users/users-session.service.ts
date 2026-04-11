@@ -20,10 +20,19 @@ interface UserSession {
 export class UsersSessionService {
   private usersSockets: Map<UserDto['id'], UserSession> = new Map();
   private readonly instanceId = Math.random().toString(36).substring(7);
+  private presenceServer: { emit: (event: string, data: any) => void } | null = null;
   constructor(
     private userService: UsersService,
     private authService: AuthService,
   ) {}
+
+  public setPresenceServer(server: { emit: (event: string, data: any) => void }) {
+    this.presenceServer = server;
+  }
+
+  private broadcastStatus(userId: number, status: string) {
+    this.presenceServer?.emit('status_changed', { userId, status });
+  }
 
   public async handleUserConnect(client: Socket) {
     try {
@@ -83,8 +92,9 @@ export class UsersSessionService {
     const user_session = this.usersSockets.get(+userId);
     if (!user_session) return;
     user_session.teamId = teamId;
-    user_session.status = 'in_game';
+    user_session.status = teamId ? 'in_game' : 'online';
     this.usersSockets.set(+userId, user_session);
+    this.broadcastStatus(+userId, user_session.status);
   }
 
   public setUserRoom(userId: UserDto['id'], roomId: string | null) {

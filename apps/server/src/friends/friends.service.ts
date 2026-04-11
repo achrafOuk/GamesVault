@@ -70,6 +70,7 @@ export class FriendsService {
       friendId,
       'friend_request',
       `You received a friend request from "${senderName}"`,
+      userId,
     );
 
     return saved;
@@ -163,7 +164,7 @@ export class FriendsService {
       firstName: request.user.firstName,
       lastName: request.user.lastName,
       email: request.user.email,
-      // phoneNumber: request.user.phoneNumber,
+      nickname: request.user.nickname,
       profilePic: request.user.profilePic,
       created_at: request.created_at,
     }));

@@ -1,9 +1,10 @@
-import { Bell } from "lucide-react";
+import { Bell, Check, X } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "@/hooks/use-notifications";
+import { socketManager } from "@/utils/socket-manager";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -43,18 +44,35 @@ export const Header: React.FC<HeaderProps> = ({
 	const [status, setStatus] = useState<Status>("online");
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [notifOpen, setNotifOpen] = useState(false);
+	const [resolvedRequests, setResolvedRequests] = useState<
+		Record<number, "accepted" | "declined">
+	>({});
+	const [dismissedIds, setDismissedIds] = useState<Set<number>>(new Set());
 	const menuRef = useRef<HTMLDivElement>(null);
+
+	const dismissResolved = () => {
+		const resolvedIds = Object.keys(resolvedRequests).map(Number);
+		if (resolvedIds.length > 0) {
+			setDismissedIds((prev) => {
+				const next = new Set(prev);
+				for (const id of resolvedIds) next.add(id);
+				return next;
+			});
+			setResolvedRequests({});
+		}
+	};
 
 	useEffect(() => {
 		const handleClickOutside = (e: MouseEvent) => {
 			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
 				setMenuOpen(false);
 				setNotifOpen(false);
+				dismissResolved();
 			}
 		};
 		document.addEventListener("mousedown", handleClickOutside);
 		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, []);
+	}, [resolvedRequests]);
 
 	return (
 		<header
@@ -73,6 +91,7 @@ export const Header: React.FC<HeaderProps> = ({
 							type="button"
 							onClick={() => {
 								if (!notifOpen) markAllAsRead();
+								else dismissResolved();
 								setNotifOpen(!notifOpen);
 								setMenuOpen(false);
 							}}
@@ -93,27 +112,105 @@ export const Header: React.FC<HeaderProps> = ({
 									</span>
 									<button
 										type="button"
-										onClick={() => setNotifOpen(false)}
+										onClick={() => {
+											setNotifOpen(false);
+											dismissResolved();
+										}}
 										className="cursor-pointer text-[14px] text-muted-foreground normal-case transition-colors hover:text-foreground"
 									>
 										x
 									</button>
 								</div>
 								<div className="scrollbar max-h-64 overflow-y-auto">
-									{notifications.length === 0 ? (
+									{(() => {
+										const visible = notifications.filter((notif) => {
+											if (dismissedIds.has(notif.id)) return false;
+											if (resolvedRequests[notif.id]) return true;
+											const isActionable =
+												notif.type === "friend_request" &&
+												notif.relatedUserId != null;
+											return isActionable || !notif.isRead;
+										});
+										return visible.length === 0 ? (
 										<p className="p-4 text-center text-muted-foreground text-sm normal-case">
 											No notifications yet :(
 										</p>
 									) : (
-										notifications.map((notif) => (
-											<div
-												key={notif.id}
-												className="border-white/5 border-b px-4 py-3 text-foreground text-sm normal-case transition-colors hover:bg-white/5"
-											>
-												{notif.message}
-											</div>
-										))
-									)}
+										visible.map((notif) => {
+												const resolved = resolvedRequests[notif.id];
+												const senderMatch = notif.message.match(/from "(.+)"/);
+												const senderName = senderMatch?.[1] ?? "someone";
+
+												if (resolved) {
+													return (
+														<div
+															key={notif.id}
+															className={`border-white/5 border-b px-4 py-3 text-sm normal-case ${
+																resolved === "accepted"
+																	? "text-green-400"
+																	: "text-red-400"
+															}`}
+														>
+															Request from {senderName} {resolved}
+														</div>
+													);
+												}
+
+												const isFriendRequest =
+													notif.type === "friend_request" &&
+													notif.relatedUserId != null;
+
+												return (
+													<div
+														key={notif.id}
+														className="border-white/5 border-b px-4 py-3 text-foreground text-sm normal-case transition-colors hover:bg-white/5"
+													>
+														<p>{notif.message}</p>
+														{isFriendRequest && (
+															<div className="mt-2 flex gap-2">
+																<button
+																	type="button"
+																	onClick={() => {
+																		socketManager.emit(
+																			"presence",
+																			"accept_friend_request",
+																			{ userId: notif.relatedUserId! },
+																		);
+																		setResolvedRequests((prev) => ({
+																			...prev,
+																			[notif.id]: "accepted",
+																		}));
+																	}}
+																	className="flex cursor-pointer items-center gap-1 rounded-sm bg-green-600 px-3 py-1 text-xs text-white transition-colors hover:bg-green-500"
+																>
+																	<Check className="h-3 w-3" />
+																	Accept
+																</button>
+																<button
+																	type="button"
+																	onClick={() => {
+																		socketManager.emit(
+																			"presence",
+																			"reject_friend_request",
+																			{ userId: notif.relatedUserId! },
+																		);
+																		setResolvedRequests((prev) => ({
+																			...prev,
+																			[notif.id]: "declined",
+																		}));
+																	}}
+																	className="flex cursor-pointer items-center gap-1 rounded-sm bg-red-600 px-3 py-1 text-xs text-white transition-colors hover:bg-red-500"
+																>
+																	<X className="h-3 w-3" />
+																	Decline
+																</button>
+															</div>
+														)}
+													</div>
+												);
+											})
+									);
+									})()}
 								</div>
 							</div>
 						)}
@@ -151,6 +248,7 @@ export const Header: React.FC<HeaderProps> = ({
 										onClick={() => {
 											setStatus(s);
 											setMenuOpen(false);
+											socketManager.emit("presence", "status_change", { status: s });
 										}}
 										className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs normal-case transition-colors hover:bg-white/10"
 									>

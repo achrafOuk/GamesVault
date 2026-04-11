@@ -2,6 +2,9 @@ import {
   OnGatewayConnection,
   OnGatewayDisconnect,
   OnGatewayInit,
+  SubscribeMessage,
+  MessageBody,
+  ConnectedSocket,
   WebSocketGateway,
   WebSocketServer
 } from '@nestjs/websockets';
@@ -31,6 +34,7 @@ export class UsersSessionGateway
 
   afterInit(server: Server) {
     registerWsAuthMiddleware(server, this.authService);
+    this.userSessionService.setPresenceServer(server);
   }
 
   async handleDisconnect(client: Socket) {
@@ -41,11 +45,20 @@ export class UsersSessionGateway
   }
 
   async handleConnection(client: Socket) {
-    // client.data.user is set by the Socket.IO auth middleware
     if (!client.data.user) return;
     try {
       await this.userSessionService.handleUserConnect(client);
       this.server.emit('connected', client.data.user?.id);
     } catch (e) {}
+  }
+
+  @SubscribeMessage('status_change')
+  handleStatusChange(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() data: { status: string },
+  ) {
+    const userId = client.data?.user?.id ?? client.user?.id;
+    if (!userId) return;
+    this.server.emit('status_changed', { userId, status: data.status });
   }
 }
