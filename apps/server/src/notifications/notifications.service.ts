@@ -10,11 +10,12 @@ export class NotificationsService {
     private notificationsRepository: Repository<Notification>,
   ) {}
 
-  async create(userId: number, type: string, message: string): Promise<Notification> {
+  async create(userId: number, type: string, message: string, relatedUserId?: number): Promise<Notification> {
     const notification = this.notificationsRepository.create({
       userId,
       type,
       message,
+      relatedUserId: relatedUserId ?? null,
     });
     return this.notificationsRepository.save(notification);
   }

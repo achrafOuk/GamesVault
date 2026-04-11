@@ -11,12 +11,15 @@ import { LastMatchesSection } from "@/features/dashboard/components/molecules/la
 import { GameCarousel } from "@/features/dashboard/components/organisms/game-carousel";
 import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-stats-panel";
 import { FriendsSidebar } from "@/features/dashboard/components/organisms/friends-sidebar";
+import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
 
 export default function Dashboard() {
 	const router = useRouter();
 	const [selectedGameIndex, setSelectedGameIndex] = useState(0);
 	const { me, isLoading, isError, gameStats, matchHistory, friendsList, winRate, level, xpCurrent } =
 		useDashboardData();
+
+	const { statusMap } = usePresenceSync({ enabled: !!me });
 
 	useEffect(() => {
 		if (!isLoading && (isError || !me)) router.replace("/");
@@ -39,7 +42,7 @@ export default function Dashboard() {
 					</div>
 					<LastMatchesSection matches={matchHistory} myId={me.id} />
 				</div>
-				<FriendsSidebar friends={friendsList} />
+				<FriendsSidebar friends={friendsList} statusMap={statusMap} />
 			</div>
 		</GlobalLayout>
 	);

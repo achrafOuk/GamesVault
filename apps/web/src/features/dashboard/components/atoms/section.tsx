@@ -6,7 +6,7 @@ interface SectionProps {
 
 export function Section({ children }: SectionProps) {
 	return (
-		<div className="rounded-sm border border-white/10 bg-white/5 p-5">
+		<div className="rounded-xl border border-purple-400/15 bg-purple-950/40 p-5">
 			{children}
 		</div>
 	);

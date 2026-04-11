@@ -153,7 +153,7 @@ export class ExplodingkittendsGateway
 		await this.userSessionService.handleUserConnect(client);
 		const gameData = room.getGameData(userId);
 		client.join(`roomId-${roomId}`);
-		this.broadcastGameData(Number(userId), "game:init", gameData as object);
+		this.broadcastGameData(Number(userId), "game:init", gameData);
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
 		const game_status = await this.gameService.getGameStatus(roomId, userId);

@@ -149,7 +149,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("joinRoom", room);
+		socket.emit("joinChat", { chatId: room });
 	}
 
 	public leaveRoom(namespace: string, room: string) {
@@ -160,7 +160,7 @@ class SocketManager {
 			);
 			return;
 		}
-		socket.emit("leaveRoom", room);
+		socket.emit("leaveChat", { chatId: room });
 	}
 }
 

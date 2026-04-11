@@ -10,6 +10,7 @@ import { ExplodingKittensResults } from "../../games/entities/exploding-kittens-
 import { Matches } from "../../games/entities/matches.entity";
 import { UsersGameProfile } from "../../games/entities/users-game-profile.entity";
 import { FootballStats } from "../../games/entities/football-stats.entity";
+import UserAchievement from "../../achievements/entities/user-achivements.entity";
 
 @Entity("users")
 export class User {
@@ -30,6 +31,9 @@ export class User {
 
 	@Column({ type: "varchar", length: 255, nullable: true, select: false })
 	password: string;
+
+    @Column({ type: 'varchar', length: 200, nullable: true })
+    quote: string;
 
 	@Column({ type: "varchar", length: 500, nullable: true })
 	profilePic: string;
@@ -75,4 +79,10 @@ export class User {
 		(match) => match.mvp,
 	)
 	mvpMatches: Matches[];
+
+	@OneToMany(
+		() => UserAchievement,
+		(achievement) => achievement.user,
+	)
+	achievements: UserAchievement[];
 }

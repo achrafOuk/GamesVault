@@ -18,13 +18,13 @@ export function GameCarousel({ selectedIndex, onSelect }: GameCarouselProps) {
 	const game = GAME_KEYS[selectedIndex];
 
 	return (
-		<div className="flex-1 rounded-sm border border-white/10 bg-white/5 p-5">
+		<div className="flex-1 rounded-xl border border-purple-400/15 bg-purple-950/40 p-5">
 			<SectionHeader icon={Gamepad2} title="Available Games" />
 			<div className="relative">
 				<button
 					type="button"
 					onClick={() => router.push("/game")}
-					className="group relative h-80 w-full cursor-pointer overflow-hidden rounded-sm border border-white/10 transition-colors hover:border-amber-400/50"
+					className="group relative h-80 w-full cursor-pointer overflow-hidden rounded-lg border border-purple-400/20 transition-colors hover:border-amber-400/50"
 				>
 					<Image
 						src={game.img}
