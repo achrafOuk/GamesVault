@@ -39,7 +39,8 @@ export class User {
 
 	@Column({ type: "boolean", default: false })
 	isTwoFaEnabled: boolean;
-
+	@Column({ type: 'varchar', length: 255, nullable: true, unique: true })
+    googleId: string | null;
 	// relationships
 
 	@Column({ type: "varchar", length: 255, nullable: true, select: false })
