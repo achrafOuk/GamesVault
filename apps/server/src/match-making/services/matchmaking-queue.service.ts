@@ -131,6 +131,7 @@ export class MatchmakingQueueService {
 				const team1PlayerIds: User[] = result.team1.players.map((p) => ({
 					id: p.id,
 					name: p.username,
+					profilePic: p.imgUrl
 				}));
 				const roomAssignment =
 					this.secondGameService.createRoom(team1PlayerIds);

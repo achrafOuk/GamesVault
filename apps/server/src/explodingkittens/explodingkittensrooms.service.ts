@@ -23,7 +23,7 @@ import { GameRuleValidator } from "./services/game-rule-validator";
 
 // class that handle the game logic of each room, and store the game data
 
-export const DEFAULT_EK_TURN_MS = 0.3 * 1000 * 60;
+export const DEFAULT_EK_TURN_MS = 5000 * 1000 * 60;
 
 export type TickTurnResult = {
 	countdownUpdate: {
@@ -52,7 +52,7 @@ export class ExplodingkittensroomsService {
 
 	constructor(
 		roomId: ExplodingkittensGame["id"],
-		players: Pick<Player, "id" | "name">[],
+		players: (Pick<Player, "id" | "name"> & { profilePic?: string })[],
 	) {
 		this.timelimit = DEFAULT_EK_TURN_MS;
 		this.playerAdapter = new PlayerAdapter();
@@ -101,7 +101,7 @@ export class ExplodingkittensroomsService {
 		const game = this.game;
 		const playerCount = game.Players.length;
 		if (playerCount <= 1 || playerCount > 5)
-			throw new Error("Not enough players");
+			throw new Error("Wrong number of players");
 		const deckService = new DeckServiceService(game.Players.length);
 		deckService.buildDeck();
 		game.deck = deckService.getDeck();
@@ -124,20 +124,30 @@ export class ExplodingkittensroomsService {
 		if (game.status === "waiting") {
 			return this.getGameDataWaiting(clientId);
 		}
+		const sorted_players = this.game.turnOrder
+			.filter((p) => p !== clientId)
+			.map((pid) => this.game.Players.find((p) => pid === p.id))
+			.filter((p) => p !== undefined);
 
 		const gameDataClient: ExplodingkittensGameClient = {
 			status: game.status,
 			deck: this.game.deck.length,
 			discard: this.game.discard,
 			player: this.game.Players.find((p) => p.id === clientId)!,
-			opponents: this.game.Players.filter((p) => p.id !== clientId).map(
-				(player) => {
-					return this.playerAdapter.playerToOpponents(
-						player,
-						this.turnService.isPlayerTurn(player.id),
-					);
-				},
-			),
+			opponents: sorted_players.map((player) => {
+				return this.playerAdapter.playerToOpponents(
+					player,
+					this.turnService.isPlayerTurn(player.id),
+				);
+			}),
+			// opponents: this.game.Players.filter((p) => p.id !== clientId).map(
+			// 	(player) => {
+			// 		return this.playerAdapter.playerToOpponents(
+			// 			player,
+			// 			this.turnService.isPlayerTurn(player.id),
+			// 		);
+			// 	},
+			// ),
 			currentTurnIndex: game.currentTurnIndex,
 			turnOrder: game.turnOrder,
 		};

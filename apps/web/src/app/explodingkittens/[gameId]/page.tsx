@@ -68,7 +68,7 @@ function GameTable({
 	handInteractionDisabled: boolean;
 }) {
 	return (
-		<>
+		<div className="flex flex-col items-center justify-center gap-5">
 			{/* OPPONENTS */}
 			<OpponentProfiles opponents={opponents} />
 			<DeckAndDiscardCards deck={deck} discard={discard} />
@@ -103,7 +103,7 @@ function GameTable({
 				</div>
 			)}
 
-			<div className="flex flex-wrap gap-4">
+			<div className="flex flex-wrap gap-4 justify-center">
 				{player?.hand.map((card) => (
 					<Card
 						key={card.id}
@@ -114,7 +114,7 @@ function GameTable({
 					/>
 				))}
 			</div>
-		</>
+		</div>
 	);
 }
 
@@ -122,7 +122,6 @@ function CountDownTimer({ player, ms }: { player: string; ms: number }) {
 	const totalSeconds = Math.floor(ms / 1000);
 	const minutes = Math.floor(totalSeconds / 60);
 	const seconds = totalSeconds % 60;
-	//////console.log('timeLimit:', ms, totalSeconds, minutes, seconds);
 
 	return (
 		<div>
@@ -587,7 +586,7 @@ export default function ExplotionKittens() {
 					setErrorMessages((prev) => prev.filter((e) => e.id !== id))
 				}
 			/>
-			<div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 p-10 min-h-[90vh]">
+			<div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 bg-[url('https://img.freepik.com/free-vector/flat-design-wood-texture-illustration_23-2149273580.jpg?semt=ais_hybrid&w=740&q=80')] bg-repeat-round bg-contain min-h-[70vh]">
 				{!gameReady && <WaitinScreen />}
 
 				{gameReady && (
