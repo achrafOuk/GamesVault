@@ -1,5 +1,5 @@
-import { Users, Search, UserPlus, Check, Loader2 } from "lucide-react";
-import { useState } from "react";
+import { Users, Search, UserPlus, Loader2, UserCheck, Bell } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { Input } from "@/components/atoms/input";
@@ -22,7 +22,26 @@ interface FriendsSidebarProps {
 /** Right sidebar showing friends list sorted by online status with avatars and quotes */
 export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps) {
 	const [searchQuery, setSearchQuery] = useState("");
+	const [searchOpen, setSearchOpen] = useState(false);
 	const [sentIds, setSentIds] = useState<Set<number>>(new Set());
+	const searchRef = useRef<HTMLDivElement>(null);
+	const searchButtonRef = useRef<HTMLButtonElement>(null);
+
+	useEffect(() => {
+		if (!searchOpen) return;
+		const handleClickOutside = (e: MouseEvent) => {
+			const target = e.target as Node;
+			if (
+				searchRef.current && !searchRef.current.contains(target) &&
+				searchButtonRef.current && !searchButtonRef.current.contains(target)
+			) {
+				setSearchOpen(false);
+				setSearchQuery("");
+			}
+		};
+		document.addEventListener("mousedown", handleClickOutside);
+		return () => document.removeEventListener("mousedown", handleClickOutside);
+	}, [searchOpen]);
 
 	const friendsWithStatus = friends.map((f) => {
 		const override = statusMap[f.id];
@@ -39,6 +58,32 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 	const onlineCount = friendsWithStatus.filter((f) => f.status !== "offline").length;
 
 	const friendIds = new Set(friends.map((f) => f.id));
+
+	const { data: pendingSent } = useQuery({
+		queryKey: ["friends-sent"],
+		queryFn: async () => {
+			const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/friends/sent`, {
+				headers: { Authorization: `Bearer ${tokenStorage.get()}` },
+			});
+			if (!res.ok) return [];
+			return res.json() as Promise<{ id: number }[]>;
+		},
+	});
+
+	const pendingIds = new Set((pendingSent ?? []).map((u) => u.id));
+
+	const { data: pendingReceived } = useQuery({
+		queryKey: ["friends-pending"],
+		queryFn: async () => {
+			const res = await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/friends/pending`, {
+				headers: { Authorization: `Bearer ${tokenStorage.get()}` },
+			});
+			if (!res.ok) return [];
+			return res.json() as Promise<{ id: number }[]>;
+		},
+	});
+
+	const receivedIds = new Set((pendingReceived ?? []).map((u) => u.id));
 
 	const { data: searchResults, isFetching: isSearching } = useQuery({
 		queryKey: ["search-users", searchQuery],
@@ -77,24 +122,38 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 				<span className="ml-auto text-gray-500 text-xs">
 					{onlineCount} online
 				</span>
+				<button
+					ref={searchButtonRef}
+					type="button"
+					onClick={() => {
+						setSearchOpen(!searchOpen);
+						if (searchOpen) setSearchQuery("");
+					}}
+					className={cn(
+						"rounded-sm p-1 transition-colors cursor-pointer",
+						searchOpen ? "text-amber-400 bg-white/10" : "text-gray-500 hover:text-gray-300",
+					)}
+				>
+					<Search className="h-3.5 w-3.5" />
+				</button>
 			</div>
 			{/* Header — collapsed */}
 			<div className="flex lg:hidden justify-center border-purple-400/15 border-b py-3">
 				<Users className="h-5 w-5 text-amber-400" />
 			</div>
-			{/* Search — expanded only */}
-			<div className="hidden lg:block border-purple-400/15 border-b px-3 py-3">
-				<div className="relative w-full">
-					<Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-500" />
-					<Input
+			{/* Search input — shown when search icon is clicked */}
+			{searchOpen && (
+				<div ref={searchRef} className="hidden lg:block px-3 py-3">
+					<input
 						type="text"
 						placeholder="Search or add by nickname..."
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						className="pl-9 h-9 w-full text-sm"
+						className="w-full rounded-md bg-purple-900/60 border border-purple-400/20 px-3 h-9 text-sm text-foreground placeholder:text-purple-400/40 outline-none focus:border-purple-400/40"
+						autoFocus
 					/>
 				</div>
-			</div>
+			)}
 			<div className="relative flex grow flex-col items-center lg:items-stretch gap-1 overflow-y-auto p-1 lg:p-2">
 				{/* Search results — overlay */}
 				{searchQuery.length >= 2 && (
@@ -109,7 +168,8 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 							<>
 								{searchMatches.map((user) => {
 									const isFriend = friendIds.has(user.id);
-									const alreadySent = sentIds.has(user.id);
+									const isSentPending = pendingIds.has(user.id) || sentIds.has(user.id);
+									const isReceivedPending = receivedIds.has(user.id);
 									return (
 										<div
 											key={user.id}
@@ -128,23 +188,23 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 												</p>
 											</div>
 											{!isFriend && (
-												<button
-													type="button"
-													disabled={alreadySent}
-													onClick={() => sendRequest(user.id)}
-													className={cn(
-														"shrink-0 rounded-sm p-1 transition-colors",
-														alreadySent
-															? "text-green-500 cursor-default"
-															: "text-amber-400 hover:bg-white/10 cursor-pointer",
-													)}
-												>
-													{alreadySent ? (
-														<Check className="h-4 w-4" />
-													) : (
+												isReceivedPending ? (
+													<span className="shrink-0 rounded-sm p-1 text-amber-400" title="Sent you a request — check notifications">
+														<Bell className="h-4 w-4" />
+													</span>
+												) : isSentPending ? (
+													<span className="shrink-0 rounded-sm p-1 text-green-500" title="Request sent">
+														<UserCheck className="h-4 w-4" />
+													</span>
+												) : (
+													<button
+														type="button"
+														onClick={() => sendRequest(user.id)}
+														className="shrink-0 rounded-sm p-1 transition-colors text-amber-400 hover:bg-white/10 cursor-pointer"
+													>
 														<UserPlus className="h-4 w-4" />
-													)}
-												</button>
+													</button>
+												)
 											)}
 										</div>
 									);
