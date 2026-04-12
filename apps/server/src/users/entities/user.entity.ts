@@ -35,8 +35,8 @@ export class User {
     @Column({ type: 'varchar', length: 200, nullable: true })
     quote: string;
 
-    @Column({ type: 'varchar', length: 500, nullable: true })
-    profilePic: string;
+	@Column({ type: "varchar", length: 500, nullable: true })
+	profilePic: string;
 
 	@Column({ type: "boolean", default: false })
 	isOnline: boolean;

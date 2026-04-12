@@ -14,7 +14,7 @@ export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
     dist < player.radius + ball.radius &&
     ball.friction < (SPEED * 3 * 95) / 100
   ) {
-    if (ball.status === 'power_kicked') {
+    if (ball.status === 'power_kicked' && ball.lastOwnerId !== playerId) {
       // if the ball was power kicked, it should be harder to pick up
       return;
     }

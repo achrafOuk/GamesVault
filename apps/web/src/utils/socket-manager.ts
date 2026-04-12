@@ -133,9 +133,7 @@ class SocketManager {
 	) {
 		const socket = this.getSocket(namespace);
 		if (!socket) {
-			console.warn(
-				`[Socket] Cannot emit: namespace ${namespace} not found`,
-			);
+			console.warn(`[Socket] Cannot emit: namespace ${namespace} not found`);
 			return;
 		}
 		socket.emit(event, data, (response: T) => {
