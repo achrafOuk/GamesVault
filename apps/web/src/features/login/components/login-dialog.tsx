@@ -21,6 +21,7 @@ export const LoginDialog = () => {
 		show: boolean;
 		tempToken: string;
 	}>({ show: false, tempToken: "" });
+	const [serverError, setServerError] = useState<string | null>(null);
 
 	const {
 		register,
@@ -34,6 +35,7 @@ export const LoginDialog = () => {
 	const { mutate, isPending } = $api.useMutation("post", "/auth/login");
 
 	const login = (data: z.infer<typeof loginSchema>) => {
+		setServerError(null);
 		mutate(
 			{ body: data },
 			{
@@ -46,6 +48,9 @@ export const LoginDialog = () => {
 						tokenStorage.set(data.token as string);
 					}
 					router.push("/dashboard");
+				},
+				onError: () => {
+					setServerError("Invalid email or password.");
 				},
 			},
 		);
@@ -87,6 +92,7 @@ export const LoginDialog = () => {
 					</p>
 				)}
 			</div>
+			{serverError && <p className="text-destructive text-sm">{serverError}</p>}
 		</AuthLayout>
 	);
 };
