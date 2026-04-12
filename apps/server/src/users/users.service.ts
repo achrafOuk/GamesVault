@@ -26,6 +26,12 @@ export class UsersService {
 
   }
 
+  async findByNickname(nickname: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { nickname },
+    });
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOne({
       where: { email },
