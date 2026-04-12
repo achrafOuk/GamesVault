@@ -98,8 +98,8 @@ export class FootballRenderer {
 			);
 	}
 
-	renderField() {
-		const img = this.asset.get("field");
+	renderField(snapshot: Snapshot) {
+		const img = this.asset.get(snapshot.fieldColor === "black" ? "black_field" : "field");
 		if (img) this.drawer.drawBgImg(img);
 	}
 

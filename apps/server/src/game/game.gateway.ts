@@ -9,7 +9,7 @@ import {
   WebSocketServer,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import {  Logger, UseGuards } from '@nestjs/common';
+import { Logger, UseGuards } from '@nestjs/common';
 import { GameService } from './game.service';
 import { AuthService } from '../auth/auth.service';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from '../auth/guards/ws-jwt-auth.guard';
@@ -85,7 +85,7 @@ export class GameGateway
     try {
       const snapshot = this.gameService.getSnapshot(body.room_id);
       if (snapshot.matchResult && this.gameService.shouldSaveMatchResult(body.room_id)) {
-        await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
+        // await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
         client.emit('match_results', snapshot.matchResult);
       }
       return snapshot;

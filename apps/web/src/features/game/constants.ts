@@ -9,6 +9,10 @@ export const ASSETS: AssetDescriptor[] = [
 		path: "/game_1_imgs/field.png",
 	},
 	{
+		name: "black_field",
+		path: "/game_1_imgs/field_black.png",
+	},
+	{
 		name: "ball",
 		path: "/game_1_imgs/ball.png",
 	},
