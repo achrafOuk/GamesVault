@@ -389,38 +389,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/unread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["NotificationsController_getUnread"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["NotificationsController_getUnreadCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/notifications/read": {
         parameters: {
             query?: never;
@@ -431,7 +399,7 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["NotificationsController_markAllAsRead"];
-        delete?: never;
+        delete: operations["NotificationsController_deleteRead"];
         options?: never;
         head?: never;
         patch?: never;
@@ -867,10 +835,19 @@ export interface components {
         BlockUserDto: {
             blocked_user_id: number;
         };
+        GameTypeDto: {
+            /**
+             * @example football
+             * @enum {string}
+             */
+            game_type: "exploding_game" | "football";
+        };
         FootballConfigDto: {
             /** @enum {string} */
             game_type: "football";
             size: number;
+            /** @enum {string} */
+            field_color: "green" | "black";
             time: number;
         };
         ExplosionKittensConfigDto: {
@@ -1049,7 +1026,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserDto"][];
                 };
             };
         };
@@ -1543,40 +1520,6 @@ export interface operations {
             };
         };
     };
-    NotificationsController_getUnread: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    NotificationsController_getUnreadCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     NotificationsController_markAllAsRead: {
         parameters: {
             query?: never;
@@ -1587,6 +1530,23 @@ export interface operations {
         requestBody?: never;
         responses: {
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_deleteRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1622,7 +1582,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+                "application/json": components["schemas"]["GameTypeDto"];
             };
         };
         responses: {
