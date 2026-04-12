@@ -151,7 +151,7 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 						console.log("[ExplodingKittensChecker] granted", {
 							nickname: user.nickname,
 							achievement: achievement.name,
-					});
+					    });
 				}
 				
 			}

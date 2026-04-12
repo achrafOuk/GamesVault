@@ -33,7 +33,7 @@ export class TeamPlayerService {
   private createPendingPlayer(user: User): PlayerDto {
     return {
       id: user.id,
-      username: user.nickname,
+      username: user.nickname || user.firstName,
       isLeader: false,
       status: 'pending',
       imgUrl: user.profilePic,
@@ -46,7 +46,7 @@ export class TeamPlayerService {
   ): PlayerDto {
     return {
       id: user.id,
-      username: user.nickname,
+      username: user.nickname || user.firstName,
       isLeader: false,
       status,
       imgUrl: user.profilePic,
@@ -172,7 +172,7 @@ export class TeamPlayerService {
 
     team.players.push({
       id: userId,
-      username: user.nickname,
+      username: user.nickname || user.firstName,
       isLeader: isLeader,
       status: status,
       imgUrl: user.profilePic,
