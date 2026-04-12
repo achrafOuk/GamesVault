@@ -11,6 +11,7 @@ import { Match } from './entities/match.entity';
 import { PlayerMatchStats } from './entities/player-match-stats.entity';
 import { GamesService } from '../games/games.service';
 import { GameGateway } from './game.gateway';
+import { AchievementCheckerFactory } from 'src/achievements/checkers/achievement-checker-factory';
 
 @Injectable()
 export class GameService {
@@ -31,6 +32,8 @@ export class GameService {
     private readonly gamesService: GamesService,
     @Inject(forwardRef(() => GameGateway))
     private readonly gateway: GameGateway,
+    @Inject(forwardRef(() => AchievementCheckerFactory))
+    private readonly achievementCheckerFactory: AchievementCheckerFactory,
   ) {}
 
   create(room_id: string, config?: RoomConfig): Room {
@@ -192,7 +195,17 @@ export class GameService {
       this.logger.error(`Failed to save game result for room ${roomId}`, error);
     }
 
-    // Step 2: Notify clients via WebSocket
+    // Step 2: Achievements updates
+    try {
+      const matchResult = room.getMatchResult();
+      await this.achievementCheckerFactory.getChecker('football').checkAchievements(matchResult.playerStats.map(stat => stat.userId));
+      this.logger.log(`Processed achievements for room ${roomId}`);
+    } catch (error) {
+      this.logger.error(`Failed to process achievements for room ${roomId}`, error);
+    }
+
+
+    // Step 3: Notify clients via WebSocket
     try {
       const matchResult = room.getMatchResult();
       // Emit match result to clients
@@ -211,7 +224,7 @@ export class GameService {
       this.logger.error(`Failed to emit match results for room ${roomId}`, error);
     }
 
-    // Step 3: Clean up room (always execute regardless of above failures)
+    // Step 4: Clean up room (always execute regardless of above failures)
     try {
       this.endRoom(roomId);
       this.logger.log(`Cleaned up room ${roomId}`);

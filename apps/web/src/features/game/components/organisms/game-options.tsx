@@ -74,65 +74,68 @@ export const GameOptionsSection: React.FC = () => {
 					value={teamQuery.data.config.size}
 					onChange={setSize}
 				/>
-				<div className="flex items-center justify-between text-sm">
-					<div className="flex items-center gap-1 font-sans">
-						<Brush size={20} />
-						<p>Field Color</p>
+				{teamQuery.data.config.game_type === "football" && (
+					<div className="flex items-center justify-between text-sm">
+						<div className="flex items-center gap-1 font-sans">
+							<Brush size={20} />
+							<p>Field Color</p>
+						</div>
+
+						<div className="flex gap-1">
+							<Button
+								className={cn(
+									"h-4 w-4 bg-green-600 p-0",
+									fieldColor === "green" && "border border-amber-400",
+								)}
+								type="button"
+								onClick={() => setFieldColor("green")}
+							>
+								<div />
+							</Button>
+							<Button
+								className={cn(
+									"h-4 w-4 bg-gray-800 p-0",
+									fieldColor === "black" && "border border-amber-400",
+								)}
+								type="button"
+								onClick={() => setFieldColor("black")}
+							>
+								<div />
+							</Button>
+						</div>
 					</div>
-					<div className="flex gap-1">
-						<Button
-							className={cn(
-								"h-4 w-4 bg-green-600 p-0",
-								fieldColor === "green" && "border border-amber-400",
-							)}
-							type="button"
-							onClick={() => setFieldColor("green")}
-						>
-							<div />
-						</Button>
-						<Button
-							className={cn(
-								"h-4 w-4 bg-gray-800 p-0",
-								fieldColor === "black" && "border border-amber-400",
-							)}
-							type="button"
-							onClick={() => setFieldColor("black")}
-						>
-							<div />
-						</Button>
-					</div>
+				)}
+
+				<div className="flex flex-col gap-2">
+					{!isLeader && (
+						<PlayerReadyButton
+							isReady={isReady}
+							isSearching={isSearching}
+							disabled={isSearching}
+							onToggle={() => {
+								if (isReady) {
+									unreadyForMatch();
+								} else {
+									readyForMatch();
+								}
+							}}
+						/>
+					)}
+
+					{/* TODO: remove requiredCount */}
+					{isLeader && (
+						<LeaderMatchmakingButton
+							isSearching={isSearching}
+							onToggle={() => {
+								if (isSearching) {
+									cancelMatchmaking();
+								} else {
+									startMatchmaking();
+								}
+							}}
+						/>
+					)}
 				</div>
-			</div>
-
-			<div className="flex flex-col gap-2">
-				{!isLeader && (
-					<PlayerReadyButton
-						isReady={isReady}
-						isSearching={isSearching}
-						disabled={isSearching}
-						onToggle={() => {
-							if (isReady) {
-								unreadyForMatch();
-							} else {
-								readyForMatch();
-							}
-						}}
-					/>
-				)}
-
-				{/* TODO: remove requiredCount */}
-				{isLeader && (
-					<LeaderMatchmakingButton
-						isSearching={isSearching}
-						onToggle={() => {
-							if (isSearching) {
-								cancelMatchmaking();
-							} else {
-								startMatchmaking();
-							}
-						}}
-					/>
-				)}
 
 				<ImportantActionButton
 					onClick={leaveTeam}

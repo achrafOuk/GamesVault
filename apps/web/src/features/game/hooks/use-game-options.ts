@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { GameType } from "@/features/game/constants";
 import { $api } from "@/utils/api";
 import {
@@ -58,11 +58,13 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 					field_color: fieldColor,
 				};
 
-	const createTeam = useCallback(() => {
+	const createTeam = () => {
 		return create({
-			body: config,
+			body: {
+				game_type: game === "kittens" ? "exploding_game" : "football",
+			},
 		});
-	}, [create, config]);
+	};
 
 	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
 		////////console.log("Received team via socket:", team);

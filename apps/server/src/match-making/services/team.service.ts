@@ -69,7 +69,7 @@ export class TeamService {
       players: [
         {
           id: user.id,
-          username: user.firstName,
+          username: user.nickname,
           isLeader: true,
           status: 'ready',
           imgUrl: user.profilePic,

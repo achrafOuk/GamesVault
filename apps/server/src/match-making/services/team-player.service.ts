@@ -1,9 +1,9 @@
 import {
-    forwardRef,
-    Inject,
-    Injectable,
-    NotFoundException,
-    UnauthorizedException,
+  forwardRef,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { UsersService } from 'src/users/users.service';
 import { User } from 'src/users/entities/user.entity';
@@ -11,8 +11,8 @@ import { TeamDto } from '../dto/team.dto';
 import { PlayerDto } from '../dto/Player.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import {
-    isPlayerInTeam,
-    countAcceptedPlayers,
+  isPlayerInTeam,
+  countAcceptedPlayers,
 } from '../match-making.utils';
 import { MatchmakingGateway } from '../matchmaking.gateway';
 import { TeamService } from './team.service';
@@ -33,7 +33,7 @@ export class TeamPlayerService {
   private createPendingPlayer(user: User): PlayerDto {
     return {
       id: user.id,
-      username: user.firstName,
+      username: user.nickname,
       isLeader: false,
       status: 'pending',
       imgUrl: user.profilePic,
@@ -46,7 +46,7 @@ export class TeamPlayerService {
   ): PlayerDto {
     return {
       id: user.id,
-      username: user.firstName,
+      username: user.nickname,
       isLeader: false,
       status,
       imgUrl: user.profilePic,
@@ -172,7 +172,7 @@ export class TeamPlayerService {
 
     team.players.push({
       id: userId,
-      username: user.firstName,
+      username: user.nickname,
       isLeader: isLeader,
       status: status,
       imgUrl: user.profilePic,

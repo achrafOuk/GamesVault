@@ -1,5 +1,5 @@
-import Image from "next/image";
 import type React from "react";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { PlayerStatusBadge } from "@/features/game/components/atoms/player-status-badge";
 import type { Player } from "@/features/game/types";
 import {
@@ -22,7 +22,7 @@ export const PlayerCard: React.FC<PlayerCardProps> = ({ player, isLeader }) => {
 
 	return (
 		<div className="flex flex-col gap-1">
-			<img
+			<ProfilePicture
 				src={imageUrl}
 				alt={player.username}
 				width={PLAYER_AVATAR.WIDTH}
