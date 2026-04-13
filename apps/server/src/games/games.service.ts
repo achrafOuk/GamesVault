@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { MatchResult, Player } from "@ft_transcendence/shared";
+import { MatchResult, Player} from "@ft_transcendence/shared";
 import type { GetGameResultParamsDto } from "./dto/get-game-result-params.dto";
 import type { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import type { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
@@ -249,7 +249,27 @@ export class GamesService {
 
 		const total = await baseQb.clone().getCount();
 
-		const tableName = this.explodingKittensResultsRepository.metadata.tableName;
+		const fpsTable =
+			this.footballPlayerMatchStatsRepository.metadata.tableName;
+
+		const teamRosterSubquery = (team: Team) => `(
+			SELECT COALESCE(
+				json_agg(
+					json_build_object(
+						'userId', u.id,
+						'nickname', u.nickname,
+						'profilePic', u."profilePic",
+						'goals', fps.goals,
+						'assists', fps.assists
+					)
+					ORDER BY u.id
+				),
+				'[]'::json
+			)
+			FROM "${fpsTable}" fps
+			INNER JOIN users u ON u.id = fps.user_id
+			WHERE fps.game_room_id = m.game_room_id AND fps.team = '${team}'
+		)`;
 
 		const data = await baseQb
 			.clone()
@@ -259,24 +279,8 @@ export class GamesService {
 				"CASE WHEN m.winner::text = fpm.team::text THEN true ELSE false END",
 				"isWinner",
 			)
-			.addSelect(
-				`(
-					SELECT json_agg(
-						json_build_object(
-							'score', ekr2.score,
-							'isWinner', ekr2.is_winner,
-							'nickname', users.nickname,
-							'profilePic', users."profilePic",
-							'userId', users.id
-						)
-						ORDER BY ekr2.score
-					)
-					FROM "${tableName}" ekr2
-					inner join users on ekr2.user_id = users.id
-					WHERE ekr2.game_room_id = ekr.game_room_id
-				)`,
-				"game_results",
-			)
+			.addSelect(teamRosterSubquery(Team.RED), "redTeam")
+			.addSelect(teamRosterSubquery(Team.BLUE), "blueTeam")
 			.orderBy("m.id", "DESC")
 			.skip(skip)
 			.take(limit)
