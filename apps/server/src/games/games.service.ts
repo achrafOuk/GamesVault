@@ -18,6 +18,7 @@ import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
 import { UserGameProfileService } from "./user-game-profile.service";
 import type { MatchWinner } from "@ft_transcendence/shared";
+import { Match } from "../game/entities/match.entity";
 
 export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'name' | 'order'>[]}
 		| {game: "football", data: MatchResult}
@@ -311,6 +312,7 @@ export class GamesService {
 		const data = await this.explodingKittensResultsRepository
 			.createQueryBuilder("ekr")
 			.innerJoin("ekr.user", "ekr_user")
+			.innerJoin(GameRoom, 'gm', 'ekr.game_room_id = gm.id')
 			.where("ekr_user.id = :userId", { userId })
 			.select("ekr.id", "id")
 			.addSelect("ekr.score", "score")
@@ -321,7 +323,6 @@ export class GamesService {
 					SELECT json_agg(
 						json_build_object(
 							'score', ekr2.score,
-							'isWinner', ekr2.is_winner,
 							'nickname', users.nickname,
 							'profilePic', users."profilePic",
 							'userId', users.id
@@ -334,6 +335,7 @@ export class GamesService {
 				)`,
 				"game_results",
 			)
+			.addSelect('gm.created_at as match_date')
 			.orderBy("ekr.id", "DESC")
 			.skip(skip)
 			.take(limit)
