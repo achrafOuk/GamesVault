@@ -24,7 +24,11 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 			className={`absolute ${pressStart2P.className} top-0 right-0 flex h-full w-full flex-col items-center justify-center gap-2 bg-gray-800/90 px-2 py-3 text-white sm:gap-4 sm:px-4 sm:py-4`}
 		>
 			<h2 className="font-semibold text-[10px] sm:text-lg md:text-xl lg:text-2xl">
-				Team A Won !
+				{results.winner === "draw"
+					? "Match Drawn !"
+					: results.winner === "blue"
+						? "Blue Team Won !"
+						: "Red Team Won !"}
 			</h2>
 			<div
 				className={
@@ -45,32 +49,34 @@ export const GameOverOverlay: React.FC<GameOverOverlayProps> = ({
 					</div>
 				</div>
 			</div>
-			<div className="flex w-[98%] gap-1 border border-amber-400 border-dashed bg-amber-400/10 p-1 text-amber-400 sm:w-[85%] sm:gap-2 sm:border-2 sm:p-2 md:w-[70%] md:border-3 lg:w-[60%] lg:border-4">
-				<div className="flex h-5 w-5 bg-amber-400 sm:h-8 sm:w-8 md:h-10 md:w-10">
-					<Crown className="m-auto h-3 w-3 text-black sm:h-4 sm:w-4 md:h-5 md:w-5" />
+			{results.mvpUserId && (
+				<div className="flex w-[98%] gap-1 border border-amber-400 border-dashed bg-amber-400/10 p-1 text-amber-400 sm:w-[85%] sm:gap-2 sm:border-2 sm:p-2 md:w-[70%] md:border-3 lg:w-[60%] lg:border-4">
+					<div className="flex h-5 w-5 bg-amber-400 sm:h-8 sm:w-8 md:h-10 md:w-10">
+						<Crown className="m-auto h-3 w-3 text-black sm:h-4 sm:w-4 md:h-5 md:w-5" />
+					</div>
+					<div className="flex flex-col justify-between gap-0.5 text-[7px] text-white sm:gap-2 sm:text-[10px] md:text-xs">
+						<p className="text-[5px] text-amber-400 uppercase sm:text-[6px] md:text-[8px]">
+							Match MVP
+						</p>
+						<p>
+							{
+								results.playerStats.find(
+									(stat) => stat.userId === results.mvpUserId,
+								)?.nickname
+							}
+						</p>
+					</div>
+					<div className="ml-auto flex h-full flex-col justify-between text-[5px] sm:text-[8px] md:text-[10px]">
+						<p className="ml-auto text-[5px] text-gray-200 uppercase sm:text-[7px] md:text-[8px]">
+							Stats
+						</p>
+						<ul className="flex gap-2 text-amber-400 sm:gap-4">
+							<li>{`G ${mvpResult?.goals ?? 0}`}</li>
+							<li>{`A ${mvpResult?.assists ?? 0}`}</li>
+						</ul>
+					</div>
 				</div>
-				<div className="flex flex-col justify-between gap-0.5 text-[7px] text-white sm:gap-2 sm:text-[10px] md:text-xs">
-					<p className="text-[5px] text-amber-400 uppercase sm:text-[6px] md:text-[8px]">
-						Match MVP
-					</p>
-					<p>
-						{
-							results.playerStats.find(
-								(stat) => stat.userId === results.mvpUserId,
-							)?.nickname
-						}
-					</p>
-				</div>
-				<div className="ml-auto flex h-full flex-col justify-between text-[5px] sm:text-[8px] md:text-[10px]">
-					<p className="ml-auto text-[5px] text-gray-200 uppercase sm:text-[7px] md:text-[8px]">
-						Stats
-					</p>
-					<ul className="flex gap-2 text-amber-400 sm:gap-4">
-						<li>{`G ${mvpResult?.goals ?? 0}`}</li>
-						<li>{`A ${mvpResult?.assists ?? 0}`}</li>
-					</ul>
-				</div>
-			</div>
+			)}
 			{results.playerStats
 				?.filter((stat) => stat.userId !== results.mvpUserId)
 				.map((stat, index) => (

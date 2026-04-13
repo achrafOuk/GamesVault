@@ -8,8 +8,9 @@ export async function main(
 	inputManager: InputManager,
 	onEnd?: (result: MatchResults | null) => void,
 	spectator = false,
+	onError?: () => void,
 ) {
-	const game = new FootBall(roomId, playerId, inputManager, spectator);
+	const game = new FootBall(roomId, playerId, inputManager, spectator, onError);
 	await game.init();
 
 	if (!spectator) {

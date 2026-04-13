@@ -38,7 +38,10 @@ export class GameService {
 
   create(room_id: string, config?: RoomConfig): Room {
     const callback = (room: Room) => this.handleGameEnd(room_id, room);
-    const room = new Room(callback, config);
+    const onTick = (room: Room) => {
+      this.gateway.server.to(`room_${room_id}`).emit('snapshot', room.getSnapshot());
+    };
+    const room = new Room(callback, onTick, config);
     this.rooms.set(room_id, room);
     return room;
   }
@@ -208,8 +211,9 @@ export class GameService {
     // Step 3: Notify clients via WebSocket
     try {
       const matchResult = room.getMatchResult();
-      // Emit match result to clients
-      this.gateway.server.to(roomId).emit('match_ended', matchResult);
+      // Emit match result to clients-
+      this.gateway.server.to(`room_${roomId}`).emit('match_ended', matchResult);
+      this.gateway.server.to(`room_${roomId}`).emit('match_results', matchResult);
       
       // If this was a matchmaking game, emit team cleanup event
       if (room.teamAId || room.teamBId) {
@@ -235,17 +239,16 @@ export class GameService {
 
   handlePlayerInput(player_id: number, room_id: string, input: PlayerInput) {
     const room = this.rooms.get(room_id);
-    if (!room) {
-      throw Error(`Room ${room_id} not found`);
-    }
+    if (!room)
+      return false;
     room.receiveInput(player_id, input);
+    return true;
   }
 
   getSnapshot(room_id: string) {
     const room = this.rooms.get(room_id);
-    if (!room) {
-      throw Error(`Room ${room_id} not found`);
-    }
+    if (!room)
+      return null;
     return room.getSnapshot();
   }
 
@@ -260,51 +263,6 @@ export class GameService {
       });
     }
     return result;
-  }
-
-  // TODO: Remove this method after verifying the new callback-based save system works
-  // This was the old save system triggered from gateway on snapshot requests
-  shouldSaveMatchResult(roomId: string): boolean {
-    if (this.savedMatchRooms.has(roomId)) return false;
-    this.savedMatchRooms.add(roomId);
-    return true;
-  }
-
-  // TODO: Remove this method and related Match/PlayerMatchStats entities after cleanup
-  // The new system uses GamesService.saveGameResult() which saves to the legacy schema
-  /**
-   * Save match results to database
-   * @deprecated Use the callback-based system via handleGameEnd instead
-   * @param matchResult - The match result from room.getMatchResult()
-   * @returns The saved match entity with ID
-   */
-  async saveMatchResult(matchResult: MatchResult, roomId: string): Promise<Match> {
-    // Create match entity
-    const match = this.matchRepository.create({
-      roomId: roomId,
-      winner: matchResult.winner,
-      blueScore: matchResult.blueScore,
-      redScore: matchResult.redScore,
-      duration: matchResult.duration,
-      mvpUserId: matchResult.mvpUserId,
-    });
-
-    // Create player stats entities
-    const playerStats = matchResult.playerStats.map((stat) => {
-      return this.playerStatsRepository.create({
-        userId: stat.userId,
-        nickname: stat.nickname,
-        team: stat.team,
-        goals: stat.goals,
-        assists: stat.assists,
-        matchId: match.id, // This will be set correctly after match is saved due to cascade
-      });
-    });
-
-    match.playerStats = playerStats;
-
-    // Save with cascade (will save playerStats too)
-    return await this.matchRepository.save(match);
   }
 
   /**

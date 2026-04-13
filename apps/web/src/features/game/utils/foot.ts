@@ -19,16 +19,20 @@ export class FootBall extends Game {
 	protected results: Snapshot["matchResult"] | null = null;
 	protected inputManager: InputManager;
 	protected spectator: boolean;
+	protected lastEmittedInput: string | null = null;
+	protected onError?: () => void;
 
 	constructor(
 		roomId: string,
 		playerId: number,
 		inputManager: InputManager,
 		spectator = false,
+		onError?: () => void,
 	) {
 		super();
 		this.status = "playing";
 		this.socket = socketManager.connect("game");
+		socketManager.joinRoom("game", `room_${roomId}`);
 		this.asset = new AssetsManager();
 		this.renderer = new FootballRenderer(this.drawer, this.asset);
 		this.player_id = playerId;
@@ -37,6 +41,23 @@ export class FootBall extends Game {
 		this.player_radius = 0;
 		this.inputManager = inputManager;
 		this.spectator = spectator;
+		this.onError = onError;
+
+		this.socket?.on("error", () => this.onError?.());
+		this.socket?.on("exception", () => this.onError?.());
+		this.socket?.on("game:error", () => this.onError?.());
+		this.socket?.on("match_results", (results: Snapshot["matchResult"]) => {
+			this.results = results;
+			this.status = "ended";
+		});
+		this.socket?.on("snapshot", (reply: Snapshot) => {
+			if (!reply) return;
+			this.snapshot = reply;
+			if (!reply.players || reply.players.length === 0) return;
+			this.player_radius = reply.players[0].radius;
+			this.status = reply.status;
+			this.results = reply.matchResult;
+		});
 	}
 
 	async init() {
@@ -46,27 +67,15 @@ export class FootBall extends Game {
 	update() {
 		if (!this.spectator) {
 			const input: PlayerInput = this.inputManager.getInput();
-			socketManager.emit("game", "input", {
-				room_id: this.room_id,
-				input: input,
-			});
+			const inputString = JSON.stringify(input);
+			if (inputString !== this.lastEmittedInput) {
+				socketManager.emit("game", "input", {
+					room_id: this.room_id,
+					input: input,
+				});
+				this.lastEmittedInput = inputString;
+			}
 		}
-
-		socketManager.emit(
-			"game",
-			"get-snapshot",
-			{
-				room_id: this.room_id,
-			},
-			(reply: Snapshot | null | undefined) => {
-				if (!reply) return;
-				this.snapshot = reply;
-				if (!reply.players || reply.players.length === 0) return;
-				this.player_radius = reply.players[0].radius;
-				this.status = reply.status;
-				this.results = reply.matchResult;
-			},
-		);
 	}
 
 	draw() {
@@ -86,6 +95,7 @@ export class FootBall extends Game {
 	}
 
 	end() {
+		socketManager.leaveRoom("game", `room_${this.room_id}`);
 		socketManager.disconnect("game");
 	}
 

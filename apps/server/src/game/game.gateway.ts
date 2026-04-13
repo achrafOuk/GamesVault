@@ -68,9 +68,35 @@ export class GameGateway
     }
     const userId = client.data.user.id;
     try {
-      this.gameService.handlePlayerInput(userId, body.room_id, body.input);
+      if (!this.gameService.handlePlayerInput(userId, body.room_id, body.input))
+        throw new Error(`room not found or player not in room ${body.room_id}`);
     } catch (error) {
-      this.logger.error(`Error handling player input for user ${userId}:`, error);
+      // this.logger.error(`Error handling player input for user ${userId}:`, error);
+      client.emit('error', 'Error processing input');
+      client.disconnect();
+      return;
+    }
+  }
+
+  @SubscribeMessage('joinRoom')
+  async onJoinRoom(
+    @MessageBody() room: string,
+    @ConnectedSocket() client: Socket,
+  ) {
+    if (client.data.user) {
+      client.join(room);
+      this.logger.log(`Client ${client.data.user.id} joined room ${room}`);
+    }
+  }
+
+  @SubscribeMessage('leaveRoom')
+  async onLeaveRoom(
+    @MessageBody() room: string,
+    @ConnectedSocket() client: Socket,
+  ) {
+    if (client.data.user) {
+      client.leave(room);
+      this.logger.log(`Client ${client.data.user.id} left room ${room}`);
     }
   }
 
@@ -84,13 +110,12 @@ export class GameGateway
     }
     try {
       const snapshot = this.gameService.getSnapshot(body.room_id);
-      if (snapshot.matchResult && this.gameService.shouldSaveMatchResult(body.room_id)) {
-        // await this.gameService.saveMatchResult(snapshot.matchResult, body.room_id);
-        client.emit('match_results', snapshot.matchResult);
-      }
+      if (!snapshot)
+        throw new Error(`room not found ${body.room_id}`);
       return snapshot;
     } catch (error) {
-      // this.logger.error(`Error saving match result for room ${body.room_id}:`, error);
+      client.emit('error', 'Error retrieving game snapshot');
+      client.disconnect();
       return null;
     }
 
