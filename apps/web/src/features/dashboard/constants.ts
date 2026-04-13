@@ -17,3 +17,9 @@ export const ACTIVITY_LABEL: Record<Activity, { text: string; color: string }> =
 export const STATUS_ORDER: Record<Status, number> = { online: 0, busy: 1, offline: 2 };
 
 export const GAME_KEYS = Object.entries(GAMES_METADATA).map(([key, game]) => ({ key, ...game }));
+
+/** Maps frontend game keys to the backend API slugs. */
+export const GAME_SLUG_MAP: Record<string, "football" | "exploding-kittens"> = {
+	foot: "football",
+	kittens: "exploding-kittens",
+};

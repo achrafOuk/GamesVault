@@ -5,10 +5,13 @@ import { pixelify } from "@/features/dashboard/constants";
 
 interface LevelSectionProps {
 	level: number;
-	xpCurrent: number;
+	xpInLevel: number;
+	xpForLevel: number;
 }
 
-export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
+export function LevelSection({ level, xpInLevel, xpForLevel }: LevelSectionProps) {
+	const progress = xpForLevel > 0 ? Math.min((xpInLevel / xpForLevel) * 100, 100) : 0;
+
 	return (
 		<Section>
 			<SectionHeader icon={TrendingUp} title="Your Level" />
@@ -28,11 +31,11 @@ export function LevelSection({ level, xpCurrent }: LevelSectionProps) {
 					<div className="h-3 w-full overflow-hidden rounded-full bg-white/5">
 						<div
 							className="h-full rounded-full bg-amber-400 transition-all"
-							style={{ width: `${(xpCurrent / 10) * 100}%` }}
+							style={{ width: `${progress}%` }}
 						/>
 					</div>
 					<p className="mt-1 text-gray-500 text-xs">
-						{xpCurrent}/10 XP to next level
+						{xpInLevel}/{xpForLevel} XP to next level
 					</p>
 				</div>
 			</div>

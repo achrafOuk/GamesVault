@@ -126,7 +126,7 @@ export class UsersService {
       firstName: profile.firstName,
       lastName: profile.lastName,
       nickname: profile.email.split('@')[0],
-      profilePic: profile.profilePic ?? undefined,
+      profilePic: profile.profilePic ?? "/header/profile default header.jpg",
     });
     return this.usersRepository.save(newUser);
   }
