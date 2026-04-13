@@ -16,7 +16,10 @@ import { GetLeaderboardParamsDto } from "./dto/get-leaderboard-params.dto";
 import { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
 import { PaginatedLeaderboardDto } from "./dto/paginated-leaderboard.dto";
-import { PaginatedUserGameHistoryDto } from "./dto/paginated-user-game-history.dto";
+import {
+	PaginatedExplodingKittensUserGameHistoryDto,
+	PaginatedFootballUserGameHistoryDto,
+} from "./dto/paginated-user-game-history.dto";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
 import { UserGameProfilePublicDto } from "./dto/user-game-profile-public.dto";
 import { GamesService } from "./games.service";
@@ -28,9 +31,24 @@ import {
 	UserExplodingKittensGameStatDto,
 	UserFootballGameStatDto,
 } from "./dto/get-user-game-stats.dto";
+import {
+	ExplodingKittensHistoryGameResultEntryDto,
+	FootballHistoryTeamPlayerDto,
+	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameHistoryRowDto,
+} from "./dto/user-game-history-rows.dto";
 
 @ApiTags("games")
-@ApiExtraModels(UserExplodingKittensGameStatDto, UserFootballGameStatDto)
+@ApiExtraModels(
+	UserExplodingKittensGameStatDto,
+	UserFootballGameStatDto,
+	FootballHistoryTeamPlayerDto,
+	UserFootballGameHistoryRowDto,
+	ExplodingKittensHistoryGameResultEntryDto,
+	UserExplodingKittensGameHistoryRowDto,
+	PaginatedFootballUserGameHistoryDto,
+	PaginatedExplodingKittensUserGameHistoryDto,
+)
 @Controller("games")
 export class GamesController {
 	constructor(
@@ -71,9 +89,14 @@ export class GamesController {
 	})
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
 	@ApiOkResponse({
-		type: PaginatedUserGameHistoryDto,
 		description:
-			"`data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results.",
+			"Schema depends on path `game`: `football` → `PaginatedFootballUserGameHistoryDto` (`data[]` has `blueScore`, `redScore`, `isWinner`, `redTeam`, `blueTeam`, `match_date`); `exploding-kittens` → `PaginatedExplodingKittensUserGameHistoryDto` (`data[]` has `id`, `score`, `players_count`, `isWinner`, `game_results`, `match_date`).",
+		schema: {
+			oneOf: [
+				{ $ref: getSchemaPath(PaginatedFootballUserGameHistoryDto) },
+				{ $ref: getSchemaPath(PaginatedExplodingKittensUserGameHistoryDto) },
+			],
+		},
 	})
 	@ApiQuery({
 		name: "page",

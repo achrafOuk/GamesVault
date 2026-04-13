@@ -996,6 +996,100 @@ export interface components {
              */
             mvp: number;
         };
+        FootballHistoryTeamPlayerDto: {
+            /**
+             * @description User id
+             * @example 42
+             */
+            userId: number;
+            /**
+             * @description Display name
+             * @example alice
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example https://example.com/a.png
+             */
+            profilePic: Record<string, never> | null;
+        };
+        UserFootballGameHistoryRowDto: {
+            /**
+             * @description Goals scored by the blue team
+             * @example 2
+             */
+            blueScore: number;
+            /**
+             * @description Goals scored by the red team
+             * @example 1
+             */
+            redScore: number;
+            /**
+             * @description Whether the requesting user's team won this match
+             * @example true
+             */
+            isWinner: boolean;
+            /** @description Players assigned to the red team for this room */
+            redTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /** @description Players assigned to the blue team for this room */
+            blueTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
+        ExplodingKittensHistoryGameResultEntryDto: {
+            /**
+             * @description Score for this player in the room
+             * @example 10
+             */
+            score: number;
+            /**
+             * @description Display name
+             * @example bob
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example null
+             */
+            profilePic: Record<string, never> | null;
+            /**
+             * @description User id
+             * @example 7
+             */
+            userId: number;
+        };
+        UserExplodingKittensGameHistoryRowDto: {
+            /**
+             * @description `exploding_kittens_results` row id
+             * @example 100
+             */
+            id: number;
+            /**
+             * @description This user's score in the room
+             * @example 8
+             */
+            score: number;
+            /**
+             * @description Total players in the game room for this match
+             * @example 4
+             */
+            players_count: number;
+            /**
+             * @description Whether this user won the match
+             * @example false
+             */
+            isWinner: boolean;
+            /** @description All players in the room with scores (ordered by score ascending) */
+            game_results: components["schemas"]["ExplodingKittensHistoryGameResultEntryDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
         PaginationMetaDto: {
             /** @description Total number of rows across all pages */
             total: number;
@@ -1006,11 +1100,12 @@ export interface components {
             /** @description Total number of pages */
             totalPages: number;
         };
-        PaginatedUserGameHistoryDto: {
-            /** @description History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results) */
-            data: {
-                [key: string]: unknown;
-            }[];
+        PaginatedFootballUserGameHistoryDto: {
+            data: components["schemas"]["UserFootballGameHistoryRowDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        PaginatedExplodingKittensUserGameHistoryDto: {
+            data: components["schemas"]["UserExplodingKittensGameHistoryRowDto"][];
             meta: components["schemas"]["PaginationMetaDto"];
         };
         LeaderboardEntryDto: {
@@ -2020,13 +2115,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results. */
+            /** @description Schema depends on path `game`: `football` → `PaginatedFootballUserGameHistoryDto` (`data[]` has `blueScore`, `redScore`, `isWinner`, `redTeam`, `blueTeam`, `match_date`); `exploding-kittens` → `PaginatedExplodingKittensUserGameHistoryDto` (`data[]` has `id`, `score`, `players_count`, `isWinner`, `game_results`, `match_date`). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedUserGameHistoryDto"];
+                    "application/json": components["schemas"]["PaginatedFootballUserGameHistoryDto"] | components["schemas"]["PaginatedExplodingKittensUserGameHistoryDto"];
                 };
             };
         };
