@@ -56,7 +56,7 @@ export class GamesController {
 		private readonly usergameprofile: UserGameProfileService,
 	) {}
 
-	@Get("result/:game/:roomId")
+	@Get("result/:roomId")
 	@ApiOperation({
 		summary: "Match result for a room",
 		description:

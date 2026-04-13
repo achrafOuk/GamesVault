@@ -113,15 +113,19 @@ export class UserGameProfileService {
 			});
 			await this.usersGameProfileRepository.save(profile);
 		}
-		if (gameType === GameType.FOOTBALL)
-		{
-			const stats = this.footballStatsRepository.create({
-				assists:0,
-				goals:0, 
-				mvp:0,
-				user: user
-			})
-			await this.footballStatsRepository.save(stats);
+		if (gameType === GameType.FOOTBALL) {
+			const existingStats = await this.footballStatsRepository.findOne({
+				where: { user: { id: userId } },
+			});
+			if (!existingStats) {
+				const stats = this.footballStatsRepository.create({
+					assists: 0,
+					goals: 0,
+					mvp: 0,
+					user,
+				});
+				await this.footballStatsRepository.save(stats);
+			}
 		}
 		return profile;
 	}

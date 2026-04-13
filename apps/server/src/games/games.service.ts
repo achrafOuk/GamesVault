@@ -43,8 +43,30 @@ export class GamesService {
 		private readonly userGameProfileService: UserGameProfileService,
 	) {}
 
+	private async getFootballResult(roomId: number)
+	{
+
+	}
+
+	private async getExplodingKIttensResult(roomId: number)
+	{
+
+	}
+
 	async getGameResult(_params: GetGameResultParamsDto)
 	{
+		const roomId = _params.roomId;
+		const room = await this.gameRoomRepository.findOne({
+			where:{
+				id: roomId
+			}
+		});
+		if (!room)
+		{
+			throw new NotFoundException('Room does not exists');
+		}
+		console.log('room', room.game_type === GameType.EXPLODING_GAME)
+
 	}
 
 	private async saveRoom(game: GameType) {
