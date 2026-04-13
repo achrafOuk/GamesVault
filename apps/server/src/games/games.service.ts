@@ -359,7 +359,7 @@ export class GamesService {
 
 	private async getUserFootballStats(userId: number)
 	{
-		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+		const basic_stats = await this.userGameProfileService.findOrCreateProfile(
 			userId,
 			GameType.FOOTBALL,
 		);
@@ -385,7 +385,7 @@ export class GamesService {
 
 	private async getUserExplodingKittensStats(userId: number)
 	{
-		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+		const basic_stats = await this.userGameProfileService.findOrCreateProfile(
 			userId,
 			GameType.EXPLODING_GAME,
 		);
