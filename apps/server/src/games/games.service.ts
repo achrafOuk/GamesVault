@@ -143,6 +143,22 @@ export class GamesService {
 				? await this.footballPlayerMatchStatsRepository.save(statsEntities)
 				: [];
 
+		const mvpUserId = matchResult.mvpUserId as number;
+		for (const stat of matchResult.playerStats) {
+			await this.upsertFootballAggregateStats(
+				stat.userId,
+				stat.goals,
+				stat.assists,
+				stat.userId === mvpUserId,
+			);
+		}
+		const mvpInPlayerStats = matchResult.playerStats.some(
+			(s) => s.userId === mvpUserId,
+		);
+		if (!mvpInPlayerStats) {
+			await this.upsertFootballAggregateStats(mvpUserId, 0, 0, true);
+		}
+
 		const w = matchResult.winner;
 		for (const stat of matchResult.playerStats) {
 			const outcome = this.footballMatchOutcome(w, stat.team);
@@ -158,6 +174,37 @@ export class GamesService {
 		}
 
 		return { match, playerStats: savedPlayerStats };
+	}
+
+	private async upsertFootballAggregateStats(
+		userId: number,
+		goalsDelta: number,
+		assistsDelta: number,
+		incrementMvp: boolean,
+	): Promise<void> {
+		const user = await this.userRepository.findOne({
+			where: { id: userId },
+		});
+		if (!user) return;
+
+		let stats = await this.footballStatsRepository.findOne({
+			where: { user: { id: userId } },
+		});
+
+		if (!stats) {
+			stats = this.footballStatsRepository.create({
+				user,
+				goals: goalsDelta,
+				assists: assistsDelta,
+				mvp: incrementMvp ? 1 : 0,
+			});
+		} else {
+			stats.goals += goalsDelta;
+			stats.assists += assistsDelta;
+			if (incrementMvp) stats.mvp += 1;
+		}
+
+		await this.footballStatsRepository.save(stats);
 	}
 
 	private footballMatchOutcome(
@@ -202,6 +249,8 @@ export class GamesService {
 
 		const total = await baseQb.clone().getCount();
 
+		const tableName = this.explodingKittensResultsRepository.metadata.tableName;
+
 		const data = await baseQb
 			.clone()
 			.select("m.blueScore", "blueScore")
@@ -209,6 +258,24 @@ export class GamesService {
 			.addSelect(
 				"CASE WHEN m.winner::text = fpm.team::text THEN true ELSE false END",
 				"isWinner",
+			)
+			.addSelect(
+				`(
+					SELECT json_agg(
+						json_build_object(
+							'score', ekr2.score,
+							'isWinner', ekr2.is_winner,
+							'nickname', users.nickname,
+							'profilePic', users."profilePic",
+							'userId', users.id
+						)
+						ORDER BY ekr2.score
+					)
+					FROM "${tableName}" ekr2
+					inner join users on ekr2.user_id = users.id
+					WHERE ekr2.game_room_id = ekr.game_room_id
+				)`,
+				"game_results",
 			)
 			.orderBy("m.id", "DESC")
 			.skip(skip)
@@ -241,7 +308,8 @@ export class GamesService {
 			.createQueryBuilder("ekr")
 			.innerJoin("ekr.user", "ekr_user")
 			.where("ekr_user.id = :userId", { userId })
-			.select("ekr.score", "score")
+			.select("ekr.id", "id")
+			.addSelect("ekr.score", "score")
 			.addSelect("ekr.playersCount", "players_count")
 			.addSelect("ekr.isWinner", "isWinner")
 			.addSelect(
@@ -249,11 +317,15 @@ export class GamesService {
 					SELECT json_agg(
 						json_build_object(
 							'score', ekr2.score,
-							'isWinner', ekr2.is_winner
+							'isWinner', ekr2.is_winner,
+							'nickname', users.nickname,
+							'profilePic', users."profilePic",
+							'userId', users.id
 						)
 						ORDER BY ekr2.score
 					)
 					FROM "${tableName}" ekr2
+					inner join users on ekr2.user_id = users.id
 					WHERE ekr2.game_room_id = ekr.game_room_id
 				)`,
 				"game_results",
@@ -287,17 +359,22 @@ export class GamesService {
 		);
 		const user = await this.userRepository.findOne({
 			where: {
-				id:userId
-			}
-		})
+				id:userId,
+				
+			},
+			
+		});
 		if (!user) 
 		{
 			throw new NotFoundException('user does not exists')
 		}
-		const matches_stats = user.footballStats;
-
-		const result = {...basic_stats, ...matches_stats};
-		return result;
+		const matches_stats = await this.footballStatsRepository.findOne({
+			where: { user: { id: userId } },
+		});
+		const goals = matches_stats?.goals ?? 0;
+		const assists = matches_stats?.assists ?? 0;
+		const mvp = matches_stats?.mvp ?? 0;
+		return { ...basic_stats, goals, assists, mvp };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
@@ -317,17 +394,6 @@ export class GamesService {
 		return this.getUserExplodingKittensStats(params.userId);
 	}
 
-	// async getLeaderboard(
-	// 	params: GetLeaderboardParamsDto,
-	// 	query: PaginationQueryDto,
-	// ) {
-	// 	// if (params.game === "football")
-	// 	// {
-	// 	// 	return ;
-	// 	// }
-	// 	// return ;
-	// 	return this.
-	// }
 
 
 }

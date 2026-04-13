@@ -184,7 +184,7 @@ export class UserGameProfileService {
 		const data = rows.map((row) => ({
 			id: Number(row.id),
 			nickname: row.nickname || `${row.firstname} ${row.lastname}`,
-			profilePic: row.profilePic ,
+			profilePic: row.profilePic,
 			level: Number(row.level),
 			xp: Number(row.xp),
 			position: Number(row.position),
