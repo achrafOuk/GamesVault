@@ -63,6 +63,7 @@ export class AuthService {
 		const { password: _, ...result } = user;
 		// initialize the achievemnts for each user
 		await this.achievementsService.createUserAchievements(user.id);
+		// await
 		return result;
 	}
 

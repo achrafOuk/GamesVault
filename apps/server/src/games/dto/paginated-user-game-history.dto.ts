@@ -1,15 +1,29 @@
 import { ApiProperty } from "@nestjs/swagger";
 import { PaginationMetaDto } from "./pagination-meta.dto";
+import {
+	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameHistoryRowDto,
+} from "./user-game-history-rows.dto";
 
-export class PaginatedUserGameHistoryDto {
-	@ApiProperty({
-		description:
-			"History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results)",
-		type: "array",
-		items: { type: "object", additionalProperties: true },
-	})
-	data: Array<Record<string, unknown>>;
+/** Paginated football match history for `GET /games/history/football/:userId`. */
+export class PaginatedFootballUserGameHistoryDto {
+	@ApiProperty({ type: [UserFootballGameHistoryRowDto] })
+	data!: UserFootballGameHistoryRowDto[];
 
 	@ApiProperty({ type: () => PaginationMetaDto })
-	meta: PaginationMetaDto;
+	meta!: PaginationMetaDto;
 }
+
+/** Paginated Exploding Kittens history for `GET /games/history/exploding-kittens/:userId`. */
+export class PaginatedExplodingKittensUserGameHistoryDto {
+	@ApiProperty({ type: [UserExplodingKittensGameHistoryRowDto] })
+	data!: UserExplodingKittensGameHistoryRowDto[];
+
+	@ApiProperty({ type: () => PaginationMetaDto })
+	meta!: PaginationMetaDto;
+}
+
+/** Union of the two `GET /games/history/:game/:userId` response shapes (not a separate OpenAPI schema). */
+export type PaginatedUserGameHistoryResponse =
+	| PaginatedFootballUserGameHistoryDto
+	| PaginatedExplodingKittensUserGameHistoryDto;

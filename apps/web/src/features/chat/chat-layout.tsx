@@ -3,6 +3,7 @@
 import { EllipsisVertical, Search, SendHorizontal } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import { useChat } from "@/hooks/useChat";
@@ -26,7 +27,7 @@ export const ChatLayout = () => {
 	return (
 		<div
 			className={
-				"flex min-h-[calc(100vh-150px)] w-full flex-col gap-4 text-foreground md:flex-row md:gap-6"
+				"flex h-[calc(100vh-150px)] w-full flex-col gap-4 overflow-hidden text-foreground md:flex-row md:gap-6"
 			}
 		>
 			<ChatThreadsSidebar
@@ -85,7 +86,7 @@ const ChatThreadsSidebar = ({
 	);
 
 	return (
-		<section className={"flex h-full w-full flex-col bg-background/40 md:w-80"}>
+		<section className={"flex min-h-0 w-full flex-col bg-background/40 md:w-80 md:shrink-0"}>
 			<header
 				className={
 					"mb-4 flex items-center gap-6 border-border/50 border-b px-6 py-4 md:py-5"
@@ -193,9 +194,7 @@ const ChatThreadListItem = ({
 				isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
 			}`}
 		>
-			<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-				<span className={"font-semibold text-white text-xs"}>{initials}</span>
-			</div>
+			<AvatarLink userId={chat.otherUser.id} image={chat.otherUser.image} name={chat.otherUser.username} size={9} />
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<div className={"flex items-center justify-between"}>
 					<span className={"truncate font-medium text-foreground text-xs"}>
@@ -243,9 +242,7 @@ const ChatFriendListItem = ({
 			}
 		>
 			<div className="relative">
-				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-					<span className={"font-semibold text-white text-xs"}>{initials}</span>
-				</div>
+				<AvatarLink userId={friend.id} image={friend.image} name={friend.username} size={9} />
 				{friend.isOnline && (
 					<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 				)}
@@ -296,7 +293,7 @@ const ChatConversation = ({
 
 	return (
 		<section
-			className={"flex flex-1 flex-col border border-border bg-background/40"}
+			className={"flex min-h-0 flex-1 flex-col border border-border bg-background/40"}
 		>
 			<ChatConversationHeader chat={chat} />
 			<ChatMessagesArea
@@ -321,15 +318,7 @@ const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
 			<div className={"flex items-center gap-3"}>
 				<div className="relative">
-					<div
-						className={
-							"flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
-						}
-					>
-						<span className={"font-semibold text-sm text-white"}>
-							{initials}
-						</span>
-					</div>
+					<AvatarLink userId={chat.otherUser.id} image={chat.otherUser.image} name={chat.otherUser.username} size={10} />
 					{chat.otherUser.isOnline && (
 						<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 					)}
@@ -425,7 +414,7 @@ const ChatMessageBubble = ({
 		<div className={`flex gap-2 ${isOwn ? "justify-end" : "justify-start"}`}>
 			<div className="flex flex-col gap-1">
 				<div
-					className={`inline-block max-w-xs px-4 py-2 text-[11px] ${
+					className={`inline-block max-w-xs break-words px-4 py-2 text-[11px] ${
 						isOwn
 							? "rounded-tl-lg rounded-br-lg rounded-bl-lg bg-[#1C2F8D] text-foreground"
 							: "rounded-tr-lg rounded-br-lg rounded-bl-lg bg-white/10 text-muted-foreground"
@@ -492,5 +481,55 @@ const ChatInputBar = ({
 				</button>
 			</div>
 		</form>
+	);
+};
+
+const AvatarLink = ({
+	userId,
+	image,
+	name,
+	size,
+}: {
+	userId: number;
+	image: string | null;
+	name: string;
+	size: 9 | 10;
+}) => {
+	const router = useRouter();
+	const initials = name
+		?.split(/[\s_-]/)
+		.map((p) => p[0])
+		.join("")
+		.toUpperCase()
+		.slice(0, 2);
+
+	const dim = size === 9 ? "h-9 w-9" : "h-10 w-10";
+
+	return (
+		<div
+			role="button"
+			tabIndex={0}
+			onClick={(e) => {
+				e.stopPropagation();
+				router.push(`/profile/${userId}`);
+			}}
+			onKeyDown={(e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.stopPropagation();
+					router.push(`/profile/${userId}`);
+				}
+			}}
+			className={`${dim} shrink-0 cursor-pointer rounded-full focus:outline-none`}
+			title={`View ${name}'s profile`}
+		>
+			{image ? (
+				// eslint-disable-next-line @next/next/no-img-element
+				<img src={image} alt={name} className={`${dim} rounded-full object-cover`} />
+			) : (
+				<div className={`${dim} flex items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500`}>
+					<span className="font-semibold text-white text-xs">{initials}</span>
+				</div>
+			)}
+		</div>
 	);
 };

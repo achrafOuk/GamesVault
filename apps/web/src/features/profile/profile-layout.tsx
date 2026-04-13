@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { FormEvent } from "react";
 import Image from "next/image";
 import { Button } from "@/components/atoms/button";
@@ -23,9 +23,6 @@ import { friendsService, type FriendUser } from "@/services/friends.service";
 const TABS = [
     "Personal Infos",
     "Friends",
-    "Preferences",
-    "Theme",
-    "Security",
 ] as const;
 type Tab = (typeof TABS)[number];
 
@@ -56,7 +53,7 @@ export const ProfileLayout = () => {
         "get",
         "/game/stats/{userId}",
         { params: { path: { userId: me?.id || 0 } } },
-        { enabled: !!me },
+        { enabled: !!me, staleTime: 0 },
     );
     const gameStats = gameStatsData as GameStats | undefined;
 
@@ -86,7 +83,7 @@ export const ProfileLayout = () => {
 
     return (
         <div className="flex w-full flex-col gap-6">
-            <ProfileBanner user={me} level={level} xpCurrent={xpCurrent} />
+            <ProfileBanner user={me} level={level} xpCurrent={xpCurrent} onAvatarUpdate={refetch} />
             <ProfileTabs activeTab={activeTab} onTabChange={setActiveTab} />
             <ProfileTabContent
                 activeTab={activeTab}
@@ -103,11 +100,37 @@ const ProfileBanner = ({
     user,
     level,
     xpCurrent,
+    onAvatarUpdate,
 }: {
     user: UserMe;
     level: number;
     xpCurrent: number;
+    onAvatarUpdate: () => void;
 }) => {
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [uploading, setUploading] = useState(false);
+
+    const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        setUploading(true);
+        try {
+            const base64 = await new Promise<string>((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result as string);
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+            await profileService.updateProfile(user.id, { profilePic: base64 });
+            onAvatarUpdate();
+        } catch {
+            // silent — could add a toast here
+        } finally {
+            setUploading(false);
+            if (fileInputRef.current) fileInputRef.current.value = "";
+        }
+    };
+
     const initials = user.nickname
         .split(/[\s_-]/)
         .map((p) => p[0])
@@ -186,11 +209,10 @@ const ProfileBanner = ({
                 <div className="-mt-12 relative z-10 md:-mt-14">
                     <div className="relative">
                         {user.profilePic ? (
-                            <Image
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
                                 src={user.profilePic}
                                 alt={user.nickname}
-                                width={96}
-                                height={96}
                                 className="h-20 w-20 rounded-full border-4 border-background object-cover md:h-24 md:w-24"
                             />
                         ) : (
@@ -200,11 +222,24 @@ const ProfileBanner = ({
                                 </span>
                             </div>
                         )}
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif"
+                            className="hidden"
+                            onChange={handleFileChange}
+                        />
                         <button
                             type="button"
-                            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white transition-transform hover:scale-110"
+                            disabled={uploading}
+                            onClick={() => fileInputRef.current?.click()}
+                            className="absolute bottom-0 right-0 flex h-7 w-7 items-center justify-center rounded-full bg-primary text-white transition-transform hover:scale-110 disabled:opacity-60"
                         >
-                            <Camera className="h-3.5 w-3.5" />
+                            {uploading ? (
+                                <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                            ) : (
+                                <Camera className="h-3.5 w-3.5" />
+                            )}
                         </button>
                     </div>
                 </div>
@@ -285,12 +320,6 @@ const ProfileTabContent = ({
             return <PersonalInfosTab user={user} onProfileUpdate={onProfileUpdate} />;
         case "Friends":
             return <FriendsTab />;
-        case "Preferences":
-            return <PlaceholderTab label="Preferences" />;
-        case "Theme":
-            return <PlaceholderTab label="Theme" />;
-        case "Security":
-            return <PlaceholderTab label="Security" />;
         default:
             return null;
     }
@@ -366,6 +395,7 @@ const PersonalInfosTab = ({
                                 value={nickname}
                                 onChange={(e) => setNickname(e.target.value)}
                                 className="w-full"
+                                maxLength={50}
                             />
                         </div>
                         <div className="flex flex-col gap-1.5">
@@ -649,7 +679,7 @@ const FriendsTab = () => {
                                 color="gray"
                                 onClick={() =>
                                     doAction("Friend removed", () =>
-                                        friendsService.rejectOrRemove(u.id),
+                                        friendsService.removeFriend(u.id),
                                     )
                                 }
                             />
@@ -788,8 +818,3 @@ const IconButton = ({
 
 /* ─── Placeholder Tab ─── */
 
-const PlaceholderTab = ({ label }: { label: string }) => (
-    <section className="flex h-48 items-center justify-center rounded-xl border border-border bg-background/40">
-        <p className="text-sm text-muted-foreground">{label} settings coming soon</p>
-    </section>
-);

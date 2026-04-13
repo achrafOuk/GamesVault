@@ -6,6 +6,8 @@ import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
+import { FootballPlayerMatchStats } from "./entities/football-playeys-match-stats.entity";
+import { FootballStats } from "./entities/football-stats.entity";
 
 export function gameRouteSlugToGameType(slug: GameRouteSlug): GameType {
 	if (slug === "football") {
@@ -23,6 +25,10 @@ export class UserGameProfileService {
 		private readonly usersGameProfileRepository: Repository<UsersGameProfile>,
 		@InjectRepository(User)
 		private readonly userRepository: Repository<User>,
+
+		@InjectRepository(FootballStats)
+		private readonly footballStatsRepository: Repository<FootballStats>,
+
 	) {}
 
 	/**
@@ -59,6 +65,10 @@ export class UserGameProfileService {
 		if (!user) {
 			throw new NotFoundException("user does not exists");
 		}
+		const result1 = await this.usersGameProfileRepository.find({
+			relations: ['user']
+		 }); 
+		console.log('result 1:', result1)
 		const result = await this.usersGameProfileRepository.findOne({
 			where: { user: { id: userId }, gameType },
 		});
@@ -103,6 +113,20 @@ export class UserGameProfileService {
 			});
 			await this.usersGameProfileRepository.save(profile);
 		}
+		if (gameType === GameType.FOOTBALL) {
+			const existingStats = await this.footballStatsRepository.findOne({
+				where: { user: { id: userId } },
+			});
+			if (!existingStats) {
+				const stats = this.footballStatsRepository.create({
+					assists: 0,
+					goals: 0,
+					mvp: 0,
+					user,
+				});
+				await this.footballStatsRepository.save(stats);
+			}
+		}
 		return profile;
 	}
 
@@ -143,6 +167,7 @@ export class UserGameProfileService {
         ])
         .innerJoin(User, 'u', 'ugp.user_id = u.id')
         .where('ugp.game_type = :game', {game})
+        .andWhere('ugp.user_id = :userId', {userId})
         .getRawOne();
 
         return {...result, xpToNextLevel: this.calculateNeededXpForNextLevel(result.xp)};
@@ -184,7 +209,7 @@ export class UserGameProfileService {
 		const data = rows.map((row) => ({
 			id: Number(row.id),
 			nickname: row.nickname || `${row.firstname} ${row.lastname}`,
-			profilePic: row.profilePic ,
+			profilePic: row.profilePic,
 			level: Number(row.level),
 			xp: Number(row.xp),
 			position: Number(row.position),

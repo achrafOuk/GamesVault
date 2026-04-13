@@ -652,7 +652,7 @@ export interface paths {
         };
         /**
          * User statistics for a game
-         * @description Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.
+         * @description Returns the user's `users_game_profile` row for the game (`statsId`, `gameType`, `win`, `loss`, `played`, `xp`, `level`). When `game` is **football**, the payload also includes **`goals`**, **`assists`**, and **`mvp`**: running totals from `football_stats` (updated when each match is stored). **Exploding Kittens** responses omit those three fields. Returns **404** if the user or their profile row for that game does not exist.
          */
         get: operations["GamesController_getUserStats"];
         put?: never;
@@ -905,6 +905,191 @@ export interface components {
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
         };
+        UserExplodingKittensGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Always `exploding_game` for this response shape
+             * @example exploding_game
+             * @enum {string}
+             */
+            gameType: "exploding_game" | "football";
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+        };
+        UserFootballGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Always `football` for this response shape
+             * @example football
+             * @enum {string}
+             */
+            gameType: "exploding_game" | "football";
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /**
+             * @description Career goals total (updated when each match is stored)
+             * @example 12
+             */
+            goals: number;
+            /**
+             * @description Career assists total (from `football_stats`)
+             * @example 7
+             */
+            assists: number;
+            /**
+             * @description Number of matches where this user was MVP
+             * @example 3
+             */
+            mvp: number;
+        };
+        FootballHistoryTeamPlayerDto: {
+            /**
+             * @description User id
+             * @example 42
+             */
+            userId: number;
+            /**
+             * @description Display name
+             * @example alice
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example https://example.com/a.png
+             */
+            profilePic: Record<string, never> | null;
+        };
+        UserFootballGameHistoryRowDto: {
+            /**
+             * @description Goals scored by the blue team
+             * @example 2
+             */
+            blueScore: number;
+            /**
+             * @description Goals scored by the red team
+             * @example 1
+             */
+            redScore: number;
+            /**
+             * @description Whether the requesting user's team won this match
+             * @example true
+             */
+            isWinner: boolean;
+            /** @description Players assigned to the red team for this room */
+            redTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /** @description Players assigned to the blue team for this room */
+            blueTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
+        ExplodingKittensHistoryGameResultEntryDto: {
+            /**
+             * @description Score for this player in the room
+             * @example 10
+             */
+            score: number;
+            /**
+             * @description Display name
+             * @example bob
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example null
+             */
+            profilePic: Record<string, never> | null;
+            /**
+             * @description User id
+             * @example 7
+             */
+            userId: number;
+        };
+        UserExplodingKittensGameHistoryRowDto: {
+            /**
+             * @description `exploding_kittens_results` row id
+             * @example 100
+             */
+            id: number;
+            /**
+             * @description This user's score in the room
+             * @example 8
+             */
+            score: number;
+            /**
+             * @description Total players in the game room for this match
+             * @example 4
+             */
+            players_count: number;
+            /**
+             * @description Whether this user won the match
+             * @example false
+             */
+            isWinner: boolean;
+            /** @description All players in the room with scores (ordered by score ascending) */
+            game_results: components["schemas"]["ExplodingKittensHistoryGameResultEntryDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
         PaginationMetaDto: {
             /** @description Total number of rows across all pages */
             total: number;
@@ -915,19 +1100,13 @@ export interface components {
             /** @description Total number of pages */
             totalPages: number;
         };
-        PaginatedUserGameHistoryDto: {
-            /** @description History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results) */
-            data: {
-                [key: string]: unknown;
-            }[];
+        PaginatedFootballUserGameHistoryDto: {
+            data: components["schemas"]["UserFootballGameHistoryRowDto"][];
             meta: components["schemas"]["PaginationMetaDto"];
         };
-        UserGameStatDto: {
-            win: number;
-            loss: number;
-            played: number;
-            xp: number;
-            level: number;
+        PaginatedExplodingKittensUserGameHistoryDto: {
+            data: components["schemas"]["UserExplodingKittensGameHistoryRowDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
         };
         LeaderboardEntryDto: {
             /** @description User id */
@@ -1936,13 +2115,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results. */
+            /** @description Schema depends on path `game`: `football` → `PaginatedFootballUserGameHistoryDto` (`data[]` has `blueScore`, `redScore`, `isWinner`, `redTeam`, `blueTeam`, `match_date`); `exploding-kittens` → `PaginatedExplodingKittensUserGameHistoryDto` (`data[]` has `id`, `score`, `players_count`, `isWinner`, `game_results`, `match_date`). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedUserGameHistoryDto"];
+                    "application/json": components["schemas"]["PaginatedFootballUserGameHistoryDto"] | components["schemas"]["PaginatedExplodingKittensUserGameHistoryDto"];
                 };
             };
         };
@@ -1961,13 +2140,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Merged stats object; fields vary by game */
+            /** @description Schema depends on path `game`: `exploding-kittens` → `UserExplodingKittensGameStatDto`; `football` → `UserFootballGameStatDto` (includes `goals`, `assists`, `mvp`). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserGameStatDto"];
+                    "application/json": components["schemas"]["UserExplodingKittensGameStatDto"] | components["schemas"]["UserFootballGameStatDto"];
                 };
             };
         };

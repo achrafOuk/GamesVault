@@ -1,10 +1,12 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import {
+	ApiExtraModels,
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
 	ApiQuery,
 	ApiTags,
+	getSchemaPath,
 } from "@nestjs/swagger";
 import {
 	GAME_ROUTE_SLUGS,
@@ -14,7 +16,10 @@ import { GetLeaderboardParamsDto } from "./dto/get-leaderboard-params.dto";
 import { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
 import { PaginatedLeaderboardDto } from "./dto/paginated-leaderboard.dto";
-import { PaginatedUserGameHistoryDto } from "./dto/paginated-user-game-history.dto";
+import {
+	PaginatedExplodingKittensUserGameHistoryDto,
+	PaginatedFootballUserGameHistoryDto,
+} from "./dto/paginated-user-game-history.dto";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
 import { UserGameProfilePublicDto } from "./dto/user-game-profile-public.dto";
 import { GamesService } from "./games.service";
@@ -22,9 +27,28 @@ import {
 	gameRouteSlugToGameType,
 	UserGameProfileService,
 } from "./user-game-profile.service";
-import { UserGameStatDto } from "./dto/get-user-game-stats.dto";
+import {
+	UserExplodingKittensGameStatDto,
+	UserFootballGameStatDto,
+} from "./dto/get-user-game-stats.dto";
+import {
+	ExplodingKittensHistoryGameResultEntryDto,
+	FootballHistoryTeamPlayerDto,
+	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameHistoryRowDto,
+} from "./dto/user-game-history-rows.dto";
 
 @ApiTags("games")
+@ApiExtraModels(
+	UserExplodingKittensGameStatDto,
+	UserFootballGameStatDto,
+	FootballHistoryTeamPlayerDto,
+	UserFootballGameHistoryRowDto,
+	ExplodingKittensHistoryGameResultEntryDto,
+	UserExplodingKittensGameHistoryRowDto,
+	PaginatedFootballUserGameHistoryDto,
+	PaginatedExplodingKittensUserGameHistoryDto,
+)
 @Controller("games")
 export class GamesController {
 	constructor(
@@ -32,7 +56,7 @@ export class GamesController {
 		private readonly usergameprofile: UserGameProfileService,
 	) {}
 
-	@Get("result/:game/:roomId")
+	@Get("result/:roomId")
 	@ApiOperation({
 		summary: "Match result for a room",
 		description:
@@ -65,9 +89,14 @@ export class GamesController {
 	})
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
 	@ApiOkResponse({
-		type: PaginatedUserGameHistoryDto,
 		description:
-			"`data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results.",
+			"Schema depends on path `game`: `football` → `PaginatedFootballUserGameHistoryDto` (`data[]` has `blueScore`, `redScore`, `isWinner`, `redTeam`, `blueTeam`, `match_date`); `exploding-kittens` → `PaginatedExplodingKittensUserGameHistoryDto` (`data[]` has `id`, `score`, `players_count`, `isWinner`, `game_results`, `match_date`).",
+		schema: {
+			oneOf: [
+				{ $ref: getSchemaPath(PaginatedFootballUserGameHistoryDto) },
+				{ $ref: getSchemaPath(PaginatedExplodingKittensUserGameHistoryDto) },
+			],
+		},
 	})
 	@ApiQuery({
 		name: "page",
@@ -92,7 +121,10 @@ export class GamesController {
 	@ApiOperation({
 		summary: "User statistics for a game",
 		description:
-			"Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.",
+			"Returns the user's `users_game_profile` row for the game (`statsId`, `gameType`, `win`, `loss`, `played`, `xp`, `level`). " +
+			"When `game` is **football**, the payload also includes **`goals`**, **`assists`**, and **`mvp`**: running totals from `football_stats` (updated when each match is stored). " +
+			"**Exploding Kittens** responses omit those three fields. " +
+			"Returns **404** if the user or their profile row for that game does not exist.",
 	})
 	@ApiParam({
 		name: "game",
@@ -101,9 +133,14 @@ export class GamesController {
 	})
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
 	@ApiOkResponse({
-		description: "Merged stats object; fields vary by game",
-		type: UserGameStatDto,
-		schema: { additionalProperties: true },
+		description:
+			"Schema depends on path `game`: `exploding-kittens` → `UserExplodingKittensGameStatDto`; `football` → `UserFootballGameStatDto` (includes `goals`, `assists`, `mvp`).",
+		schema: {
+			oneOf: [
+				{ $ref: getSchemaPath(UserExplodingKittensGameStatDto) },
+				{ $ref: getSchemaPath(UserFootballGameStatDto) },
+			],
+		},
 	})
 	getUserStats(@Param() params: GetUserStatsParamsDto) {
 		return this.gamesService.getUserStats(params);
