@@ -143,6 +143,7 @@ export class UserGameProfileService {
         ])
         .innerJoin(User, 'u', 'ugp.user_id = u.id')
         .where('ugp.game_type = :game', {game})
+        .andWhere('ugp.user_id = :userId', {userId})
         .getRawOne();
 
         return {...result, xpToNextLevel: this.calculateNeededXpForNextLevel(result.xp)};
