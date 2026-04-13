@@ -44,6 +44,7 @@ export class Matches {
 	@ManyToOne(
 		() => User,
 		(user) => user.mvpMatches,
+		{ onDelete: "CASCADE" },
 	)
 	@JoinColumn({ name: "mvp_id" })
 	mvp: User;
