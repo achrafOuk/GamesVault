@@ -72,7 +72,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					<div>
 						<p>Play Time</p>
 						<p className={"font-light text-gray-400 text-xs md:text-sm"}>
-							{gameStats.totalMatches} MATCHES PLAYED
+							{gameStats.played} MATCHES PLAYED
 						</p>
 					</div>
 				</div>
@@ -82,15 +82,15 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					}
 				>
 					<Trophy size={18} />
-					<p>{gameStats.wins} MATCHES WON</p>
+					<p>{gameStats.win} MATCHES WON</p>
 				</div>
 				<div
 					className={"flex items-center gap-2 text-red-400 text-xs md:text-sm"}
 				>
 					<CirclePercent size={18} />
 					<p>
-						{gameStats.totalMatches > 0
-							? Math.round((gameStats.wins / gameStats.totalMatches) * 100)
+						{gameStats.played > 0
+							? Math.round((gameStats.win / gameStats.played) * 100)
 							: 0}
 						% W/R
 					</p>
@@ -101,7 +101,7 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 					}
 				>
 					<Goal size={18} />
-					<p>{gameStats.totalGoals} Goals</p>
+					<p>{0} Goals</p>
 				</div>
 				<Dialog
 					open={isTeamDialogOpen}

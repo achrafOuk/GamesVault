@@ -6,6 +6,7 @@ import UserAchievement from "../entities/user-achivements.entity";
 import { UsersGameProfile } from "../../games/entities/users-game-profile.entity";
 import Achievement from "../entities/achievements.entity";
 import { User } from "../../users/entities/user.entity";
+import { GameType } from "src/games/entities/game-type.enum";
 
 @Injectable()
 export class FootballChecker implements IachievementChecker {
@@ -26,7 +27,7 @@ export class FootballChecker implements IachievementChecker {
     )
     { }
 
-    async loadUserStats(userId: number): Promise<UsersGameProfile | null>
+    async loadUserStats(userId: number, gameType: GameType): Promise<UsersGameProfile | null>
     {
         const user =  await this.userRiposotory
         .findOne({
@@ -39,9 +40,10 @@ export class FootballChecker implements IachievementChecker {
         const result = await this.userGameProfile
         .findOne({
             where:{
-                user:user
+                user:user,
+                gameType: gameType
             },
-            select:['win', 'loss', 'played']
+            select:['statsId','win', 'loss', 'played']
 
         });
         return result;
@@ -53,7 +55,7 @@ export class FootballChecker implements IachievementChecker {
         .achievementRiposotory
         .find({
             where:{
-                game_name:"exploding_kittens"
+                game_name:"football"
             }
         });
         return results;
@@ -93,10 +95,10 @@ export class FootballChecker implements IachievementChecker {
     {
         // load achievemnts
         const achievements =  await this.loadAchievements();
-
+       
         for (const userId of usersId)
         {
-            const userStats = await this.loadUserStats(userId);
+            const userStats = await this.loadUserStats(userId, GameType.FOOTBALL);
             if (!userStats) continue;
             const user = await this.userRiposotory.findOne({
                 where:{
@@ -108,9 +110,12 @@ export class FootballChecker implements IachievementChecker {
             for (const achievement of achievements)
             {
                 // checkAchievement
-                const stat = (achievement.details.includes('Play')) ?userStats.played  : userStats.win;
+                console.log('userStats data:', userStats.played, userStats.win);
+                const stat = (achievement.details.includes('Play')) ? userStats.played  : userStats.win;
+                 console.log('achievements data:', stat,  achievement.condition, userId);
                 if (stat <= achievement.condition)
 				{
+                    // update progress 
 					await this.updateCounter(userId, achievement.id, stat);
 				}
                 const check = this.checkAchievement(stat, achievement);
@@ -123,6 +128,7 @@ export class FootballChecker implements IachievementChecker {
                         obtiened_at: new Date()
                     })
                     .where('user_id = :userId', {userId})
+                    .execute();
                 }
 
                 // if (achievement.details.includes('Play'))

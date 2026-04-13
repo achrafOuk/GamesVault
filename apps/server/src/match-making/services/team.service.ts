@@ -61,7 +61,7 @@ export class TeamService {
     userId: User['id'],
     config: TeamDto['config'],
   ): Promise<TeamDto> {
-    const user = await this.userService.getUserNameById(userId);
+    const user = await this.userService.findOne(userId);
     if (!user) throw new NotFoundException('user does not exist');
 
     const newTeam: TeamDto = {
@@ -69,7 +69,7 @@ export class TeamService {
       players: [
         {
           id: user.id,
-          username: user.firstName,
+          username: user.nickname || user.firstName,
           isLeader: true,
           status: 'ready',
           imgUrl: user.profilePic,

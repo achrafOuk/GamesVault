@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { GameType } from "@/features/game/constants";
 import { $api } from "@/utils/api";
 import {
@@ -15,6 +15,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 	const default_size = game === "kittens" ? 2 : 1;
 	const [size, setSize] = useState<number>(default_size);
 	const [teamId, setTeamId] = useState<number | null>(team_id || null);
+	const [fieldColor, setFieldColor] = useState<"green" | "black">("green");
 	const router = useRouter();
 
 	const queryClient = useQueryClient();
@@ -54,13 +55,16 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 					game_type: "football",
 					time: time,
 					size: size,
+					field_color: fieldColor,
 				};
 
-	const createTeam = useCallback(() => {
+	const createTeam = () => {
 		return create({
-			body: config,
+			body: {
+				game_type: game === "kittens" ? "exploding_game" : "football",
+			},
 		});
-	}, [create, config]);
+	};
 
 	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
 		////////console.log("Received team via socket:", team);
@@ -94,6 +98,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 			setSize(teamQuery.data.config.size);
 			if (teamQuery.data.config.game_type === "football") {
 				setTime(teamQuery.data.config.time);
+				setFieldColor(teamQuery.data.config.field_color);
 			}
 			setTeamId(teamQuery.data.id);
 			joinRoomNamespace("matchmaking", `team-${teamQuery.data.id}`);
@@ -120,5 +125,14 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		////////console.log("Updated team config via API:", config);
 	}, [teamId, inviteData, update, config]);
 
-	return { time, setTime, size, setSize, createTeam, teamQuery };
+	return {
+		time,
+		setTime,
+		size,
+		setSize,
+		fieldColor,
+		setFieldColor,
+		createTeam,
+		teamQuery,
+	};
 };

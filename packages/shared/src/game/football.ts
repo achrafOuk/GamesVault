@@ -90,6 +90,7 @@ export interface Snapshot {
   matchResult?: MatchResult;
   powerups: Powerup[];
   playerEffects: { playerId: number; effects: PlayerEffect[] }[];
+  fieldColor?: 'green' | 'black';
 }
 
 export interface RoomAssignment {

@@ -120,12 +120,17 @@ export class MatchmakingQueueService {
 				result.team1.config.game_type === "football"
 					? (result.team1.config as FootballConfigDto).time
 					: 1;
+			const fieldColor = 
+				result.team1.config.game_type === "football"
+					? (result.team1.config as FootballConfigDto).field_color
+					: undefined;
 			const roomAssignment = this.gameService.createRoomWithTeams(
 				team1PlayerIds,
 				team2PlayerIds,
 				matchDurationMinutes,
 				result.team2.id, // teamAId (blue team)
 				result.team1.id, // teamBId (red team)
+				fieldColor as 'green' | 'black',
 			);
 			result.roomId = roomAssignment.roomId;
 			} else if (result && result.team1) {

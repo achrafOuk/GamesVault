@@ -30,6 +30,13 @@ import { ExplosionKittensConfigDto } from './dto/ExplosionKittensConfig.dto';
 import { CurrentUser } from 'src/auth/decorators/current-user.decorator';
 import type { Request } from 'express';
 import { UsersSessionService } from '../users/users-session.service';
+import { DEFAULT_EXPLOADING_KITTENS_CONFIG, DEFAULT_FOOTBALL_CONFIG } from './constants';
+import { GameTypeDto } from './dto/gameType.dto';
+
+
+
+
+
 
 export class SuccessResponseDto {
   @ApiProperty({ example: true })
@@ -59,17 +66,19 @@ export class MatchMakingController {
     description: 'Team created',
     type: TeamDto,
   })
+  @ApiBody({ type: GameTypeDto })
   public async getTeam(
     @CurrentUser() user: { id: number },
-    @Body() body: TeamDto['config'],
+    @Body() body: GameTypeDto,
   ) {
     const userId = user.id;
+    const config: TeamDto['config'] = body.game_type === 'football' ? DEFAULT_FOOTBALL_CONFIG : DEFAULT_EXPLOADING_KITTENS_CONFIG;
     let team = await this.teamService.getUserTeam(user.id);
     if (team)
     {
       return team;
     }
-    return await this.teamService.createTeam(userId, body);
+    return await this.teamService.createTeam(userId, config);
   }
 
   @Get('/team')

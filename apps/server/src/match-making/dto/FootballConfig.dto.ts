@@ -13,6 +13,10 @@ export class FootballConfigDto {
 	@Max(5)
 	size: number;
 
+	@ApiProperty({ enum: ["green", "black"] })
+	@IsIn(["green", "black"])
+	field_color: "green" | "black";
+
 	@ApiProperty()
 	@IsInt()
 	@Min(1)
