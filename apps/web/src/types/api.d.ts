@@ -652,7 +652,7 @@ export interface paths {
         };
         /**
          * User statistics for a game
-         * @description Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.
+         * @description Returns the user's `users_game_profile` row for the game (`statsId`, `gameType`, `win`, `loss`, `played`, `xp`, `level`). When `game` is **football**, the payload also includes **`goals`**, **`assists`**, and **`mvp`**: running totals from `football_stats` (updated when each match is stored). **Exploding Kittens** responses omit those three fields. Returns **404** if the user or their profile row for that game does not exist.
          */
         get: operations["GamesController_getUserStats"];
         put?: never;
@@ -905,6 +905,97 @@ export interface components {
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
         };
+        UserExplodingKittensGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Always `exploding_game` for this response shape
+             * @example exploding_game
+             * @enum {string}
+             */
+            gameType: "exploding_game" | "football";
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+        };
+        UserFootballGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Always `football` for this response shape
+             * @example football
+             * @enum {string}
+             */
+            gameType: "exploding_game" | "football";
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /**
+             * @description Career goals total (updated when each match is stored)
+             * @example 12
+             */
+            goals: number;
+            /**
+             * @description Career assists total (from `football_stats`)
+             * @example 7
+             */
+            assists: number;
+            /**
+             * @description Number of matches where this user was MVP
+             * @example 3
+             */
+            mvp: number;
+        };
         PaginationMetaDto: {
             /** @description Total number of rows across all pages */
             total: number;
@@ -921,13 +1012,6 @@ export interface components {
                 [key: string]: unknown;
             }[];
             meta: components["schemas"]["PaginationMetaDto"];
-        };
-        UserGameStatDto: {
-            win: number;
-            loss: number;
-            played: number;
-            xp: number;
-            level: number;
         };
         LeaderboardEntryDto: {
             /** @description User id */
@@ -1961,13 +2045,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Merged stats object; fields vary by game */
+            /** @description Schema depends on path `game`: `exploding-kittens` → `UserExplodingKittensGameStatDto`; `football` → `UserFootballGameStatDto` (includes `goals`, `assists`, `mvp`). */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserGameStatDto"];
+                    "application/json": components["schemas"]["UserExplodingKittensGameStatDto"] | components["schemas"]["UserFootballGameStatDto"];
                 };
             };
         };
