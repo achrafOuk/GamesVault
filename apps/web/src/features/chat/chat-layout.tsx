@@ -3,6 +3,7 @@
 import { EllipsisVertical, Search, SendHorizontal } from "lucide-react";
 import type { FormEvent } from "react";
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import { useChat } from "@/hooks/useChat";
@@ -193,14 +194,7 @@ const ChatThreadListItem = ({
 				isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
 			}`}
 		>
-			{chat.otherUser.image ? (
-				// eslint-disable-next-line @next/next/no-img-element
-				<img src={chat.otherUser.image} alt={chat.otherUser.username} className="h-9 w-9 rounded-full object-cover" />
-			) : (
-				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-					<span className={"font-semibold text-white text-xs"}>{initials}</span>
-				</div>
-			)}
+			<AvatarLink userId={chat.otherUser.id} image={chat.otherUser.image} name={chat.otherUser.username} size={9} />
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<div className={"flex items-center justify-between"}>
 					<span className={"truncate font-medium text-foreground text-xs"}>
@@ -248,14 +242,7 @@ const ChatFriendListItem = ({
 			}
 		>
 			<div className="relative">
-				{friend.image ? (
-					// eslint-disable-next-line @next/next/no-img-element
-					<img src={friend.image} alt={friend.username} className="h-9 w-9 rounded-full object-cover" />
-				) : (
-					<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-						<span className={"font-semibold text-white text-xs"}>{initials}</span>
-					</div>
-				)}
+				<AvatarLink userId={friend.id} image={friend.image} name={friend.username} size={9} />
 				{friend.isOnline && (
 					<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 				)}
@@ -331,16 +318,7 @@ const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
 			<div className={"flex items-center gap-3"}>
 				<div className="relative">
-					{chat.otherUser.image ? (
-						// eslint-disable-next-line @next/next/no-img-element
-						<img src={chat.otherUser.image} alt={chat.otherUser.username} className="h-10 w-10 rounded-full object-cover" />
-					) : (
-						<div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-							<span className={"font-semibold text-sm text-white"}>
-								{initials}
-							</span>
-						</div>
-					)}
+					<AvatarLink userId={chat.otherUser.id} image={chat.otherUser.image} name={chat.otherUser.username} size={10} />
 					{chat.otherUser.isOnline && (
 						<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 					)}
@@ -503,5 +481,55 @@ const ChatInputBar = ({
 				</button>
 			</div>
 		</form>
+	);
+};
+
+const AvatarLink = ({
+	userId,
+	image,
+	name,
+	size,
+}: {
+	userId: number;
+	image: string | null;
+	name: string;
+	size: 9 | 10;
+}) => {
+	const router = useRouter();
+	const initials = name
+		?.split(/[\s_-]/)
+		.map((p) => p[0])
+		.join("")
+		.toUpperCase()
+		.slice(0, 2);
+
+	const dim = size === 9 ? "h-9 w-9" : "h-10 w-10";
+
+	return (
+		<div
+			role="button"
+			tabIndex={0}
+			onClick={(e) => {
+				e.stopPropagation();
+				router.push(`/profile/${userId}`);
+			}}
+			onKeyDown={(e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.stopPropagation();
+					router.push(`/profile/${userId}`);
+				}
+			}}
+			className={`${dim} shrink-0 cursor-pointer rounded-full focus:outline-none`}
+			title={`View ${name}'s profile`}
+		>
+			{image ? (
+				// eslint-disable-next-line @next/next/no-img-element
+				<img src={image} alt={name} className={`${dim} rounded-full object-cover`} />
+			) : (
+				<div className={`${dim} flex items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500`}>
+					<span className="font-semibold text-white text-xs">{initials}</span>
+				</div>
+			)}
+		</div>
 	);
 };
