@@ -52,6 +52,9 @@ export class AuthService {
 		if (await this.usersService.findByEmail(registerDto.email)) {
 			throw new UnauthorizedException("Email already in use");
 		}
+		if (await this.usersService.findByNickname(registerDto.nickname)) {
+			throw new UnauthorizedException("Nickname already in use");
+		}
 		const user = await this.usersService.create({
 			...registerDto,
 			password: hashedPassword,

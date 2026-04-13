@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
+import { AchievementsService } from '../achievements/achievements.service';
 
 
 @Injectable()
@@ -11,6 +12,7 @@ export class UsersService {
   constructor(
     @InjectRepository(User)
     private usersRepository: Repository<User>,
+    private achievementsService: AchievementsService,
   ) { }
 
   async create(createUserDto: CreateUserDto): Promise<User> {
@@ -24,6 +26,12 @@ export class UsersService {
       select: ['id', 'firstName', 'profilePic',],
     });
 
+  }
+
+  async findByNickname(nickname: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { nickname },
+    });
   }
 
   async findByEmail(email: string): Promise<User | null> {
@@ -120,8 +128,10 @@ export class UsersService {
       firstName: profile.firstName,
       lastName: profile.lastName,
       nickname: profile.email.split('@')[0],
-      profilePic: profile.profilePic ?? undefined,
+      profilePic: profile.profilePic ?? "/header/profile default header.jpg",
     });
-    return this.usersRepository.save(newUser);
+    const savedUser = await this.usersRepository.save(newUser);
+    await this.achievementsService.createUserAchievements(savedUser.id);
+    return savedUser;
   }
 }
