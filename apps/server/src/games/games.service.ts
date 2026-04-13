@@ -106,10 +106,12 @@ export class GamesService {
 	private async storeFootballMatchResult(matchResult: MatchResult) {
 		const room = await this.saveRoom(GameType.FOOTBALL);
 
-		const mvp = await this.userRepository.findOne({
-			where: { id: matchResult.mvpUserId as number },
-		});
-		if (!mvp) return;
+		let mvp: User | null = null;
+		if (matchResult.mvpUserId) {
+			mvp = await this.userRepository.findOne({
+				where: { id: matchResult.mvpUserId as number },
+			});
+		}
 
 		const match = this.matchesRepository.create({
 			gameRoom: room,

@@ -51,7 +51,7 @@ export class ScoreTracker {
     if (blueScore > redScore) winner = 'blue';
 
     let mvpUserId: number | null = null;
-    let bestScore = -1;
+    let bestScore = 0;
     for (const [playerId, stats] of this.stats) {
       const score = stats.goals * 2 + stats.assists;
       if (score > bestScore) {

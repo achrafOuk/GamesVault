@@ -35,7 +35,7 @@ export interface PlayerData {
   position: Coordinates;
   angle: number;
   controller: 'HUMAN' | 'AI';
-  inputBuffer: PlayerInput[];
+  // inputBuffer: PlayerInput[];
   squad_num?: number;
 }
 

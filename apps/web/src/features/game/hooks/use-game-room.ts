@@ -12,6 +12,7 @@ interface UseGameRoomOptions {
 
 interface UseGameRoomReturn {
 	results: MatchResults | null;
+	error: boolean;
 	handleTouchDirection: (direction: ControlDirection | null) => void;
 	handleShoot: (isPressed: boolean) => void;
 }
@@ -24,6 +25,7 @@ export function useGameRoom(options?: UseGameRoomOptions): UseGameRoomReturn {
 	const inputManagerRef = useRef<InputManager | null>(null);
 	const { data: me } = useQuery($api.queryOptions("get", "/auth/me"));
 	const [results, setResults] = useState<MatchResults | null>(null);
+	const [error, setError] = useState(false);
 
 	useEffect(() => {
 		if (!enabled || !roomId || !me?.id || initRef.current) return;
@@ -33,7 +35,9 @@ export function useGameRoom(options?: UseGameRoomOptions): UseGameRoomReturn {
 		let cleanup: (() => void) | undefined;
 		let disposed = false;
 
-		void main(roomId, me.id, inputManager, setResults).then((stop) => {
+		void main(roomId, me.id, inputManager, setResults, false, () => {
+			if (!disposed) setError(true);
+		}).then((stop) => {
 			if (disposed) {
 				stop();
 				return;
@@ -62,16 +66,18 @@ export function useGameRoom(options?: UseGameRoomOptions): UseGameRoomReturn {
 
 	return {
 		results,
+		error,
 		handleTouchDirection,
 		handleShoot,
 	};
 }
 
-export function useSpectateRoom(): { results: MatchResults | null } {
+export function useSpectateRoom(): { results: MatchResults | null; error: boolean } {
 	const params = useParams<{ roomId: string }>();
 	const { roomId } = params;
 	const initRef = useRef(false);
 	const [results, setResults] = useState<MatchResults | null>(null);
+	const [error, setError] = useState(false);
 
 	useEffect(() => {
 		if (!roomId || initRef.current) return;
@@ -80,7 +86,9 @@ export function useSpectateRoom(): { results: MatchResults | null } {
 		let cleanup: (() => void) | undefined;
 		let disposed = false;
 
-		void main(roomId, 0, inputManager, setResults, true).then((stop) => {
+		void main(roomId, 0, inputManager, setResults, true, () => {
+			if (!disposed) setError(true);
+		}).then((stop) => {
 			if (disposed) {
 				stop();
 				return;
@@ -95,5 +103,5 @@ export function useSpectateRoom(): { results: MatchResults | null } {
 		};
 	}, [roomId]);
 
-	return { results };
+	return { results, error };
 }

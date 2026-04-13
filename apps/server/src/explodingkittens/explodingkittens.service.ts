@@ -64,6 +64,20 @@ export class ExplodingkittensService {
 		return this.rooms.get(roomId);
 	}
 
+	// put this in match making service later
+	public getActivePlayerRoom(playerId: number)
+	{
+		for (const [roomId, room] of this.rooms) {
+			const isPlayerRoom = room
+				.getRoomPlayers()
+				.findIndex((player) => player.id === playerId && player.status !== "dead" && player.status !== "offline");
+			if (isPlayerRoom !== -1) {
+				return roomId;
+			}
+		}
+		return undefined;
+	}
+
 	public getPlayerRoom(playerId: number) {
 		for (const [roomId, room] of this.rooms) {
 			const isPlayerRoom = room

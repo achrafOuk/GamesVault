@@ -17,8 +17,8 @@ import {
   GOAL_CELEBRATION_SECONDS,
   KICKOFF_COUNTDOWN_SECONDS,
   GOLDEN_GOAL_BANNER_SECONDS,
-  INPUT_BUFFER_CAP,
   MATCH_DISPLAY_TOTAL_SECONDS,
+  MATCH_EXTRA_TIME_TOTAL_SECONDS,
   FORFEIT_SCORE,
 } from '../constants/game';
 import { applyPlayerBallInteractions } from '../interactions/player.interactions';
@@ -42,13 +42,15 @@ export class Room {
   private interval: NodeJS.Timeout | null;
   private pendingGoldenGoalEnd: boolean;
   private readonly onGameEnd: (room: Room) => void;
+  private readonly onTick: (room: Room) => void;
   public readonly teamAId?: number;
   public readonly teamBId?: number;
   public readonly fieldColor: 'green' | 'black';
 
-  constructor(onGameEnd: (room: Room) => void, config?: RoomConfig) {
+  constructor(onGameEnd: (room: Room) => void, onTick: (room: Room) => void, config?: RoomConfig) {
     const matchDurationMinutes = config?.matchDurationMinutes ?? 1;
     this.onGameEnd = onGameEnd;
+    this.onTick = onTick;
     this.teamAId = config?.teamAId;
     this.teamBId = config?.teamBId;
     this.fieldColor = config?.fieldColor ?? 'green';
@@ -107,10 +109,7 @@ export class Room {
   receiveInput(player_id: number, input: PlayerInput): void {
     const player = this.players.get(player_id);
     if (!player) return;
-    player.inputBuffer.push(input);
-    if (player.inputBuffer.length > INPUT_BUFFER_CAP) {
-      player.inputBuffer.shift();
-    }
+    player.currentInput = input;
   }
 
   setPlayerOnline(player_id: number, online: boolean): void {
@@ -263,6 +262,7 @@ export class Room {
     this.tickBall();
     this.powerups.checkCollisions(this.players, this.clock.currentTick);
     this.checkRegulationEnd();
+    this.onTick(this);
   }
 
   private tickCountdowns(): boolean {
@@ -284,7 +284,7 @@ export class Room {
   private tickPlayers(): void {
     for (const [id, player] of this.players) {
       if (player.quit) continue;
-      const input = player.inputBuffer.shift();
+      const input = player.currentInput;
       if (this.isFrozen()) continue;
       this.applyInputs(id, player, input);
       for (const [, other] of this.players) {
@@ -305,7 +305,12 @@ export class Room {
   }
 
   private checkRegulationEnd(): void {
-    if (this.phase === 'golden-goal') return;
+    if (this.phase === 'golden-goal') {
+      if (this.getTime() >= MATCH_EXTRA_TIME_TOTAL_SECONDS) {
+        this.endGame();
+      }
+      return;
+    }
     if (this.getTime() < MATCH_DISPLAY_TOTAL_SECONDS) return;
 
     if (this.teams.A.getGoals() === this.teams.B.getGoals()) {

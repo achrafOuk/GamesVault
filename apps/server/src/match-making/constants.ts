@@ -2,8 +2,8 @@ import { TeamDto } from "./dto/team.dto"
 
 export const DEFAULT_FOOTBALL_CONFIG: TeamDto['config'] = {
   game_type: 'football',
-  size: 2,
-  time: 5,
+  size: 1,
+  time: 1,
   field_color: 'green',
 }
 
