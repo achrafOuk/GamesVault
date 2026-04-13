@@ -193,9 +193,14 @@ const ChatThreadListItem = ({
 				isSelected ? "bg-accent text-foreground" : "text-muted-foreground"
 			}`}
 		>
-			<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-				<span className={"font-semibold text-white text-xs"}>{initials}</span>
-			</div>
+			{chat.otherUser.image ? (
+				// eslint-disable-next-line @next/next/no-img-element
+				<img src={chat.otherUser.image} alt={chat.otherUser.username} className="h-9 w-9 rounded-full object-cover" />
+			) : (
+				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
+					<span className={"font-semibold text-white text-xs"}>{initials}</span>
+				</div>
+			)}
 			<div className={"flex flex-1 flex-col overflow-hidden"}>
 				<div className={"flex items-center justify-between"}>
 					<span className={"truncate font-medium text-foreground text-xs"}>
@@ -243,9 +248,14 @@ const ChatFriendListItem = ({
 			}
 		>
 			<div className="relative">
-				<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
-					<span className={"font-semibold text-white text-xs"}>{initials}</span>
-				</div>
+				{friend.image ? (
+					// eslint-disable-next-line @next/next/no-img-element
+					<img src={friend.image} alt={friend.username} className="h-9 w-9 rounded-full object-cover" />
+				) : (
+					<div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
+						<span className={"font-semibold text-white text-xs"}>{initials}</span>
+					</div>
+				)}
 				{friend.isOnline && (
 					<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 				)}
@@ -321,15 +331,16 @@ const ChatConversationHeader = ({ chat }: { chat: ChatThread }) => {
 		<header className={"flex items-center justify-between border-b px-6 py-4"}>
 			<div className={"flex items-center gap-3"}>
 				<div className="relative">
-					<div
-						className={
-							"flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500"
-						}
-					>
-						<span className={"font-semibold text-sm text-white"}>
-							{initials}
-						</span>
-					</div>
+					{chat.otherUser.image ? (
+						// eslint-disable-next-line @next/next/no-img-element
+						<img src={chat.otherUser.image} alt={chat.otherUser.username} className="h-10 w-10 rounded-full object-cover" />
+					) : (
+						<div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-pink-500">
+							<span className={"font-semibold text-sm text-white"}>
+								{initials}
+							</span>
+						</div>
+					)}
 					{chat.otherUser.isOnline && (
 						<span className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full border-2 border-background bg-green-500" />
 					)}
