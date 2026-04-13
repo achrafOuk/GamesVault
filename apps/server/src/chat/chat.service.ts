@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Chat } from './entities/chat.entity';
 import { Message } from './entities/message.entity';
+import { BlocklistService } from '../blocklist/blocklist.service';
 
 @Injectable()
 export class ChatService {
@@ -11,6 +12,7 @@ export class ChatService {
         private chatRepository: Repository<Chat>,
         @InjectRepository(Message)
         private messageRepository: Repository<Message>,
+        private blocklistService: BlocklistService,
     ) { }
 
     async getUserChats(userId: number) {
@@ -70,6 +72,10 @@ export class ChatService {
     async getOrCreateChat(userId: number, otherUserId: number) {
         if (userId === otherUserId) {
             throw new ForbiddenException('Cannot start a chat with yourself');
+        }
+
+        if (await this.blocklistService.isBlocked(userId, otherUserId)) {
+            throw new ForbiddenException('Cannot start a chat with a blocked user');
         }
 
         // Check for existing chat (either direction)
@@ -151,6 +157,11 @@ export class ChatService {
         }
         if (chat.user1Id !== senderId && chat.user2Id !== senderId) {
             throw new ForbiddenException('You are not a member of this chat');
+        }
+
+        const recipientId = chat.user1Id === senderId ? chat.user2Id : chat.user1Id;
+        if (await this.blocklistService.isBlocked(senderId, recipientId)) {
+            throw new ForbiddenException('Cannot send a message to a blocked user');
         }
 
         const message = this.messageRepository.create({

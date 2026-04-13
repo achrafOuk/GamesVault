@@ -10,7 +10,7 @@ function getAuthHeaders(): Record<string, string> {
 export const profileService = {
     updateProfile: async (
         userId: number,
-        data: { nickname?: string; email?: string; quote?: string },
+        data: { nickname?: string; email?: string; quote?: string; profilePic?: string },
     ): Promise<void> => {
         const response = await fetch(`${API_URL}/users/${userId}`, {
             method: "PATCH",

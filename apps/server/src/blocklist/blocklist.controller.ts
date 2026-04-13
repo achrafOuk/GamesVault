@@ -11,22 +11,22 @@ export class BlocklistController {
 
     @Post()
     blockUser(
-        @CurrentUser() user: { userId: number },
+        @CurrentUser() user: { id: number },
         @Body() blockUserDto: BlockUserDto,
     ) {
-        return this.blocklistService.blockUser(user.userId, blockUserDto.blocked_user_id);
+        return this.blocklistService.blockUser(user.id, blockUserDto.blocked_user_id);
     }
 
     @Delete(':id')
     unblockUser(
-        @CurrentUser() user: { userId: number },
+        @CurrentUser() user: { id: number },
         @Param('id', ParseIntPipe) blockedUserId: number,
     ) {
-        return this.blocklistService.unblockUser(user.userId, blockedUserId);
+        return this.blocklistService.unblockUser(user.id, blockedUserId);
     }
 
     @Get()
-    getBlockedUsers(@CurrentUser() user: { userId: number }) {
-        return this.blocklistService.getBlockedUsers(user.userId);
+    getBlockedUsers(@CurrentUser() user: { id: number }) {
+        return this.blocklistService.getBlockedUsers(user.id);
     }
 }

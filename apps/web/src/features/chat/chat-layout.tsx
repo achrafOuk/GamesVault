@@ -26,7 +26,7 @@ export const ChatLayout = () => {
 	return (
 		<div
 			className={
-				"flex min-h-[calc(100vh-150px)] w-full flex-col gap-4 text-foreground md:flex-row md:gap-6"
+				"flex h-[calc(100vh-150px)] w-full flex-col gap-4 overflow-hidden text-foreground md:flex-row md:gap-6"
 			}
 		>
 			<ChatThreadsSidebar
@@ -85,7 +85,7 @@ const ChatThreadsSidebar = ({
 	);
 
 	return (
-		<section className={"flex h-full w-full flex-col bg-background/40 md:w-80"}>
+		<section className={"flex min-h-0 w-full flex-col bg-background/40 md:w-80 md:shrink-0"}>
 			<header
 				className={
 					"mb-4 flex items-center gap-6 border-border/50 border-b px-6 py-4 md:py-5"
@@ -296,7 +296,7 @@ const ChatConversation = ({
 
 	return (
 		<section
-			className={"flex flex-1 flex-col border border-border bg-background/40"}
+			className={"flex min-h-0 flex-1 flex-col border border-border bg-background/40"}
 		>
 			<ChatConversationHeader chat={chat} />
 			<ChatMessagesArea
@@ -425,7 +425,7 @@ const ChatMessageBubble = ({
 		<div className={`flex gap-2 ${isOwn ? "justify-end" : "justify-start"}`}>
 			<div className="flex flex-col gap-1">
 				<div
-					className={`inline-block max-w-xs px-4 py-2 text-[11px] ${
+					className={`inline-block max-w-xs break-words px-4 py-2 text-[11px] ${
 						isOwn
 							? "rounded-tl-lg rounded-br-lg rounded-bl-lg bg-[#1C2F8D] text-foreground"
 							: "rounded-tr-lg rounded-br-lg rounded-bl-lg bg-white/10 text-muted-foreground"
