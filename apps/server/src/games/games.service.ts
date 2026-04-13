@@ -282,6 +282,8 @@ export class GamesService {
 			)
 			.addSelect(teamRosterSubquery(Team.RED), "redTeam")
 			.addSelect(teamRosterSubquery(Team.BLUE), "blueTeam")
+			.innerJoin(GameRoom, 'gm', 'm.game_room_id = gm.id')
+			.addSelect('gm.created_at as match_date')
 			.orderBy("m.id", "DESC")
 			.skip(skip)
 			.take(limit)
