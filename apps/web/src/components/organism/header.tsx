@@ -1,7 +1,6 @@
 
 import { Bell, Check, X, Pencil } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
-import Image from "next/image";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useNotifications } from "@/hooks/use-notifications";
@@ -404,23 +403,12 @@ export const Header: React.FC<HeaderProps> = ({
 								</div>
 							</div>
 						)}
-						{profilePic ? (
-							<Image
-								src={profilePic}
-								alt={nickname}
-								width={44}
-								height={44}
-								className="rounded-full object-cover"
-							/>
-						) : (
-							<Image
-								src="/header/profile default header.jpg"
-								alt="Default avatar"
-								width={44}
-								height={44}
-								className="rounded-full object-cover"
-							/>
-						)}
+						{/* eslint-disable-next-line @next/next/no-img-element */}
+						<img
+							src={profilePic ?? "/header/profile default header.jpg"}
+							alt={nickname ?? "Avatar"}
+							className="h-11 w-11 rounded-full object-cover"
+						/>
 						<button
 							type="button"
 							onClick={() => {

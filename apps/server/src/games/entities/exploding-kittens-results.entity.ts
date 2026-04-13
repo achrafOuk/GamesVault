@@ -18,6 +18,7 @@ export class ExplodingKittensResults {
 	@ManyToOne(
 		() => User,
 		(user) => user.ek_player_stats,
+		{ onDelete: "CASCADE" },
 	)
 	@JoinColumn({ name: "user_id" })
 	user: User;

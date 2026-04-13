@@ -24,6 +24,7 @@ export default class UserAchievement
     @ManyToOne(
 		() => User,
 		(user) => user.achievements,
+		{ onDelete: "CASCADE" },
 	)
 	@JoinColumn({ name: "user_id" })
 	user: User;

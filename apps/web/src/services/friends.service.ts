@@ -65,6 +65,13 @@ export const friendsService = {
         });
     },
 
+    removeFriend: async (userId: number): Promise<{ success: boolean }> => {
+        return apiClient(`/friends/${userId}`, {
+            method: 'DELETE',
+            headers: getAuthHeaders(),
+        });
+    },
+
     getBlocked: async (): Promise<FriendUser[]> => {
         const users = await apiClient<any[]>('/blocklist', { headers: getAuthHeaders() });
         return users.map(mapUser);

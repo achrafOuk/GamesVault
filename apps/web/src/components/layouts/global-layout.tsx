@@ -61,7 +61,7 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 		"get",
 		"/game/stats/{userId}",
 		{ params: { path: { userId: me?.id || 0 } } },
-		{ enabled: !!me },
+		{ enabled: !!me, staleTime: 0 },
 	);
 
 	const level = gameStats

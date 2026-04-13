@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { MatchResult, Player } from "@ft_transcendence/shared";
+import { MatchResult, Player} from "@ft_transcendence/shared";
 import type { GetGameResultParamsDto } from "./dto/get-game-result-params.dto";
 import type { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import type { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
@@ -18,6 +18,7 @@ import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
 import { UserGameProfileService } from "./user-game-profile.service";
 import type { MatchWinner } from "@ft_transcendence/shared";
+import { Match } from "../game/entities/match.entity";
 
 export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'name' | 'order'>[]}
 		| {game: "football", data: MatchResult}
@@ -42,8 +43,30 @@ export class GamesService {
 		private readonly userGameProfileService: UserGameProfileService,
 	) {}
 
+	private async getFootballResult(roomId: number)
+	{
+
+	}
+
+	private async getExplodingKIttensResult(roomId: number)
+	{
+
+	}
+
 	async getGameResult(_params: GetGameResultParamsDto)
 	{
+		const roomId = _params.roomId;
+		const room = await this.gameRoomRepository.findOne({
+			where:{
+				id: roomId
+			}
+		});
+		if (!room)
+		{
+			throw new NotFoundException('Room does not exists');
+		}
+		console.log('room', room.game_type === GameType.EXPLODING_GAME)
+
 	}
 
 	private async saveRoom(game: GameType) {
@@ -145,6 +168,22 @@ export class GamesService {
 				? await this.footballPlayerMatchStatsRepository.save(statsEntities)
 				: [];
 
+		const mvpUserId = matchResult.mvpUserId as number;
+		for (const stat of matchResult.playerStats) {
+			await this.upsertFootballAggregateStats(
+				stat.userId,
+				stat.goals,
+				stat.assists,
+				stat.userId === mvpUserId,
+			);
+		}
+		const mvpInPlayerStats = matchResult.playerStats.some(
+			(s) => s.userId === mvpUserId,
+		);
+		if (!mvpInPlayerStats) {
+			await this.upsertFootballAggregateStats(mvpUserId, 0, 0, true);
+		}
+
 		const w = matchResult.winner;
 		for (const stat of matchResult.playerStats) {
 			const outcome = this.footballMatchOutcome(w, stat.team);
@@ -160,6 +199,37 @@ export class GamesService {
 		}
 
 		return { match, playerStats: savedPlayerStats };
+	}
+
+	private async upsertFootballAggregateStats(
+		userId: number,
+		goalsDelta: number,
+		assistsDelta: number,
+		incrementMvp: boolean,
+	): Promise<void> {
+		const user = await this.userRepository.findOne({
+			where: { id: userId },
+		});
+		if (!user) return;
+
+		let stats = await this.footballStatsRepository.findOne({
+			where: { user: { id: userId } },
+		});
+
+		if (!stats) {
+			stats = this.footballStatsRepository.create({
+				user,
+				goals: goalsDelta,
+				assists: assistsDelta,
+				mvp: incrementMvp ? 1 : 0,
+			});
+		} else {
+			stats.goals += goalsDelta;
+			stats.assists += assistsDelta;
+			if (incrementMvp) stats.mvp += 1;
+		}
+
+		await this.footballStatsRepository.save(stats);
 	}
 
 	private footballMatchOutcome(
@@ -204,6 +274,26 @@ export class GamesService {
 
 		const total = await baseQb.clone().getCount();
 
+		const fpsTable =
+			this.footballPlayerMatchStatsRepository.metadata.tableName;
+
+		const teamRosterSubquery = (team: Team) => `(
+			SELECT COALESCE(
+				json_agg(
+					json_build_object(
+						'userId', u.id,
+						'nickname', u.nickname,
+						'profilePic', u."profilePic"
+					)
+					ORDER BY u.id
+				),
+				'[]'::json
+			)
+			FROM "${fpsTable}" fps
+			INNER JOIN users u ON u.id = fps.user_id
+			WHERE fps.game_room_id = m.game_room_id AND fps.team = '${team}'
+		)`;
+
 		const data = await baseQb
 			.clone()
 			.select("m.blueScore", "blueScore")
@@ -212,6 +302,10 @@ export class GamesService {
 				"CASE WHEN m.winner::text = fpm.team::text THEN true ELSE false END",
 				"isWinner",
 			)
+			.addSelect(teamRosterSubquery(Team.RED), "redTeam")
+			.addSelect(teamRosterSubquery(Team.BLUE), "blueTeam")
+			.innerJoin(GameRoom, 'gm', 'm.game_room_id = gm.id')
+			.addSelect('gm.created_at as match_date')
 			.orderBy("m.id", "DESC")
 			.skip(skip)
 			.take(limit)
@@ -242,8 +336,10 @@ export class GamesService {
 		const data = await this.explodingKittensResultsRepository
 			.createQueryBuilder("ekr")
 			.innerJoin("ekr.user", "ekr_user")
+			.innerJoin(GameRoom, 'gm', 'ekr.game_room_id = gm.id')
 			.where("ekr_user.id = :userId", { userId })
-			.select("ekr.score", "score")
+			.select("ekr.id", "id")
+			.addSelect("ekr.score", "score")
 			.addSelect("ekr.playersCount", "players_count")
 			.addSelect("ekr.isWinner", "isWinner")
 			.addSelect(
@@ -251,15 +347,19 @@ export class GamesService {
 					SELECT json_agg(
 						json_build_object(
 							'score', ekr2.score,
-							'isWinner', ekr2.is_winner
+							'nickname', users.nickname,
+							'profilePic', users."profilePic",
+							'userId', users.id
 						)
 						ORDER BY ekr2.score
 					)
 					FROM "${tableName}" ekr2
+					inner join users on ekr2.user_id = users.id
 					WHERE ekr2.game_room_id = ekr.game_room_id
 				)`,
 				"game_results",
 			)
+			.addSelect('gm.created_at as match_date')
 			.orderBy("ekr.id", "DESC")
 			.skip(skip)
 			.take(limit)
@@ -283,28 +383,33 @@ export class GamesService {
 
 	private async getUserFootballStats(userId: number)
 	{
-		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+		const basic_stats = await this.userGameProfileService.findOrCreateProfile(
 			userId,
 			GameType.FOOTBALL,
 		);
 		const user = await this.userRepository.findOne({
 			where: {
-				id:userId
-			}
-		})
+				id:userId,
+				
+			},
+			
+		});
 		if (!user) 
 		{
 			throw new NotFoundException('user does not exists')
 		}
-		const matches_stats = user.footballStats;
-
-		const result = {...basic_stats, ...matches_stats};
-		return result;
+		const matches_stats = await this.footballStatsRepository.findOne({
+			where: { user: { id: userId } },
+		});
+		const goals = matches_stats?.goals ?? 0;
+		const assists = matches_stats?.assists ?? 0;
+		const mvp = matches_stats?.mvp ?? 0;
+		return { ...basic_stats, goals, assists, mvp };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
 	{
-		const basic_stats = await this.userGameProfileService.getBasicGameStats(
+		const basic_stats = await this.userGameProfileService.findOrCreateProfile(
 			userId,
 			GameType.EXPLODING_GAME,
 		);
@@ -319,17 +424,6 @@ export class GamesService {
 		return this.getUserExplodingKittensStats(params.userId);
 	}
 
-	// async getLeaderboard(
-	// 	params: GetLeaderboardParamsDto,
-	// 	query: PaginationQueryDto,
-	// ) {
-	// 	// if (params.game === "football")
-	// 	// {
-	// 	// 	return ;
-	// 	// }
-	// 	// return ;
-	// 	return this.
-	// }
 
 
 }
