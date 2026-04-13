@@ -52,7 +52,7 @@ export default function Dashboard() {
 							winRate={winRate}
 						/>
 					</div>
-					<LastMatchesSection matches={matchHistory} myId={me.id} />
+					<LastMatchesSection matches={matchHistory} myId={me.id} gameSlug={gameSlug} />
 				</div>
 				<FriendsSidebar friends={friendsList} statusMap={statusMap} />
 			</div>
