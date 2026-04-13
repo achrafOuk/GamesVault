@@ -259,9 +259,7 @@ export class GamesService {
 					json_build_object(
 						'userId', u.id,
 						'nickname', u.nickname,
-						'profilePic', u."profilePic",
-						'goals', fps.goals,
-						'assists', fps.assists
+						'profilePic', u."profilePic"
 					)
 					ORDER BY u.id
 				),
