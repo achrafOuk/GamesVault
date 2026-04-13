@@ -26,6 +26,12 @@ export class UsersService {
 
   }
 
+  async findByNickname(nickname: string): Promise<User | null> {
+    return this.usersRepository.findOne({
+      where: { nickname },
+    });
+  }
+
   async findByEmail(email: string): Promise<User | null> {
     return this.usersRepository.findOne({
       where: { email },
@@ -120,7 +126,7 @@ export class UsersService {
       firstName: profile.firstName,
       lastName: profile.lastName,
       nickname: profile.email.split('@')[0],
-      profilePic: profile.profilePic ?? undefined,
+      profilePic: profile.profilePic ?? "/header/profile default header.jpg",
     });
     return this.usersRepository.save(newUser);
   }

@@ -25,6 +25,7 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 	const [searchOpen, setSearchOpen] = useState(false);
 	const [sentIds, setSentIds] = useState<Set<number>>(new Set());
 	const searchRef = useRef<HTMLDivElement>(null);
+	const searchResultsRef = useRef<HTMLDivElement>(null);
 	const searchButtonRef = useRef<HTMLButtonElement>(null);
 
 	useEffect(() => {
@@ -33,7 +34,8 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 			const target = e.target as Node;
 			if (
 				searchRef.current && !searchRef.current.contains(target) &&
-				searchButtonRef.current && !searchButtonRef.current.contains(target)
+				searchButtonRef.current && !searchButtonRef.current.contains(target) &&
+				(!searchResultsRef.current || !searchResultsRef.current.contains(target))
 			) {
 				setSearchOpen(false);
 				setSearchQuery("");
@@ -157,7 +159,7 @@ export function FriendsSidebar({ friends, statusMap = {} }: FriendsSidebarProps)
 			<div className="relative flex grow flex-col items-center lg:items-stretch gap-1 overflow-y-auto p-1 lg:p-2">
 				{/* Search results — overlay */}
 				{searchQuery.length >= 2 && (
-					<div className="absolute inset-0 z-10 hidden lg:flex flex-col p-2">
+					<div ref={searchResultsRef} className="absolute inset-0 z-10 hidden lg:flex flex-col p-2">
 						<div className="rounded-md border border-purple-400/20 bg-purple-950 p-2">
 						{isSearching ? (
 							<div className="flex items-center justify-center gap-2 p-3 text-gray-500 text-xs">

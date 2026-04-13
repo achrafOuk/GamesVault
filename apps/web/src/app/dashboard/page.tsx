@@ -16,8 +16,20 @@ import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
 export default function Dashboard() {
 	const router = useRouter();
 	const [selectedGameIndex, setSelectedGameIndex] = useState(0);
-	const { me, isLoading, isError, gameStats, matchHistory, friendsList, winRate, level, xpCurrent } =
-		useDashboardData();
+	const selectedGameKey = GAME_KEYS[selectedGameIndex].key;
+	const {
+		me,
+		isLoading,
+		isError,
+		stats,
+		matchHistory,
+		friendsList,
+		winRate,
+		level,
+		xpInLevel,
+		xpForLevel,
+		gameSlug,
+	} = useDashboardData(selectedGameKey);
 
 	const { statusMap } = usePresenceSync({ enabled: !!me });
 
@@ -31,12 +43,12 @@ export default function Dashboard() {
 		<GlobalLayout>
 			<div className="flex h-full gap-4">
 				<div className="flex grow flex-col gap-4">
-					<LevelSection level={level} xpCurrent={xpCurrent} />
+					<LevelSection level={level} xpInLevel={xpInLevel} xpForLevel={xpForLevel} />
 					<div className="flex gap-4">
 						<GameCarousel selectedIndex={selectedGameIndex} onSelect={setSelectedGameIndex} />
 						<GameStatsPanel
-							gameKey={GAME_KEYS[selectedGameIndex].key}
-							stats={gameStats as { totalMatches: number; wins: number; totalGoals: number } | null}
+							gameKey={selectedGameKey}
+							stats={stats}
 							winRate={winRate}
 						/>
 					</div>
