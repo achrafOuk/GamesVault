@@ -10,10 +10,10 @@ import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
 import { GameOptionsSection } from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
-import type { GameStats } from "../../types";
+import type { FootballGameStats, KittensGameStats } from "../../types";
 
 interface GameHeroSectionProps {
-	gameStats: GameStats | null;
+	gameStats: FootballGameStats | KittensGameStats | null;
 }
 
 export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
@@ -95,14 +95,26 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 						% W/R
 					</p>
 				</div>
-				<div
-					className={
-						"flex items-center gap-2 text-green-500 text-xs md:text-sm"
-					}
-				>
-					<Goal size={18} />
-					<p>{0} Goals</p>
-				</div>
+				{gameStats.game_type === "football" && (
+					<div
+						className={
+							"flex items-center gap-2 text-green-500 text-xs md:text-sm"
+						}
+					>
+						<Goal size={18} />
+						<p>{`${gameStats.goals} Goals`}</p>
+					</div>
+				)}
+				{gameStats.game_type === "football" && (
+					<div
+						className={
+							"flex items-center gap-2 text-blue-400 text-xs md:text-sm"
+						}
+					>
+						<Goal size={18} />
+						<p>{`${gameStats.assists} Assists`}</p>
+					</div>
+				)}
 				<Dialog
 					open={isTeamDialogOpen}
 					onOpenChange={setIsTeamDialogOpen}

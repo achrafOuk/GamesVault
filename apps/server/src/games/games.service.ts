@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
-import { MatchResult, Player} from "@ft_transcendence/shared";
+import { MatchResult, Player } from "@ft_transcendence/shared";
 import type { GetGameResultParamsDto } from "./dto/get-game-result-params.dto";
 import type { GetUserGameHistoryParamsDto } from "./dto/get-user-game-history-params.dto";
 import type { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
@@ -18,7 +18,6 @@ import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
 import { UserGameProfileService } from "./user-game-profile.service";
 import type { MatchWinner } from "@ft_transcendence/shared";
-import { Match } from "../game/entities/match.entity";
 
 export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'name' | 'order'>[]}
 		| {game: "football", data: MatchResult}
@@ -404,7 +403,7 @@ export class GamesService {
 		const goals = matches_stats?.goals ?? 0;
 		const assists = matches_stats?.assists ?? 0;
 		const mvp = matches_stats?.mvp ?? 0;
-		return { ...basic_stats, goals, assists, mvp };
+		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
@@ -413,7 +412,7 @@ export class GamesService {
 			userId,
 			GameType.EXPLODING_GAME,
 		);
-		return { ...basic_stats };
+		return { ...basic_stats, game_type: GameType.EXPLODING_GAME };
 	}
 
 	async getUserStats(params: GetUserStatsParamsDto)

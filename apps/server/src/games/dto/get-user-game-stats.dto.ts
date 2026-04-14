@@ -1,20 +1,13 @@
 import { ApiProperty } from "@nestjs/swagger";
-import { GameType } from "../entities/game-type.enum";
+import { IsIn } from "class-validator";
 
-/** Profile counters from `users_game_profile` for Exploding Kittens (`game` route = `exploding-kittens`). */
-export class UserExplodingKittensGameStatDto {
+/** Shared counters from `users_game_profile` (wins, losses, XP, level). */
+class UserGameStatProfileCountersDto {
 	@ApiProperty({
 		description: "Primary key of the `users_game_profile` row",
 		example: 1,
 	})
 	statsId!: number;
-
-	@ApiProperty({
-		enum: GameType,
-		description: "Always `exploding_game` for this response shape",
-		example: GameType.EXPLODING_GAME,
-	})
-	gameType!: GameType;
 
 	@ApiProperty({ description: "Wins recorded for this game", example: 5 })
 	win!: number;
@@ -38,14 +31,18 @@ export class UserExplodingKittensGameStatDto {
 	level!: number;
 }
 
+/** Profile counters from `users_game_profile` for Exploding Kittens (`game` route = `exploding-kittens`). */
+export class UserExplodingKittensGameStatDto extends UserGameStatProfileCountersDto {
+	@ApiProperty({ enum: ["exploding_kittens"] })
+	@IsIn(["exploding_kittens"])
+	game_type!: "exploding_kittens";
+}
+
 /** Same profile counters as exploding-kittens, plus football aggregates from `football_stats` (`game` route = `football`). */
-export class UserFootballGameStatDto extends UserExplodingKittensGameStatDto {
-	@ApiProperty({
-		enum: GameType,
-		description: "Always `football` for this response shape",
-		example: GameType.FOOTBALL,
-	})
-	declare gameType: GameType;
+export class UserFootballGameStatDto extends UserGameStatProfileCountersDto {
+	@ApiProperty({ enum: ["football"] })
+	@IsIn(["football"])
+	game_type!: "football";
 
 	@ApiProperty({
 		description: "Career goals total (updated when each match is stored)",
