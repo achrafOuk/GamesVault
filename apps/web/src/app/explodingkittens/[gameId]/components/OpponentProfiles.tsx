@@ -9,6 +9,7 @@ export interface OpponentProfilesProps {
 
 export function OpponentProfiles({ opponents }: OpponentProfilesProps) {
 	const test_opponents = [];
+	// TODO: remove this
 	for (let i = 0; i < 4; i++) {
 		test_opponents.push({
 			...opponents[0],

@@ -323,11 +323,6 @@ export default function ExplotionKittens() {
 			//////console.log('socket is connected');
 		}
 
-		socket.current.on("game:countdown_update", (data: any) => {
-			//////console.log('countdown update:', data);
-			setPlayersTimeLimit(data);
-		});
-
 		socket.current.on("connect", () => {
 			//////console.log('Connected:', socket.current?.id);
 		});
@@ -380,14 +375,13 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:update", (data: any) => {
-			setOpponents(data.opponents);
+			// setOpponents(data.opponents);
 			setGameState(data.status);
 			setDeck(data.deck);
 			setIsPlayerTurn(data.player.isTurn);
 			setPlayer(data.player);
 			setDiscard(data.discard);
 			if (data.status === "ongoing") setGameReady(true);
-			console.log("update:", data, player?.hand);
 			if (data.player?.status === "waiting_for_favor_card") setAction("favor");
 			else if (data.player?.status === "select_card_to_give")
 				setAction("give_card");
@@ -405,6 +399,11 @@ export default function ExplotionKittens() {
 						: a,
 				);
 			}
+		});
+
+		socket.current.on("game:countdown_update", (data: any) => {
+			console.log("countdown update:", data);
+			setPlayersTimeLimit(data);
 		});
 
 		socket.current.on("game:select_player", (data: any) => {
@@ -567,7 +566,7 @@ export default function ExplotionKittens() {
 		setDrawExplodingKittenCard(null);
 	};
 	if (gameState === "ended") {
-		return <DisplayGameResult gameResult={gameResult as any} />;
+		return <DisplayGameResult gameResult={gameResult} />;
 	}
 
 	const hanldePlayNopeCard = () => {
@@ -586,7 +585,7 @@ export default function ExplotionKittens() {
 					setErrorMessages((prev) => prev.filter((e) => e.id !== id))
 				}
 			/>
-			<div className="flex h-fit w-full flex-col justify-center gap-15 bg-red-300 bg-[url('https://img.freepik.com/free-vector/flat-design-wood-texture-illustration_23-2149273580.jpg?semt=ais_hybrid&w=740&q=80')] bg-repeat-round bg-contain min-h-[70vh]">
+			<div className="flex h-fit w-full flex-col  gap-5 bg-[url('https://img.freepik.com/free-vector/flat-design-wood-texture-illustration_23-2149273580.jpg?semt=ais_hybrid&w=740&q=80')] bg-cover min-h-[70vh]">
 				{!gameReady && <WaitinScreen />}
 
 				{gameReady && (
@@ -622,7 +621,7 @@ export default function ExplotionKittens() {
 						/>
 
 						{canSelectPlayer && !spectatorOnly && (
-							<div className="flex justify-center bg-red-600">
+							<div className="flex justify-center bg-primary">
 								<div>
 									<div>Select a player to active {action} card</div>
 									<div>
@@ -632,6 +631,7 @@ export default function ExplotionKittens() {
 												<Fragment key={opponent.id}>
 													{/* <div key={opponent.id}>{opponent.name}</div> */}
 													<Button
+														className="bg-background!"
 														variant="primary"
 														onClick={() => handleSelectPlayer(opponent.id)}
 													>
@@ -643,22 +643,30 @@ export default function ExplotionKittens() {
 								</div>
 							</div>
 						)}
-
-						<div className="flex flex-col items-center justify-center  ">
-							<CountdownTimer playersTimeLimit={playersTimeLimit} />
-							{action === "select_nope_card_or_not" && (
+						{action === "select_nope_card_or_not" && (
+							<div className="flex flex-col gap-2 items-center justify-center bg-primary">
+								Player activate card
 								<div className="flex flex-row gap-2 items-center justify-center">
-									<Button variant="primary" onClick={hanldePlayNopeCard}>
+									<Button
+										variant="primary"
+										className="bg-background!"
+										onClick={hanldePlayNopeCard}
+									>
 										Play Nope Card
 									</Button>
 									<Button
 										variant="primary"
+										className="bg-background!"
 										onClick={() => handleRefuseToPlayNope()}
 									>
 										Cancel
 									</Button>
 								</div>
-							)}
+							</div>
+						)}
+
+						<div className="flex flex-col items-center justify-center  ">
+							<CountdownTimer playersTimeLimit={playersTimeLimit} />
 
 							<GameTable
 								opponents={opponents}

@@ -64,7 +64,6 @@ export class MatchmakingGateway
     {
       this.teamService.removeTeam(team.id);
     }
-
   }
 
   async afterInit(server: Server) {

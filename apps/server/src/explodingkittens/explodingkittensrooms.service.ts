@@ -23,7 +23,7 @@ import { GameRuleValidator } from "./services/game-rule-validator";
 
 // class that handle the game logic of each room, and store the game data
 
-export const DEFAULT_EK_TURN_MS = 5000 * 1000 * 60;
+export const DEFAULT_EK_TURN_MS = 50 * 1000 * 60;
 
 export type TickTurnResult = {
 	countdownUpdate: {
@@ -118,16 +118,21 @@ export class ExplodingkittensroomsService {
 		return this.playerAction.getPlayerStatus(playerId);
 	}
 
+	private sortPlayersByTurn(clientId: Player["id"]) {
+		const sorted_players = this.game.turnOrder
+			.filter((p) => p !== clientId)
+			.map((pid) => this.game.Players.find((p) => pid === p.id))
+			.filter((p) => p !== undefined);
+		return sorted_players;
+	}
+
 	public getGameData(clientId: Player["id"]) {
 		const game = this.game;
 		if (game.Players.length <= 0) throw new Error("Not enough players");
 		if (game.status === "waiting") {
 			return this.getGameDataWaiting(clientId);
 		}
-		const sorted_players = this.game.turnOrder
-			.filter((p) => p !== clientId)
-			.map((pid) => this.game.Players.find((p) => pid === p.id))
-			.filter((p) => p !== undefined);
+		const sorted_players = this.sortPlayersByTurn(clientId);
 
 		const gameDataClient: ExplodingkittensGameClient = {
 			status: game.status,
@@ -457,17 +462,18 @@ export class ExplodingkittensroomsService {
 		this.game.status = status;
 	}
 
-	private buildCountdownPayload(): {
-		id: number;
-		name: string;
-		time_limit: number;
-		isAlive: boolean;
-	}[] {
-		return this.game.Players.map((p) => ({
+	private buildCountdownPayload(): Pick<
+		Player,
+		"id" | "name" | "time_limit" | "isAlive" | "profilePic"
+	>[] {
+		const sorted_players = this.sortPlayersByTurn(-1);
+		return sorted_players.map((p) => ({
 			id: p.id,
 			name: p.name,
 			time_limit: p.time_limit,
 			isAlive: p.isAlive,
+			profilePic: p.profilePic,
+			hand_count: p.hand.length,
 		}));
 	}
 

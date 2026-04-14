@@ -41,6 +41,7 @@ export class ExplodingkittendsGateway
 
 	afterInit(server: Server) {
 		this.broadcaster.bindServer(server);
+		// TODO: change this to use useGuard
 		server.use(this.wsAuthMiddleware.create());
 	}
 
@@ -186,7 +187,6 @@ export class ExplodingkittendsGateway
 				player_status != null &&
 				"status" in player_status &&
 				player_status.status != null
-				// && player_status.status !== ""
 			) {
 				this.broadcastGameData(
 					userId,
