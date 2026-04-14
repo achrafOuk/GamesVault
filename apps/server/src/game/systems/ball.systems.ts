@@ -11,7 +11,7 @@ export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
   const dist = Math.sqrt(dx * dx + dy * dy);
 
   if (
-    dist < player.radius + ball.radius &&
+    dist < (ball.ownerId ? player.radius * 2.5 : player.radius + ball.radius) &&
     ball.friction < (SPEED * 3 * 95) / 100
   ) {
     if (ball.status === 'power_kicked' && ball.lastOwnerId !== playerId) {
