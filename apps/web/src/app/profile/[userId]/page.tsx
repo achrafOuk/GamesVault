@@ -18,7 +18,7 @@ export default function UserProfilePage({
     const { data: user, isLoading: userLoading } = $api.useQuery(
         "get",
         "/users/{id}",
-        { params: { path: { id: Number(userId) } } },
+        { params: { path: { id: userId } } },
         { staleTime: 0 },
     );
 

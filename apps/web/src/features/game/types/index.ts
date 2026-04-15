@@ -11,6 +11,7 @@ export type User = components["schemas"]["UserDto"];
 export type Player = components["schemas"]["PlayerDto"];
 export type GameType = "kittens" | "football";
 export type MatchResults = MatchResult;
+export type LeaderboardEntry = components["schemas"]["LeaderboardEntryDto"];
 
 export type ControlDirectionX = "left" | "right";
 export type ControlDirectionY = "up" | "down";

@@ -18,6 +18,15 @@ export function pickUpBallSystem(playerId: number, player: Player, ball: Ball) {
       // if the ball was power kicked, it should be harder to pick up
       return;
     }
+
+    // Prevent immediate ping-ponging when aggressively stealing from opponent
+    if (ball.ownerId && ball.ownerId !== playerId) {
+      const now = Date.now();
+      const tackleCooldown = (ball as any).lastTackleTime || 0;
+      if (now - tackleCooldown < 500) return;
+      (ball as any).lastTackleTime = now;
+    }
+
     if (ball.ownerId !== playerId) {
       ball.lastAssistId = ball.lastOwnerId;
       ball.lastOwnerId = playerId;
