@@ -88,7 +88,6 @@ function GameTable({
 				handleEndTurn={handleEndTurn}
 			/>
 			<CountDownTimer ms={player?.time_limit ?? 0} />
-			{/* <div>{player?.time_limit}</div> */}
 
 			{action === "give_card" && (
 				<div className="flex flex-col items-center gap-2">
@@ -441,7 +440,11 @@ export default function ExplotionKittens() {
 				(d: Pick<PlayerClient, "id">) => d.id === player?.id,
 			);
 			if (player != null && current != null) {
-				setPlayer((player) => ({ ...player, time_limit: current.time_limit }));
+				setPlayer((player) => ({
+					...player,
+					...current,
+					time_limit: current.time_limit,
+				}));
 			}
 
 			if (ops) {

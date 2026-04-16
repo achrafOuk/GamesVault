@@ -19,7 +19,9 @@ export function DeckAndDiscardCards({
 		<div className="flex justify-center gap-5">
 			<div className="w-[140px] h-[140px] flex flex-col items-center justify-center bg-cover bg-center">
 				<Card card={CARDS_ASSETS["card-back"]} selectedCards={[]} />
-				<div>{deck} left</div>
+				<div className="absolute bg-black/65 rounded-full p-[0.5%] h-[38px] w-[35px] flex justify-center items-center">
+					{deck}{" "}
+				</div>
 			</div>
 
 			<div

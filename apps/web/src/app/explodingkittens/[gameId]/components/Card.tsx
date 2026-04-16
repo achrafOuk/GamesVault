@@ -30,7 +30,7 @@ export function Card({
 		<>
 			<img
 				src={card.asset}
-				className={`w-[140px] h-[140px] ${disabled ? "opacity-40 pointer-events-none cursor-not-allowed" : "hover:cursor-pointer"} ${
+				className={`w-[120px] ${disabled ? "opacity-40 pointer-events-none cursor-not-allowed" : "hover:cursor-pointer"} ${
 					isSelected ? "border-4 border-green-500" : ""
 				}`}
 				onClick={handleClick}
