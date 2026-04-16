@@ -118,41 +118,41 @@ function GameTable({
 	);
 }
 
-function CountDownTimer({ player, ms }: { player: string; ms: number }) {
-	const totalSeconds = Math.floor(ms / 1000);
-	const minutes = Math.floor(totalSeconds / 60);
-	const seconds = totalSeconds % 60;
+// function CountDownTimer({ player, ms }: { player: string; ms: number }) {
+// 	const totalSeconds = Math.floor(ms / 1000);
+// 	const minutes = Math.floor(totalSeconds / 60);
+// 	const seconds = totalSeconds % 60;
 
-	return (
-		<div>
-			{player} / {minutes}:{seconds}
-		</div>
-	);
-}
+// 	return (
+// 		<div>
+// 			{player} / {minutes}:{seconds}
+// 		</div>
+// 	);
+// }
 
-function CountdownTimer({
-	playersTimeLimit,
-}: {
-	playersTimeLimit?: {
-		id: number;
-		name: string;
-		time_limit: number;
-		isAlive: boolean;
-	}[];
-}) {
-	//////console.log('playersTimeLimit:', playersTimeLimit);
-	if (playersTimeLimit == null) return null;
-	return (
-		<div className="flex flex-col items-center justify-center">
-			{playersTimeLimit?.length > 0 &&
-				playersTimeLimit?.map((p) => {
-					return (
-						<CountDownTimer key={p.id} player={p.name} ms={p.time_limit} />
-					);
-				})}
-		</div>
-	);
-}
+// function CountdownTimer({
+// 	playersTimeLimit,
+// }: {
+// 	playersTimeLimit?: {
+// 		id: number;
+// 		name: string;
+// 		time_limit: number;
+// 		isAlive: boolean;
+// 	}[];
+// }) {
+// 	//////console.log('playersTimeLimit:', playersTimeLimit);
+// 	if (playersTimeLimit == null) return null;
+// 	return (
+// 		<div className="flex flex-col items-center justify-center">
+// 			{playersTimeLimit?.length > 0 &&
+// 				playersTimeLimit?.map((p) => {
+// 					return (
+// 						<CountDownTimer key={p.id} player={p.name} ms={p.time_limit} />
+// 					);
+// 				})}
+// 		</div>
+// 	);
+// }
 
 function GameErrorNotifications({
 	messages,
@@ -295,9 +295,7 @@ export default function ExplotionKittens() {
 		useState<boolean>(false);
 	const [drawExplodingKittenCard, setDrawExplodingKittenCard] =
 		useState<tCard | null>(null);
-	const [playersTimeLimit, setPlayersTimeLimit] = useState<
-		{ id: number; name: string; time_limit: number; isAlive: boolean }[]
-	>([]);
+	const [playersTimeLimit, setPlayersTimeLimit] = useState<PlayerClient[]>([]);
 	const [errorMessages, setErrorMessages] = useState<
 		{ id: number; text: string }[]
 	>([]);
@@ -311,6 +309,7 @@ export default function ExplotionKittens() {
 		}, 6000);
 	}, []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the Update of the player data won't happend if we use the exhaustive dependencies
 	useEffect(() => {
 		socket.current = io(
 			`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/explotion-kittens`,
@@ -404,6 +403,19 @@ export default function ExplotionKittens() {
 		socket.current.on("game:countdown_update", (data: any) => {
 			console.log("countdown update:", data);
 			setPlayersTimeLimit(data);
+			setOpponents((prev_oppenets) =>
+				prev_oppenets
+					.filter((players) => players.id !== player?.id)
+					.map((opponent) => {
+						console.log("opponent:", opponent);
+						return {
+							...opponent,
+							time_limit:
+								data.find((d: { id: number }) => d.id === opponent.id)
+									?.time_limit ?? 0,
+						};
+					}),
+			);
 		});
 
 		socket.current.on("game:select_player", (data: any) => {
@@ -629,7 +641,6 @@ export default function ExplotionKittens() {
 											.filter((opponent) => opponent.isAlive)
 											.map((opponent) => (
 												<Fragment key={opponent.id}>
-													{/* <div key={opponent.id}>{opponent.name}</div> */}
 													<Button
 														className="bg-background!"
 														variant="primary"
@@ -666,7 +677,7 @@ export default function ExplotionKittens() {
 						)}
 
 						<div className="flex flex-col items-center justify-center  ">
-							<CountdownTimer playersTimeLimit={playersTimeLimit} />
+							{/* <CountdownTimer playersTimeLimit={playersTimeLimit} /> */}
 
 							<GameTable
 								opponents={opponents}

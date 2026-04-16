@@ -129,7 +129,7 @@ export class ExplodingkittendsGateway
 		////////console.log("create room for user:", user.id);
 		// TODO: Need to fix that the id of the room is not the the one exists in the url in frontend
 		const userId = user.id;
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId));
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10));
 		if (roomId === undefined) {
 			this.broadcastGameData(userId, "game:error", {
 				error: "room does not exists",
@@ -157,7 +157,7 @@ export class ExplodingkittendsGateway
 		this.broadcastGameData(Number(userId), "game:init", gameData);
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
-		const game_status = await this.gameService.getGameStatus(roomId, userId);
+		const game_status = this.gameService.getGameStatus(roomId, userId);
 		// //console.log("game status:", game_status);
 		if (game_status === "waiting") {
 			// Check if all expected players have joined the room
@@ -206,7 +206,7 @@ export class ExplodingkittendsGateway
 			return;
 		}
 
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId))!;
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10))!;
 		const room = [...client.rooms].filter((r) =>
 			r.startsWith(`roomId-${roomId}`),
 		);
@@ -215,7 +215,7 @@ export class ExplodingkittendsGateway
 		}
 		this.gameService
 			.getRoom(roomId)
-			.setPlayerStatus(parseInt(userId), "offline");
+			.setPlayerStatus(parseInt(userId, 10), "offline");
 	}
 
 	async handleDisconnect(client: Socket) {
@@ -223,7 +223,7 @@ export class ExplodingkittendsGateway
 
 		const userId = client.data.user?.id;
 		if (!userId) return;
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId));
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10));
 		if (roomId === undefined) {
 			return;
 		}
