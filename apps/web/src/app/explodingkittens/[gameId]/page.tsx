@@ -17,7 +17,10 @@ import { DisplayGameResult } from "./components/DisplayGameResult";
 import { DrawExplodingKittenModal } from "./components/DrawExplodingKittenModal";
 import { SeeTheFutureCards } from "./components/SeeTheFutureCards";
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
-import { OpponentProfiles } from "./components/OpponentProfiles";
+import {
+	CountDownTimer,
+	OpponentProfiles,
+} from "./components/OpponentProfiles";
 import { DeckAndDiscardCards } from "./components/DeckAndDiscardCards";
 import { ActionButtons } from "./components/ActionButtons";
 import { Card } from "./components/Card";
@@ -84,6 +87,8 @@ function GameTable({
 				handlePlayCard={handlePlayCard}
 				handleEndTurn={handleEndTurn}
 			/>
+			<CountDownTimer ms={player?.time_limit ?? 0} />
+			{/* <div>{player?.time_limit}</div> */}
 
 			{action === "give_card" && (
 				<div className="flex flex-col items-center gap-2">
@@ -117,42 +122,6 @@ function GameTable({
 		</div>
 	);
 }
-
-// function CountDownTimer({ player, ms }: { player: string; ms: number }) {
-// 	const totalSeconds = Math.floor(ms / 1000);
-// 	const minutes = Math.floor(totalSeconds / 60);
-// 	const seconds = totalSeconds % 60;
-
-// 	return (
-// 		<div>
-// 			{player} / {minutes}:{seconds}
-// 		</div>
-// 	);
-// }
-
-// function CountdownTimer({
-// 	playersTimeLimit,
-// }: {
-// 	playersTimeLimit?: {
-// 		id: number;
-// 		name: string;
-// 		time_limit: number;
-// 		isAlive: boolean;
-// 	}[];
-// }) {
-// 	//////console.log('playersTimeLimit:', playersTimeLimit);
-// 	if (playersTimeLimit == null) return null;
-// 	return (
-// 		<div className="flex flex-col items-center justify-center">
-// 			{playersTimeLimit?.length > 0 &&
-// 				playersTimeLimit?.map((p) => {
-// 					return (
-// 						<CountDownTimer key={p.id} player={p.name} ms={p.time_limit} />
-// 					);
-// 				})}
-// 		</div>
-// 	);
-// }
 
 function GameErrorNotifications({
 	messages,
@@ -295,7 +264,6 @@ export default function ExplotionKittens() {
 		useState<boolean>(false);
 	const [drawExplodingKittenCard, setDrawExplodingKittenCard] =
 		useState<tCard | null>(null);
-	const [playersTimeLimit, setPlayersTimeLimit] = useState<PlayerClient[]>([]);
 	const [errorMessages, setErrorMessages] = useState<
 		{ id: number; text: string }[]
 	>([]);
@@ -400,24 +368,6 @@ export default function ExplotionKittens() {
 			}
 		});
 
-		socket.current.on("game:countdown_update", (data: any) => {
-			console.log("countdown update:", data);
-			setPlayersTimeLimit(data);
-			setOpponents((prev_oppenets) =>
-				prev_oppenets
-					.filter((players) => players.id !== player?.id)
-					.map((opponent) => {
-						console.log("opponent:", opponent);
-						return {
-							...opponent,
-							time_limit:
-								data.find((d: { id: number }) => d.id === opponent.id)
-									?.time_limit ?? 0,
-						};
-					}),
-			);
-		});
-
 		socket.current.on("game:select_player", (data: any) => {
 			setCanSelectPlayer(true);
 			setAction(data.action);
@@ -480,6 +430,39 @@ export default function ExplotionKittens() {
 				pushGameError(`Exploding Kitten drawn by player ${data.playerId}.`);
 			},
 		);
+
+		socket.current.on("game:countdown_update", (data: any) => {
+			console.log("countdown update:", data);
+			// setPlayersTimeLimit(data);
+			const ops = data.find(
+				(d: Pick<PlayerClient, "id">) => d.id !== player?.id,
+			);
+			const current = data.find(
+				(d: Pick<PlayerClient, "id">) => d.id === player?.id,
+			);
+			if (player != null && current != null) {
+				setPlayer((player) => ({ ...player, time_limit: current.time_limit }));
+			}
+
+			if (ops) {
+				setOpponents((prev_oppenets) =>
+					prev_oppenets.map((opponent) => {
+						return { ...opponent, time_limit: ops.time_limit };
+					}),
+				);
+			}
+
+			setOpponents((prev_oppenets) =>
+				prev_oppenets.map((opponent) => {
+					return {
+						...opponent,
+						time_limit:
+							data.find((d: { id: number }) => d.id === opponent.id)
+								?.time_limit ?? 0,
+					};
+				}),
+			);
+		});
 
 		return () => {
 			socket.current?.removeAllListeners();
