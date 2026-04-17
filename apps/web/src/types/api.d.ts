@@ -813,6 +813,12 @@ export interface components {
             tempToken: string;
             code: string;
         };
+        TwoFaGenerateResponseDto: {
+            /** @description The secret key for 2FA, used for backup and manual entry */
+            secret: string;
+            /** @description Data URL for the QR code to scan with the authenticator app */
+            qrCodeDataUrl: string;
+        };
         TwoFaCodeDto: {
             code: string;
         };
@@ -1337,11 +1343,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TwoFaGenerateResponseDto"];
+                };
             };
         };
     };

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
@@ -10,7 +11,10 @@ interface TwoFaSetupProps {
 	onStatusChange: () => void;
 }
 
-export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) => {
+export const TwoFaSetup = ({
+	isTwoFaEnabled,
+	onStatusChange,
+}: TwoFaSetupProps) => {
 	const [step, setStep] = useState<"idle" | "setup" | "disable">("idle");
 	const [qrCode, setQrCode] = useState("");
 	const [secret, setSecret] = useState("");
@@ -74,7 +78,7 @@ export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) 
 					</p>
 				</div>
 				<span
-					className={`rounded-full px-3 py-1 text-xs font-medium ${
+					className={`rounded-full px-3 py-1 font-medium text-xs ${
 						isTwoFaEnabled
 							? "bg-green-500/20 text-green-400"
 							: "bg-yellow-500/20 text-yellow-400"
@@ -91,23 +95,30 @@ export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) 
 					className="w-fit rounded-none uppercase"
 					variant={isTwoFaEnabled ? "ghost" : "primary"}
 				>
-					{isPending ? "Loading..." : isTwoFaEnabled ? "Disable 2FA" : "Enable 2FA"}
+					{isPending
+						? "Loading..."
+						: isTwoFaEnabled
+							? "Disable 2FA"
+							: "Enable 2FA"}
 				</Button>
 			)}
 
 			{step === "setup" && (
 				<div className="flex flex-col gap-4">
-					<p className="text-sm text-muted-foreground">
-						Scan this QR code with your authenticator app (Google Authenticator, Authy, etc.)
+					<p className="text-muted-foreground text-sm">
+						Scan this QR code with your authenticator app (Google Authenticator,
+						Authy, etc.)
 					</p>
 					{qrCode && (
-						<div className="flex justify-center rounded-lg bg-white p-4 w-fit">
-							<img src={qrCode} alt="2FA QR Code" width={200} height={200} />
+						<div className="flex w-fit justify-center rounded-lg bg-white p-4">
+							<Image src={qrCode} alt="2FA QR Code" width={200} height={200} />
 						</div>
 					)}
 					<div className="text-sm">
-						<p className="text-muted-foreground">Or enter this secret manually:</p>
-						<code className="mt-1 block rounded bg-white/10 px-3 py-2 font-mono text-xs break-all">
+						<p className="text-muted-foreground">
+							Or enter this secret manually:
+						</p>
+						<code className="mt-1 block break-all rounded bg-white/10 px-3 py-2 font-mono text-xs">
 							{secret}
 						</code>
 					</div>
@@ -126,7 +137,11 @@ export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) 
 						>
 							{isPending ? "Verifying..." : "Verify & Enable"}
 						</Button>
-						<Button onClick={resetStep} variant="outline" className="rounded-none uppercase">
+						<Button
+							onClick={resetStep}
+							variant="outline"
+							className="rounded-none uppercase"
+						>
 							Cancel
 						</Button>
 					</div>
@@ -135,7 +150,7 @@ export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) 
 
 			{step === "disable" && (
 				<div className="flex flex-col gap-3">
-					<p className="text-sm text-muted-foreground">
+					<p className="text-muted-foreground text-sm">
 						Enter a code from your authenticator app to disable 2FA
 					</p>
 					<div className="flex gap-2">
@@ -154,7 +169,11 @@ export const TwoFaSetup = ({ isTwoFaEnabled, onStatusChange }: TwoFaSetupProps) 
 						>
 							{isPending ? "Verifying..." : "Disable 2FA"}
 						</Button>
-						<Button onClick={resetStep} variant="outline" className="rounded-none uppercase">
+						<Button
+							onClick={resetStep}
+							variant="outline"
+							className="rounded-none uppercase"
+						>
 							Cancel
 						</Button>
 					</div>

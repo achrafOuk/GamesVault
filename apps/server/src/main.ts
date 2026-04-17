@@ -13,7 +13,7 @@ async function bootstrap() {
 	app.enableCors({
 		origin: "*",
 		// origin: true,
-		credentials: true,
+		// credentials: true,
 	});
 	const config = new DocumentBuilder()
 		.setTitle("FT_Transcendence Project")
