@@ -62,9 +62,7 @@ const TabsTrigger = ({
 			onClick={() => setValue(value)}
 			className={cn(
 				"inline-flex items-center justify-center whitespace-nowrap rounded-sm px-3 py-1.5 font-medium text-sm ring-offset-background transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50",
-				isSelected
-					? "bg-primary text-primary-foreground shadow-sm"
-					: "hover:bg-primary/20",
+				isSelected ? "bg-primary shadow-sm" : "hover:bg-primary/20",
 				className,
 			)}
 		>

@@ -1,69 +1,193 @@
-import { MessageSquare, ShieldBan } from "lucide-react";
+import { Check, MessageSquare, ShieldBan, UserPlus, X } from "lucide-react";
+import type React from "react";
+import { useState } from "react";
 import { Button } from "@/components/atoms/button";
 import { Input } from "@/components/atoms/input";
 import {
-    Popover,
-    PopoverContent,
-    PopoverTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
 } from "@/components/atoms/popover";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
+import type { User } from "@/features/dashboard/types";
+import {
+	useFriendsList,
+	usePendingFriendsList,
+} from "@/features/game/hooks/use-friend-list";
+import { cn } from "@/lib/utils";
 
-export interface FriendsTabProps {
+interface FriendListItemProps extends React.HTMLAttributes<HTMLDivElement> {
+	friend: User;
+	className?: string;
+	variant?: "friend" | "search" | "pending";
+	onAddFriend?: (userId: number) => void;
+	onMessage?: (userId: number) => void;
+	onBlock?: (userId: number) => void;
+	onAccept?: (userId: number) => void;
+	onDecline?: (userId: number) => void;
+}
+
+const FriendListItem: React.FC<FriendListItemProps> = ({
+	friend,
+	className,
+	variant = "friend",
+	onAddFriend,
+	onMessage,
+	onBlock,
+	onAccept,
+	onDecline,
+	...props
+}) => {
+	return (
+		<div
+			{...props}
+			className={cn(
+				"flex w-full items-center justify-center gap-2 border border-white/10 bg-secondary/50 p-2 backdrop-blur-lg transition duration-500 hover:cursor-pointer hover:bg-secondary/30",
+				className,
+			)}
+		>
+			<ProfilePicture
+				src={friend.profilePic || null}
+				height={36}
+				width={36}
+				alt={`${friend.nickname} Profile Picture`}
+			/>
+			<div className="flex flex-col">
+				<p className="text-xs">{friend.nickname || friend.firstName}</p>
+				<p
+					className={cn(
+						"text-xs",
+						friend.isOnline ? "text-green-500" : "text-gray-400",
+					)}
+				>
+					{friend.isOnline ? "Online" : "Offline"}
+				</p>
+			</div>
+			<div className="ml-auto flex gap-2 text-xs">
+				{variant === "friend" && (
+					<>
+						<Button
+							type="button"
+							className="bg-blue-600/20 text-xs backdrop-blur-xl"
+							onClick={() => onMessage?.(friend.id)}
+						>
+							<MessageSquare />
+							Message
+						</Button>
+						<Button
+							className="bg-red-500/60 text-xs"
+							type="button"
+							onClick={() => onBlock?.(friend.id)}
+						>
+							<ShieldBan />
+							Block
+						</Button>
+					</>
+				)}
+				{variant === "search" && (
+					<Button
+						type="button"
+						className="bg-blue-600/20 text-xs backdrop-blur-xl"
+						onClick={() => onAddFriend?.(friend.id)}
+					>
+						<UserPlus />
+						Add
+					</Button>
+				)}
+				{variant === "pending" && (
+					<>
+						<Button
+							type="button"
+							className="bg-green-500/20 text-green-500 text-xs backdrop-blur-xl hover:bg-green-500/40"
+							onClick={() => onAccept?.(friend.id)}
+						>
+							<Check className="mr-1 h-4 w-4" />
+							Accept
+						</Button>
+						<Button
+							type="button"
+							className="bg-red-500/20 text-red-500 text-xs backdrop-blur-xl hover:bg-red-500/40"
+							onClick={() => onDecline?.(friend.id)}
+						>
+							<X className="mr-1 h-4 w-4" />
+							Decline
+						</Button>
+					</>
+				)}
+			</div>
+		</div>
+	);
+};
+
+interface FriendsTabProps {
 	c: any;
 }
 
-export const FriendsTab = ({ c }: FriendsTabProps) => {
+export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
+	const [search, setSearch] = useState<string>("");
+
+	const { acceptFriend, pendingFriendsListQuery, rejectFriend } =
+		usePendingFriendsList();
+
+	const { friends, friendsLoading, users, usersLoading, sendFriendRequest } =
+		useFriendsList({
+			searchQuery: search,
+		});
+
+	const onChangeText = (e: React.ChangeEvent<HTMLInputElement>) => {
+		setSearch(e.target.value);
+	};
+
 	return (
 		<div className="flex flex-col gap-4">
 			<div className="flex flex-col gap-1">
 				<div className="flex justify-between">
 					<p className="flex items-center gap-1 text-sm">Friends List</p>
-					<p>8</p>
+					<p>{friends?.length ?? 0}</p>
 				</div>
 				<Popover>
 					<PopoverTrigger>
 						<Input
+							onChange={onChangeText}
 							className="h-9 w-full rounded-none"
 							placeholder="Search for friends..."
 						/>
 					</PopoverTrigger>
 					<PopoverContent className="flex w-full max-w-svw items-center">
-						<div className="flex flex-col justify-center gap-2">
-							<p className="text-sm">No friends found.</p>
+						<div className="flex w-full flex-col justify-center gap-2">
+							{usersLoading && <p className="text-sm">No friends found.</p>}
+							{users?.map((user) => (
+								<FriendListItem
+									className="w-full border-none bg-transparent"
+									friend={user}
+									key={user.id}
+									variant="search"
+									onAddFriend={() => sendFriendRequest(user.id)}
+								/>
+							))}
 						</div>
-						<div>{/* <FriendRequestItem user={} /> */}</div>
 					</PopoverContent>
 				</Popover>
 			</div>
-			<div className="scrollbar flex max-h-[300px] flex-col gap-2 overflow-y-scroll pr-2">
-				{Array(8)
-					.fill(null)
-					.map((_, i) => (
-						<div
-							// biome-ignore lint/suspicious/noArrayIndexKey: <explanation>
-							key={i}
-							className="flex w-full items-center justify-center gap-2 rounded-sm border border-white/30 p-2"
-						>
-							<ProfilePicture
-								src={null}
-								height={36}
-								width={36}
-								alt="Friend Profile Picture"
-							/>
-							<div className="flex flex-col">
-								<p className="text-xs">John Doe</p>
-								<p className="text-green-500 text-xs">Online</p>
-							</div>
-							<div className="ml-auto flex gap-2 text-sm">
-								<Button type="button">
-									<MessageSquare />
-								</Button>
-								<Button type="button">
-									<ShieldBan />
-								</Button>
-							</div>
-						</div>
-					))}
+			<div className="scrollbar flex max-h-75 flex-col gap-0.5 overflow-y-scroll pr-2">
+				{friends?.map((friend) => (
+					<FriendListItem key={friend.id} friend={friend} />
+				))}
+				{pendingFriendsListQuery.data?.map((friend) => (
+					<FriendListItem
+						key={friend.id}
+						friend={friend}
+						variant="pending"
+						onAccept={() => acceptFriend(friend.id)}
+						onDecline={() => rejectFriend(friend.id)}
+					/>
+				))}
+				{(friendsLoading || pendingFriendsListQuery.isLoading) && (
+					<p className="text-gray-400 text-sm">Loading friends...</p>
+				)}
+				{friends?.length === 0 && (
+					<p className="text-gray-400 text-sm">No friends found.</p>
+				)}
 			</div>
 		</div>
 	);

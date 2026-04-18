@@ -3,9 +3,10 @@
 import { useState } from "react";
 import { Tabs } from "@/components/atoms/tabs";
 import { FriendsTab } from "./friends-tab";
+import { InfosTab } from "./infos-tab";
 
 export interface ProfileBodyProps {
-	c: any;
+	c?: any;
 }
 
 export const ProfileBody = ({ c }: ProfileBodyProps) => {
@@ -43,7 +44,7 @@ export const ProfileBody = ({ c }: ProfileBodyProps) => {
 				</Tabs.List>
 
 				<Tabs.Content value="infos">
-					<div>Infos Content</div>
+					<InfosTab c={""} />
 				</Tabs.Content>
 				<Tabs.Content value="friends">
 					<FriendsTab c={c} />

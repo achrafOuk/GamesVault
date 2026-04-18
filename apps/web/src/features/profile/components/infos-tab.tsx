@@ -8,7 +8,7 @@ export interface InfosTabProps {
 
 export const InfosTab = ({ c }: InfosTabProps) => {
 	return (
-		<div className="grid grid-cols-2 gap-2">
+		<div className="grid grid-cols-2 gap-2 pt-4">
 			<div className="flex flex-col gap-2">
 				<h3>Profile Information</h3>
 				<p className="text-muted-foreground text-xs">

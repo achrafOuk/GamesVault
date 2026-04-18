@@ -21,11 +21,11 @@ export const ProfileTemplate = () => {
 		);
 
 	return (
-		<div className="flex mx-auto h-full w-full flex-col items-center gap-4 2xl:w-[60%]">
+		<div className="mx-auto flex h-full w-full flex-col items-center gap-4 2xl:w-[60%]">
 			{/* profile header section */}
 			<ProfileHeader user={user} game_profile={gameProfile} />
 			{/* profile body section */}
-			<ProfileBody c={gameProfile} />
+			<ProfileBody />
 		</div>
 	);
 };

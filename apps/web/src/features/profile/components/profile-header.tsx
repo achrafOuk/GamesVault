@@ -2,7 +2,6 @@ import { Trophy } from "lucide-react";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import type { User } from "@/features/dashboard/types";
 import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
-import { cn } from "@/lib/utils";
 import type { GameProfile } from "../types";
 
 export interface ProfileHeaderProps {
@@ -11,8 +10,9 @@ export interface ProfileHeaderProps {
 }
 
 export const ProfileHeader = ({ user, game_profile }: ProfileHeaderProps) => {
-	const levelProgress = (game_profile.xp / game_profile.xpToNextLevel) * 100;
-	const widthPercentage = `w-[${levelProgress}%]`;
+	const levelProgress = Math.trunc(
+		(game_profile.xpToNextLevel / game_profile.xp) * 100,
+	);
 
 	return (
 		<div className="relative w-full overflow-hidden rounded-sm border">
@@ -39,10 +39,13 @@ export const ProfileHeader = ({ user, game_profile }: ProfileHeaderProps) => {
 				<div className="flex flex-col gap-2">
 					<div className="flex justify-between">
 						<p className="text-muted-foreground text-sm">{`Level ${game_profile.level}`}</p>
-						<p className="font-medium text-amber-500 text-sm">{`${game_profile.xp} XP`}</p>
+						<p className="font-medium text-amber-500 text-xs">{`${game_profile.xpToNextLevel} / ${game_profile.xp} XP`}</p>
 					</div>
 					<div className="h-1.5 bg-white/60">
-						<div className={cn("h-1.5 bg-primary", widthPercentage)} />
+						<div
+							className={"h-1.5 bg-primary"}
+							style={{ width: `${levelProgress}%` }}
+						/>
 					</div>
 				</div>
 				<div className="flex flex-col gap-2">
