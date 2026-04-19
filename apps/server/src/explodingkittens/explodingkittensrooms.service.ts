@@ -474,7 +474,7 @@ export class ExplodingkittensroomsService {
 				return { error: "you cannot play card(s) you don't have" };
 			}
 			const error = this.cardValidator.handleValidateCards(move, player);
-			// //console.log("error:", error);
+			console.log("error validate cards:", error);
 			if (error) return error;
 			// discard cards from hand into the discard
 			////console.log('discarding cards:', cards);

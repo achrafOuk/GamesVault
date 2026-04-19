@@ -260,6 +260,7 @@ export default function ExplotionKittens() {
 		| "nope_waiting_others"
 	>(null);
 	const [favorError, setFavorError] = useState<string | null>(null);
+	const [gameError, setGameError] = useState<string | null>(null);
 	const [showNameCardModal, setShowNameCardModal] = useState<boolean>(false);
 	const [nameCardOptions, setNameCardOptions] = useState<string[]>([]);
 	const [nameCardSelectedName, setNameCardSelectedName] = useState<string>("");
@@ -276,13 +277,7 @@ export default function ExplotionKittens() {
 	>([]);
 	const errorIdRef = useRef(0);
 
-	const pushGameError = useCallback((text: string) => {
-		const id = ++errorIdRef.current;
-		setErrorMessages((prev) => [...prev, { id, text }]);
-		setTimeout(() => {
-			setErrorMessages((prev) => prev.filter((e) => e.id !== id));
-		}, 6000);
-	}, []);
+	
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the Update of the player data won't happend if we use the exhaustive dependencies
 	useEffect(() => {
@@ -293,11 +288,9 @@ export default function ExplotionKittens() {
 		if (!socket.current) {
 			//////console.log('socket is not connected');
 			return;
-		} else {
-			//////console.log('socket is connected');
-		}
-
+		} 
 		socket.current.on("connect", () => {
+
 			//////console.log('Connected:', socket.current?.id);
 		});
 
@@ -332,7 +325,12 @@ export default function ExplotionKittens() {
 		socket.current.on("game:error", (data: { error?: string }) => {
 			const message =
 				typeof data === "object" && data?.error ? data.error : String(data);
-			console.error("Game error:", message);
+			setGameError(message);
+			// setTimeout(() => {
+			// 	setGameError(() => null);
+			// }, 6000);
+			console.log("game error:", message);
+			// console.error("Game error:", message);
 		});
 
 		socket.current.on("game:favor_card_error", (data: { message?: string }) => {
@@ -418,16 +416,13 @@ export default function ExplotionKittens() {
 		socket.current.on(
 			"game:player_disconnected",
 			(data: { playerId: number }) => {
-				pushGameError(`Player disconnected (${data.playerId}).`);
 			},
 		);
 
 		socket.current.on(
 			"game:player_died",
 			(data: { playerId: number; reason?: string }) => {
-				pushGameError(
-					`Player eliminated (${data.playerId}${data.reason ? `: ${data.reason}` : ""}).`,
-				);
+				
 			},
 		);
 
@@ -435,12 +430,10 @@ export default function ExplotionKittens() {
 			"game:exploding_kitten_drawn",
 			(data: { playerId: number }) => {
 				console.log("exploding kitten drawn:", data, player?.hand);
-				pushGameError(`Exploding Kitten drawn by player ${data.playerId}.`);
 			},
 		);
 
 		socket.current.on("game:countdown_update", (data: any) => {
-			console.log("countdown update:", data);
 			// setPlayersTimeLimit(data);
 			const ops = data.find(
 				(d: Pick<PlayerClient, "id">) => d.id !== player?.id,
@@ -480,7 +473,7 @@ export default function ExplotionKittens() {
 			socket.current?.removeAllListeners();
 			socket.current?.disconnect();
 		};
-	}, [pushGameError]);
+	}, []);
 
 	useEffect(() => {
 		if (action === "give_card" && selectedCard.length > 0) {
@@ -649,6 +642,20 @@ export default function ExplotionKittens() {
 								</div>
 							</div>
 						)}
+
+						{gameError && (
+							<div className="flex flex-row justify-between bg-background/80 p-[1%]">
+								<p className="text-white font-medium">{gameError}</p>
+								<Button
+									variant="primary"
+									className="bg-primary! text-background! rounded-none"
+									onClick={() => setGameError(null)}
+								>
+									Close
+								</Button>
+							</div>
+						)}
+
 						{action === "select_nope_card_or_not" && (
 							<div className="flex flex flex-row justify-between p-[1%] items-center bg-background/80">
 								{nopeData?.playedByName ?? 'john'} played {nopeData?.cardName ?? 'card'} 
