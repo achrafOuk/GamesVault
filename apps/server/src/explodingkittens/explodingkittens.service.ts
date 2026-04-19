@@ -168,6 +168,13 @@ export class ExplodingkittensService {
 				};
 			}
 		}
+
+		else if (player_status === "waiting_for_play_or_not_nope_button") {
+			return {
+				status: playerStatusEventMap[player_status],
+				payload: room.getWaitingForNopeButtonPayload(),
+			};
+		}
 		// map the player status to the ws event
 		return { status: playerStatusEventMap[player_status], payload: {} };
 	}
