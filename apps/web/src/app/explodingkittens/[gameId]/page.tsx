@@ -275,7 +275,6 @@ export default function ExplotionKittens() {
 	const [errorMessages, setErrorMessages] = useState<
 		{ id: number; text: string }[]
 	>([]);
-	const errorIdRef = useRef(0);
 
 	
 
@@ -326,11 +325,7 @@ export default function ExplotionKittens() {
 			const message =
 				typeof data === "object" && data?.error ? data.error : String(data);
 			setGameError(message);
-			// setTimeout(() => {
-			// 	setGameError(() => null);
-			// }, 6000);
 			console.log("game error:", message);
-			// console.error("Game error:", message);
 		});
 
 		socket.current.on("game:favor_card_error", (data: { message?: string }) => {
