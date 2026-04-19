@@ -19,19 +19,30 @@ export class NotificationsService {
     return this.notificationsRepository.save(notification);
   }
 
-  async getUnread(userId: number): Promise<Notification[]> {
-    return this.notificationsRepository.find({
-      where: { userId, isRead: false },
-      order: { createdAt: 'DESC' },
-    });
-  }
-
-  async getAll(userId: number): Promise<Notification[]> {
-    return this.notificationsRepository.find({
+  async getAll(userId: number, page: number = 1, limit: number = 10) {
+    const skip = (page - 1) * limit;
+    const [data, total] = await this.notificationsRepository.findAndCount({
       where: { userId },
       order: { createdAt: 'DESC' },
-      take: 50,
+      skip: skip,
+      take: limit,
+      select: {
+        id: true,
+        type: true,
+        message: true,
+        createdAt: true,
+        isRead: true,
+      },
     });
+    return {
+      data: data,
+      meta: {
+        total: data.length,
+        page,
+        limit,
+        totalPages: total/limit,
+      },
+    }
   }
 
   async markAllAsRead(userId: number): Promise<void> {
