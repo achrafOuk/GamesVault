@@ -394,11 +394,7 @@ export class ExplodingkittendsGateway
 			// display 3 cards to the player
 			const payload = gameData.cards;
 			this.broadcastGameData(userId, "game:see_future", payload);
-		} else if (
-			gameData.action === "waiting_for_play_or_not_nope_button" &&
-			"cards" in gameData
-		) {
-			if (!gameData || !("playerId" in gameData)) return;
+		} else if (gameData.action === "waiting_for_play_or_not_nope_button") {
 			this.broadcastWaitingForPlayOrNotNopeButton(room);
 		}
 	}
@@ -571,13 +567,14 @@ export class ExplodingkittendsGateway
 	private broadcastWaitingForPlayOrNotNopeButton(
 		room: ExplodingkittensroomsService,
 	) {
+		const payload = room.getWaitingForNopeButtonPayload() ?? {};
 		const players = room.getPlayers();
 		players.forEach((player) => {
 			if (room.playerHasNopeCard(player.id)) {
 				this.broadcastGameData(
 					player.id,
 					"game:waiting_for_play_or_not_nope_button",
-					{},
+					payload,
 				);
 			}
 		});

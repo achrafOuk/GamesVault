@@ -250,6 +250,83 @@ export class ExplodingkittensroomsService {
 		this.game.active_card_stack = [];
 	}
 
+	/** First alive, non-offline player after `playerId` in `turnOrder` (matches TurnService.nextTurn). */
+	private getNextAlivePlayerAfterInTurnOrder(
+		playerId: Player["id"],
+	): Player | undefined {
+		const order = this.game.turnOrder;
+		const total = order.length;
+		if (total === 0) {
+			return undefined;
+		}
+		const idx = order.indexOf(playerId);
+		if (idx === -1) {
+			return undefined;
+		}
+		for (let step = 1; step <= total; step++) {
+			const nextId = order[(idx + step) % total];
+			const p = this.game.Players.find((x) => x.id === nextId);
+			if (p?.isAlive && p.status !== "offline" && p.status !== "dead") {
+				return p;
+			}
+		}
+		return undefined;
+	}
+
+	private mapPlayedCardsToDisplayName(cards: Card[]): string {
+		if (cards.length === 2) {
+			return "2 of kind";
+		}
+		if (cards.length === 3) {
+			return "3 of kind";
+		}
+		const name = cards[0].name;
+		switch (name) {
+			case "skip":
+				return "skip";
+			case "nope":
+				return "nope";
+			case "see-future":
+				return "see the future";
+			case "attack":
+				return "attack";
+			case "favor":
+				return "favor";
+			case "shuffle":
+				return "shuffle";
+			default:
+				return name;
+		}
+	}
+
+	public getWaitingForNopeButtonPayload():
+		| {
+				playedByName: string;
+				cardName: string;
+				attackedPlayerName?: string;
+		  }
+		| null {
+		const stack = this.game.active_card_stack;
+		if (stack.length === 0) {
+			return null;
+		}
+		const bottom = stack[0];
+		const playedBy = this.game.Players.find((p) => p.id === bottom.player_id);
+		const playedByName = playedBy?.name ?? "";
+		const cardName = this.mapPlayedCardsToDisplayName(bottom.card);
+		if (cardName === "attack") {
+			const victim = this.getNextAlivePlayerAfterInTurnOrder(bottom.player_id);
+			if (victim != null) {
+				return {
+					playedByName,
+					cardName,
+					attackedPlayerName: victim.name,
+				};
+			}
+		}
+		return { playedByName, cardName };
+	}
+
 	public selectPlayer(
 		attackerPlayerId: Player["id"],
 		attackedPlayerId: Player["id"],
