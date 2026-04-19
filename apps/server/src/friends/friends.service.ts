@@ -12,6 +12,7 @@ import { Friend } from './entities/friend.entity';
 import { UsersService } from '../users/users.service';
 import { BlocklistService } from '../blocklist/blocklist.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsServerService } from 'src/notifications/notifications-server.service';
 
 @Injectable()
 export class FriendsService {
@@ -22,6 +23,7 @@ export class FriendsService {
     @Inject(forwardRef(() => BlocklistService))
     private blocklistService: BlocklistService,
     private notificationsService: NotificationsService,
+    private notificationsServerService: NotificationsServerService,
   ) {}
 
   async sendFriendRequest(userId: number, friendId: number) {
@@ -71,6 +73,10 @@ export class FriendsService {
       'friend_request',
       `You received a friend request from "${senderName}"`,
     );
+    this.notificationsServerService.notify(friendId, {
+      type: 'friend_request',
+      message: `You received a friend request from "${senderName}"`,
+    });
 
     return saved;
   }
