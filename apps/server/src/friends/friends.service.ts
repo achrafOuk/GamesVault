@@ -70,11 +70,11 @@ export class FriendsService {
     const senderName = sender?.nickname || sender?.firstName || 'Someone';
     await this.notificationsService.create(
       friendId,
-      'friend_request',
+      'FRIEND_REQUEST',
       `You received a friend request from "${senderName}"`,
     );
     this.notificationsServerService.notify(friendId, {
-      type: 'friend_request',
+      type: 'FRIEND_REQUEST',
       message: `You received a friend request from "${senderName}"`,
     });
 
@@ -101,7 +101,7 @@ export class FriendsService {
     const accepterName = accepter?.nickname || accepter?.firstName || 'Someone';
     await this.notificationsService.create(
       requesterId,
-      'friend_accept',
+      'FRIEND_ACCEPT',
       `${accepterName} accepted your friend request`,
     );
 

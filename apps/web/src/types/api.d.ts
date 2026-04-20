@@ -862,7 +862,7 @@ export interface components {
             meta: components["schemas"]["PaginationMetaDto"];
         };
         NotificationCountDTO: {
-            count: number;
+            count: string;
         };
         NotificationReadtDTO: {
             success: boolean;

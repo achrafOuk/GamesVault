@@ -14,9 +14,9 @@ export class NotificationsController {
   constructor(
     private readonly notificationsService: NotificationsService,
     private readonly notificationsServerService: NotificationsServerService
+    
   ) {}
 
-  private idCounter = 0;
 
   @Get()
   @ApiOperation({summary: "return paginated notification"})
@@ -67,35 +67,34 @@ export class NotificationsController {
   @Sse('/stream')
   async streamNotifications(@Req() req: Request) 
   {
+    
     const subject = this.notificationsServerService.subscribeToNotifications(req.user.id);
     // let notifications_count:number = 1;
     
     // test only, will  be removed later
-    const timeout = setInterval(() => {
-      const notification:NotificationDto ={
-        id: this.idCounter,
-        createdAt: new Date(),
-        type: 'test',
-        message: `This is a test notification ${this.idCounter}`,
-        userId: req.user.id,
-        isRead: false
-      }
-      this.idCounter++;
+    // const timeout = setInterval(() => {
+    //   const notification:NotificationDto ={
+    //     id: this.idCounter,
+    //     createdAt: new Date(),
+    //     type: 'test',
+    //     message: `This is a test notification ${this.idCounter}`,
+    //     userId: req.user.id,
+    //     isRead: false
+    //   }
+    //   this.idCounter++;
 
-      this.notificationsServerService.notify(req.user.id, notification);
-      console.log('Notification sent');
-    }, 1000);
-    req.on('close', () => {
-      this.notificationsServerService.unsubscribeFromNotifications(req.user.id);
-      clearTimeout(timeout);
-    });
-    
-
-    const notifications_count_stringfy = this.idCounter > 10 ? "5+" : +this.idCounter;
+    //   this.notificationsServerService.notify(req.user.id, notification);
+    //   console.log('Notification sent');
+    // }, 1000);
+    // req.on('close', () => {
+    //   this.notificationsServerService.unsubscribeFromNotifications(req.user.id);
+    //   clearTimeout(timeout);
+    // });
+    const unread_message = await this.notificationsService.getUnreadCount(req.user.id);
 
     return subject.pipe(
       map((notification: any) => ({
-        data: {count:notifications_count_stringfy, ...notification},
+        data: {count: unread_message, ...notification},
       })),
     );
   }

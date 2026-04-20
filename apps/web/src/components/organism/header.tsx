@@ -151,13 +151,18 @@ export const Header: React.FC<HeaderProps> = ({
 	// const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const menuRef = useRef<HTMLDivElement>(null);
 	const [openNotifications, setOpenNotifications] = useState<boolean>(false);
+	const {
+		data: counter,
+		isError,
+		isLoading,
+	} = $api.useQuery("get", "/notifications/unread/count");
 	const [notificationCounter, setNotificationCounter] = useState<string>("0");
 
 	useEffect(() => {
 		const eventSource = new EventSource(
 			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
 			{
-				withCredentials: true, // only if using cookies for auth
+				withCredentials: true,
 			},
 		);
 		eventSource.onmessage = (event) => {
@@ -169,6 +174,12 @@ export const Header: React.FC<HeaderProps> = ({
 		};
 		return () => eventSource.close();
 	}, []);
+	// get default notification counter from backend
+	useEffect(() => {
+		if (!isLoading && !isError && counter) {
+			setNotificationCounter((_) => counter.count);
+		}
+	}, [isLoading, isError, counter]);
 
 	return (
 		<header
