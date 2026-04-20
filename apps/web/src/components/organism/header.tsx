@@ -1,9 +1,13 @@
-import { Bell } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { useNotifications } from "@/hooks/use-notifications";
+import { cn } from "@/lib/utils";
+import type { components } from "@/types/api";
+import { $api } from "@/utils/api";
+import { useInView } from "framer-motion";
+import { dateDifference } from "@/utils/date-difference";
+import Link from "next/link";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -18,15 +22,125 @@ export const pixelify = Pixelify_Sans({
 	preload: false,
 });
 
-type Status = "online" | "offline" | "busy";
-
-
 interface HeaderProps {
 	title: string;
 	nickname?: string;
 	profilePic?: string | null;
-	level?: number;
 }
+
+const NotificationBadge = ({ count }: { count: string }) => {
+	if (count === "0") {
+		// biome-ignore lint/complexity/noUselessFragments: no need to return anything
+		return <></>;
+	}
+	return (
+		<div
+			className={cn(
+				`absolute top-[-8px] left-[20px] w-[20px] h-[20px] rounded-full text-center text-[12px]`,
+				"bg-primary text-white cursor-pointer",
+			)}
+		>
+			{count}
+		</div>
+	);
+};
+
+type Notifications = components["schemas"]["NotificationDto"];
+
+const NotificationsList = ({
+	notifications,
+}: {
+	notifications: Notifications[];
+}) => {
+	return (
+		<div className="flex flex-col ">
+			{notifications.map((notification: Notifications) => (
+				<Link
+					href="#"
+					key={notification.id}
+					className="flex flex-col border-b-2"
+				>
+					<p>{notification.message}</p>
+					<p>{dateDifference(notification.createdAt)}</p>
+				</Link>
+			))}
+		</div>
+	);
+};
+
+const NotificationsScrollable = () => {
+	const {
+		data,
+		isLoading,
+		error,
+		hasNextPage,
+		fetchNextPage,
+		isFetchingNextPage,
+	} = $api.useInfiniteQuery(
+		"get",
+		"/notifications",
+		{
+			query: {
+				page: 1,
+				limit: 10,
+			},
+		},
+		{
+			initialPageParam: 1,
+			getNextPageParam: (lastPage) => {
+				const { page, totalPages } = lastPage.meta;
+				return page < totalPages ? page + 1 : undefined;
+			},
+		},
+	);
+	const [notifications, setNotifications] = useState<Notifications[]>([]);
+	const loadMoreRef = useRef<HTMLDivElement | null>(null);
+	const { ref, inView } = useInView(loadMoreRef);
+
+	useEffect(() => {
+		if (data) {
+			setNotifications(data.pages.flatMap((page) => page.data));
+		}
+	}, [data]);
+
+	useEffect(() => {
+		const eventSource = new EventSource(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			{
+				withCredentials: true, // only if using cookies for auth
+			},
+		);
+		eventSource.onmessage = (event) => {
+			console.log(JSON.parse(event.data));
+			setNotifications((prev) => [JSON.parse(event.data), ...prev]);
+		};
+		eventSource.onerror = (event) => {
+			console.error(event);
+		};
+		return () => eventSource.close();
+	}, []);
+
+	useEffect(() => {
+		if (inView && hasNextPage) {
+			fetchNextPage();
+		}
+	}, [inView, hasNextPage, fetchNextPage]);
+
+	return (
+		<div className="bg-background absolute top-10 right-0 w-[300px]  max-h-[200px] h-[200px]">
+			<div className="bg-white/10 p-2 ">Notifciations</div>
+			<div className="max-h-[200px] overflow-y-auto bg-background">
+				{isLoading && <div>Loading...</div>}
+				{error && <div>Error: {error}</div>}
+				{!isLoading && !error && (
+					<NotificationsList notifications={notifications} />
+				)}
+				{isFetchingNextPage && <div>Loading...</div>}
+				{!error && hasNextPage && <div ref={ref}></div>}
+			</div>
+		</div>
+	);
+};
 
 export const Header: React.FC<HeaderProps> = ({
 	title,
@@ -35,35 +149,8 @@ export const Header: React.FC<HeaderProps> = ({
 	// level,
 }) => {
 	// const { notifications, unreadCount, markAllAsRead } = useNotifications();
-	const [menuOpen, setMenuOpen] = useState(false);
 	const menuRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		const handleClickOutside = (e: MouseEvent) => {
-			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-				setMenuOpen(false);
-			}
-		};
-		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
-	}, []);
-
-	useEffect(() => {
-		const eventSource = new EventSource(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
-			{
-				withCredentials: true, // only if using cookies for auth
-			} 
-		);
-		eventSource.onmessage = (event) => {
-			console.log(event.data);
-		};
-		eventSource.onerror = (event) => {
-			console.error(event);
-		};
-		return () => eventSource.close();
-		}
-	,[]);
+	const [openNotifications, setOpenNotifications] = useState<boolean>(false);
 
 	return (
 		<header
@@ -73,19 +160,20 @@ export const Header: React.FC<HeaderProps> = ({
 			{nickname && (
 				<div className="flex items-center gap-2">
 					<span
-						className={`${pixelify.className} rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
+						className={` rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
 					>
 						{nickname}
 					</span>
 					<div className="relative" ref={menuRef}>
-						
-					{profilePic ? (
+						<NotificationBadge count={"1"} />
+						{profilePic ? (
 							<Image
 								src={profilePic}
 								alt={nickname}
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
+								onClick={() => setOpenNotifications(!openNotifications)}
 							/>
 						) : (
 							<Image
@@ -94,9 +182,10 @@ export const Header: React.FC<HeaderProps> = ({
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
+								onClick={() => setOpenNotifications(!openNotifications)}
 							/>
-					)}
-						
+						)}
+						{openNotifications && <NotificationsScrollable />}
 					</div>
 				</div>
 			)}

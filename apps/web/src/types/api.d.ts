@@ -348,23 +348,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** return paginated notification */
         get: operations["NotificationsController_getAll"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["NotificationsController_getUnread"];
         put?: never;
         post?: never;
         delete?: never;
@@ -380,6 +365,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** return the number of unread notifications */
         get: operations["NotificationsController_getUnreadCount"];
         put?: never;
         post?: never;
@@ -398,6 +384,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** set all the messages of a user as read */
         post: operations["NotificationsController_markAllAsRead"];
         delete?: never;
         options?: never;
@@ -405,16 +392,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/notifications/{id}/read": {
+    "/notifications/stream": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["NotificationsController_streamNotifications"];
         put?: never;
-        post: operations["NotificationsController_markAsRead"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -842,6 +829,44 @@ export interface components {
             /** Format: date-time */
             blocked_at: string;
         };
+        NotificationDto: {
+            /** @description Notification id */
+            id: number;
+            /** @description Owner user id */
+            userId: number;
+            /** @description Notification type */
+            type: string;
+            /** @description Notification body */
+            message: string;
+            /** @description Whether the notification has been read */
+            isRead: boolean;
+            /**
+             * Format: date-time
+             * @description Creation timestamp
+             */
+            createdAt: string;
+        };
+        PaginationMetaDto: {
+            /** @description Total number of rows across all pages */
+            total: number;
+            /** @description Current page (1-based) */
+            page: number;
+            /** @description Page size */
+            limit: number;
+            /** @description Total number of pages */
+            totalPages: number;
+        };
+        PaginatedNotification: {
+            /** @description Page of notifications */
+            data: components["schemas"]["NotificationDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        NotificationCountDTO: {
+            count: number;
+        };
+        NotificationReadtDTO: {
+            success: boolean;
+        };
         FootballConfigDto: {
             /** @enum {string} */
             game_type: "football";
@@ -902,16 +927,6 @@ export interface components {
             /** Format: date-time */
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
-        };
-        PaginationMetaDto: {
-            /** @description Total number of rows across all pages */
-            total: number;
-            /** @description Current page (1-based) */
-            page: number;
-            /** @description Page size */
-            limit: number;
-            /** @description Total number of pages */
-            totalPages: number;
         };
         PaginatedUserGameHistoryDto: {
             /** @description History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results) */
@@ -1629,35 +1644,26 @@ export interface operations {
     };
     NotificationsController_getAll: {
         parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
             };
-        };
-    };
-    NotificationsController_getUnread: {
-        parameters: {
-            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
+            /** @description Notification */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotification"];
+                };
             };
         };
     };
@@ -1674,7 +1680,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NotificationCountDTO"];
+                };
             };
         };
     };
@@ -1687,26 +1695,26 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NotificationReadtDTO"];
+                };
             };
         };
     };
-    NotificationsController_markAsRead: {
+    NotificationsController_streamNotifications: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: number;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
