@@ -2,7 +2,7 @@ import { Controller, Get, Post, Param, Req, ParseIntPipe, Query, Sse } from '@ne
 import { NotificationsService } from './notifications.service';
 import type { Request } from 'express';
 import { NotificationsServerService } from './notifications-server.service';
-import { map } from 'rxjs/operators';
+import { count, map } from 'rxjs/operators';
 import { ApiOperation, ApiResponse , ApiOkResponse, ApiParam, ApiQuery} from '@nestjs/swagger';
 import { NotificationCountDTO } from './dto/notifications-count.dto';
 import { NotificationReadtDTO } from './dto/notification-read.dto';
@@ -15,6 +15,8 @@ export class NotificationsController {
     private readonly notificationsService: NotificationsService,
     private readonly notificationsServerService: NotificationsServerService
   ) {}
+
+  private idCounter = 0;
 
   @Get()
   @ApiOperation({summary: "return paginated notification"})
@@ -66,17 +68,20 @@ export class NotificationsController {
   async streamNotifications(@Req() req: Request) 
   {
     const subject = this.notificationsServerService.subscribeToNotifications(req.user.id);
+    // let notifications_count:number = 1;
     
-    // test only
-    const timeout = setTimeout(() => {
+    // test only, will  be removed later
+    const timeout = setInterval(() => {
       const notification:NotificationDto ={
-        id: Math.random(),
+        id: this.idCounter,
         createdAt: new Date(),
         type: 'test',
-        message: 'This is a test notification',
+        message: `This is a test notification ${this.idCounter}`,
         userId: req.user.id,
         isRead: false
       }
+      this.idCounter++;
+
       this.notificationsServerService.notify(req.user.id, notification);
       console.log('Notification sent');
     }, 1000);
@@ -84,10 +89,13 @@ export class NotificationsController {
       this.notificationsServerService.unsubscribeFromNotifications(req.user.id);
       clearTimeout(timeout);
     });
+    
+
+    const notifications_count_stringfy = this.idCounter > 10 ? "5+" : +this.idCounter;
 
     return subject.pipe(
       map((notification: any) => ({
-        data: {count:1, ...notification},
+        data: {count:notifications_count_stringfy, ...notification},
       })),
     );
   }

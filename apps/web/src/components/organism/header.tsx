@@ -8,6 +8,7 @@ import { $api } from "@/utils/api";
 import { useInView } from "framer-motion";
 import { dateDifference } from "@/utils/date-difference";
 import Link from "next/link";
+import { no } from "zod/v4/locales/index.js";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -111,7 +112,6 @@ const NotificationsScrollable = () => {
 			},
 		);
 		eventSource.onmessage = (event) => {
-			console.log(JSON.parse(event.data));
 			setNotifications((prev) => [JSON.parse(event.data), ...prev]);
 		};
 		eventSource.onerror = (event) => {
@@ -151,6 +151,24 @@ export const Header: React.FC<HeaderProps> = ({
 	// const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const menuRef = useRef<HTMLDivElement>(null);
 	const [openNotifications, setOpenNotifications] = useState<boolean>(false);
+	const [notificationCounter, setNotificationCounter] = useState<string>("0");
+
+	useEffect(() => {
+		const eventSource = new EventSource(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			{
+				withCredentials: true, // only if using cookies for auth
+			},
+		);
+		eventSource.onmessage = (event) => {
+			const result = JSON.parse(event.data);
+			setNotificationCounter((_) => result.count);
+		};
+		eventSource.onerror = (event) => {
+			console.error(event);
+		};
+		return () => eventSource.close();
+	}, []);
 
 	return (
 		<header
@@ -165,7 +183,7 @@ export const Header: React.FC<HeaderProps> = ({
 						{nickname}
 					</span>
 					<div className="relative" ref={menuRef}>
-						<NotificationBadge count={"1"} />
+						<NotificationBadge count={notificationCounter} />
 						{profilePic ? (
 							<Image
 								src={profilePic}
