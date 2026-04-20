@@ -180,6 +180,18 @@ export const Header: React.FC<HeaderProps> = ({
 			setNotificationCounter((_) => counter.count);
 		}
 	}, [isLoading, isError, counter]);
+	const { mutate: markAllAsRead } = $api.useMutation(
+		"post",
+		"/notifications/read",
+	);
+
+	async function toggleNotifications() {
+		setOpenNotifications((_) => !openNotifications);
+		if (openNotifications) {
+			await markAllAsRead({});
+		}
+		setNotificationCounter("0");
+	}
 
 	return (
 		<header
@@ -202,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
-								onClick={() => setOpenNotifications(!openNotifications)}
+								onClick={() => toggleNotifications()}
 							/>
 						) : (
 							<Image
@@ -211,7 +223,7 @@ export const Header: React.FC<HeaderProps> = ({
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
-								onClick={() => setOpenNotifications(!openNotifications)}
+								onClick={() => toggleNotifications()}
 							/>
 						)}
 						{openNotifications && <NotificationsScrollable />}
