@@ -1,4 +1,3 @@
-import { Trophy } from "lucide-react";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import type { User } from "@/features/dashboard/types";
 import { PROFILE_IMG_PLACEHOLDER } from "@/features/game/constants";
@@ -46,16 +45,6 @@ export const ProfileHeader = ({ user, game_profile }: ProfileHeaderProps) => {
 							className={"h-1.5 bg-primary"}
 							style={{ width: `${levelProgress}%` }}
 						/>
-					</div>
-				</div>
-				<div className="flex flex-col gap-2">
-					<h3 className="flex items-center gap-2 text-sm">
-						<Trophy className="text-amber-400" /> Achievements
-					</h3>
-					<div className="flex items-center gap-2">
-						<div className="h-6 w-6 bg-gray-300" />
-						<div className="h-6 w-6 bg-gray-300" />
-						<div className="h-6 w-6 bg-gray-300" />
 					</div>
 				</div>
 			</div>

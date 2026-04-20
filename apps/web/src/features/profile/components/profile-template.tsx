@@ -10,7 +10,7 @@ export const ProfileTemplate = () => {
 	const { user, userLoading, userError } = useMe();
 	const { gameProfile, gameProfileLoading, gameProfileError } = useGameProfile(
 		"football",
-		String(user?.id),
+		user ?  user.id : null,
 	);
 	if (userLoading || gameProfileLoading) return <Loader />;
 	if (userError || gameProfileError || !user || !gameProfile)

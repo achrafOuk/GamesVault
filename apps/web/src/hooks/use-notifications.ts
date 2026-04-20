@@ -10,11 +10,19 @@ export type Notification = {
 };
 
 export function useNotifications() {
-	const { data, refetch } = $api.useQuery("get", "/notifications", {}, {
-		refetchInterval: 15000,
-	});
+	const { data, refetch } = $api.useQuery(
+		"get",
+		"/notifications",
+		{},
+		{
+			refetchInterval: 15000,
+			enabled: false,
+		},
+	);
 
-	const notifications: Notification[] = Array.isArray(data) ? data as unknown as Notification[] : [];
+	const notifications: Notification[] = Array.isArray(data)
+		? (data as unknown as Notification[])
+		: [];
 	const unreadCount = notifications.filter((n) => !n.isRead).length;
 
 	const markAsRead = async (id?: number) => {

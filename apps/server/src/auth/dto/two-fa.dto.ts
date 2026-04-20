@@ -28,3 +28,8 @@ export class TwoFaGenerateResponseDto {
   @ApiProperty({required: true, description: 'Data URL for the QR code to scan with the authenticator app'})
   qrCodeDataUrl: string;
 }
+
+export class TwoFaVerifyLoginResponseDto {
+  @ApiProperty({required: true, description: 'JWT token for authenticated access'})
+  token: string;
+}

@@ -129,10 +129,16 @@ export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
 	const { acceptFriend, pendingFriendsListQuery, rejectFriend } =
 		usePendingFriendsList();
 
-	const { friends, friendsLoading, users, usersLoading, sendFriendRequest } =
-		useFriendsList({
-			searchQuery: search,
-		});
+	const {
+		friends,
+		friendsLoading,
+		users,
+		usersLoading,
+		sendFriendRequest,
+		deleteFriend,
+	} = useFriendsList({
+		searchQuery: search,
+	});
 
 	const onChangeText = (e: React.ChangeEvent<HTMLInputElement>) => {
 		setSearch(e.target.value);
@@ -170,9 +176,6 @@ export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
 				</Popover>
 			</div>
 			<div className="scrollbar flex max-h-75 flex-col gap-0.5 overflow-y-scroll pr-2">
-				{friends?.map((friend) => (
-					<FriendListItem key={friend.id} friend={friend} />
-				))}
 				{pendingFriendsListQuery.data?.map((friend) => (
 					<FriendListItem
 						key={friend.id}
@@ -180,6 +183,13 @@ export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
 						variant="pending"
 						onAccept={() => acceptFriend(friend.id)}
 						onDecline={() => rejectFriend(friend.id)}
+					/>
+				))}
+				{friends?.map((friend) => (
+					<FriendListItem
+						key={friend.id}
+						friend={friend}
+						onBlock={() => deleteFriend(friend.id)}
 					/>
 				))}
 				{(friendsLoading || pendingFriendsListQuery.isLoading) && (

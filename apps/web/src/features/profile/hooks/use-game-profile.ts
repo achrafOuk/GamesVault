@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { $api } from "@/utils/api";
 import type { GameType } from "@/features/game/types";
+import { $api } from "@/utils/api";
 
-export const useGameProfile = (game: GameType, userId: string) => {
+export const useGameProfile = (game: GameType, userId: number | null) => {
 	const gameProfileQueryOptions = $api.queryOptions(
 		"get",
 		"/games/profile/{game}/{userId}",
@@ -10,7 +10,7 @@ export const useGameProfile = (game: GameType, userId: string) => {
 			params: {
 				path: {
 					game,
-					userId: Number(userId),
+					userId: userId || 0,
 				},
 			},
 		},
@@ -19,6 +19,7 @@ export const useGameProfile = (game: GameType, userId: string) => {
 		...gameProfileQueryOptions,
 		// game profile data is not changing often, so we can set it to infinite
 		staleTime: Number.POSITIVE_INFINITY,
+		enabled: !!userId,
 	});
 	return {
 		gameProfile: gameProfileQuery.data,
