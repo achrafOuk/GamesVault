@@ -12,6 +12,7 @@ import { Friend } from './entities/friend.entity';
 import { UsersService } from '../users/users.service';
 import { BlocklistService } from '../blocklist/blocklist.service';
 import { NotificationsService } from '../notifications/notifications.service';
+import { NotificationsServerService } from 'src/notifications/notifications-server.service';
 
 @Injectable()
 export class FriendsService {
@@ -66,11 +67,13 @@ export class FriendsService {
 
     const sender = await this.usersService.findOne(userId);
     const senderName = sender?.nickname || sender?.firstName || 'Someone';
-    await this.notificationsService.create(
+    // create notification and notify user
+    await this.notificationsService.createNotificationAndNotitify(
       friendId,
-      'friend_request',
+      'FRIEND_REQUEST',
       `You received a friend request from "${senderName}"`,
     );
+    console.log("notification")
 
     return saved;
   }
@@ -95,7 +98,7 @@ export class FriendsService {
     const accepterName = accepter?.nickname || accepter?.firstName || 'Someone';
     await this.notificationsService.create(
       requesterId,
-      'friend_accept',
+      'FRIEND_ACCEPT',
       `${accepterName} accepted your friend request`,
     );
 

@@ -1,9 +1,17 @@
-import { Bell } from "lucide-react";
 import { Pixelify_Sans, Tomorrow } from "next/font/google";
 import Image from "next/image";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { useNotifications } from "@/hooks/use-notifications";
+import { cn } from "@/lib/utils";
+import type { components } from "@/types/api";
+import { $api } from "@/utils/api";
+import { useInView } from "framer-motion";
+import { dateDifference } from "@/utils/date-difference";
+import Link from "next/link";
+import { no } from "zod/v4/locales/index.js";
+import { useObservable } from "@/hooks/use-observable";
+import { useQueryClient } from "@tanstack/react-query";
+import { addListItem } from "@/utils/query-cache-helpers";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -18,20 +26,118 @@ export const pixelify = Pixelify_Sans({
 	preload: false,
 });
 
-type Status = "online" | "offline" | "busy";
-
-const STATUS_CONFIG: Record<Status, { color: string; label: string }> = {
-	online: { color: "bg-green-500", label: "Online" },
-	offline: { color: "bg-gray-500", label: "Offline" },
-	busy: { color: "bg-red-500", label: "Busy" },
-};
-
 interface HeaderProps {
 	title: string;
 	nickname?: string;
 	profilePic?: string | null;
-	level?: number;
 }
+
+const NotificationBadge = ({ count }: { count: string }) => {
+	if (count === "0") {
+		// biome-ignore lint/complexity/noUselessFragments: no need to return anything
+		return <></>;
+	}
+	return (
+		<div
+			className={cn(
+				`absolute top-[-8px] left-[20px] w-[20px] h-[20px] rounded-full text-center text-[12px]`,
+				"bg-primary text-white cursor-pointer",
+			)}
+		>
+			{count}
+		</div>
+	);
+};
+
+type Notifications = components["schemas"]["NotificationDto"];
+
+const NotificationsList = ({
+	notifications,
+}: {
+	notifications: Notifications[];
+}) => {
+	return (
+		<div className="flex flex-col ">
+			{notifications.map((notification: Notifications) => (
+				<Link
+					href="#"
+					key={notification.id}
+					className="flex flex-col border-b-2"
+				>
+					<p>{notification.message}</p>
+					<p>{dateDifference(notification.createdAt)}</p>
+				</Link>
+			))}
+		</div>
+	);
+};
+
+const NotificationsScrollable = () => {
+	const {
+		data: notificationsData,
+		isLoading,
+		error,
+		hasNextPage,
+		fetchNextPage,
+		isFetchingNextPage,
+	} = $api.useInfiniteQuery(
+		"get",
+		"/notifications",
+		{
+			query: {
+				page: 1,
+				limit: 10,
+			},
+		},
+		{
+			initialPageParam: 1,
+			getNextPageParam: (lastPage) => {
+				const { page, totalPages } = lastPage.meta;
+				return page < totalPages ? page + 1 : undefined;
+			},
+		},
+	);
+	const notificationsQuery = $api.queryOptions("get", "/notifications");
+	const queryClient = useQueryClient();
+	const loadMoreRef = useObservable({ hasNextPage, fetchNextPage });
+
+	useEffect(() => {
+		const eventSource = new EventSource(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			{
+				withCredentials: true, // only if using cookies for auth
+			},
+		);
+		eventSource.onmessage = (event) => {
+			const new_notification = JSON.parse(event.data);
+			// add new notification to query cache
+			addListItem(queryClient, notificationsQuery.queryKey, new_notification);
+		};
+		eventSource.onerror = (event) => {
+			console.error(event);
+		};
+		return () => eventSource.close();
+	}, [notificationsQuery.queryKey, queryClient]);
+
+	const notifications =
+		notificationsData?.pages.flatMap((page) => page.data) || [];
+
+	return (
+		<div className="bg-background absolute top-10 right-0 w-[300px]  max-h-[200px] h-[200px]">
+			<div className="bg-white/10 p-2 ">Notifciations</div>
+			<div className="max-h-[200px] overflow-y-auto bg-background">
+				{isLoading && <div>Loading...</div>}
+				{error && <div>Error: {error}</div>}
+				{!isLoading && !error && (
+					<NotificationsList notifications={notifications} />
+				)}
+				{isFetchingNextPage && <div>Loading...</div>}
+				<div ref={loadMoreRef}>ref load more</div>
+				{!error && hasNextPage && <div ref={loadMoreRef}></div>}
+			</div>
+		</div>
+	);
+};
 
 export const Header: React.FC<HeaderProps> = ({
 	title,
@@ -39,22 +145,50 @@ export const Header: React.FC<HeaderProps> = ({
 	profilePic,
 	// level,
 }) => {
-	const { notifications, unreadCount, markAllAsRead } = useNotifications();
-	const [status, setStatus] = useState<Status>("online");
-	const [menuOpen, setMenuOpen] = useState(false);
-	const [notifOpen, setNotifOpen] = useState(false);
+	// const { notifications, unreadCount, markAllAsRead } = useNotifications();
 	const menuRef = useRef<HTMLDivElement>(null);
+	const [openNotifications, setOpenNotifications] = useState<boolean>(false);
+	const {
+		data: counter,
+		isError,
+		isLoading,
+	} = $api.useQuery("get", "/notifications/unread/count");
+	const [notificationCounter, setNotificationCounter] = useState<string>("0");
 
 	useEffect(() => {
-		const handleClickOutside = (e: MouseEvent) => {
-			if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-				setMenuOpen(false);
-				setNotifOpen(false);
-			}
+		const eventSource = new EventSource(
+			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			{
+				withCredentials: true,
+			},
+		);
+		eventSource.onmessage = (event) => {
+			const result = JSON.parse(event.data);
+			setNotificationCounter((_) => result.count);
 		};
-		document.addEventListener("mousedown", handleClickOutside);
-		return () => document.removeEventListener("mousedown", handleClickOutside);
+		eventSource.onerror = (event) => {
+			console.error(event);
+		};
+		return () => eventSource.close();
 	}, []);
+	// get default notification counter from backend
+	useEffect(() => {
+		if (!isLoading && !isError && counter) {
+			setNotificationCounter((_) => counter.count);
+		}
+	}, [isLoading, isError, counter]);
+	const { mutate: markAllAsRead } = $api.useMutation(
+		"post",
+		"/notifications/read",
+	);
+
+	async function toggleNotifications() {
+		setOpenNotifications((_) => !openNotifications);
+		if (openNotifications) {
+			await markAllAsRead({});
+		}
+		setNotificationCounter("0");
+	}
 
 	return (
 		<header
@@ -64,59 +198,12 @@ export const Header: React.FC<HeaderProps> = ({
 			{nickname && (
 				<div className="flex items-center gap-2">
 					<span
-						className={`${pixelify.className} rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
+						className={`rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
 					>
 						{nickname}
 					</span>
 					<div className="relative" ref={menuRef}>
-						<button
-							type="button"
-							onClick={() => {
-								if (!notifOpen) markAllAsRead();
-								setNotifOpen(!notifOpen);
-								setMenuOpen(false);
-							}}
-							className="-top-1 -right-1 absolute z-10 flex h-5 w-5 cursor-pointer items-center justify-center rounded-full bg-background text-white"
-						>
-							<Bell className="h-3 w-3" />
-							{unreadCount > 0 && (
-								<span className="-top-1 -right-1 absolute flex h-3 w-3 items-center justify-center rounded-full bg-red-500 font-bold text-[7px] text-white">
-									{unreadCount > 9 ? "9+" : unreadCount}
-								</span>
-							)}
-						</button>
-						{notifOpen && (
-							<div className="absolute top-full right-0 z-50 mt-2 w-72 overflow-hidden rounded-md border border-white/10 bg-background shadow-lg">
-								<div className="flex items-center justify-between border-white/10 border-b px-4 py-2">
-									<span className="font-semibold text-muted-foreground text-xs normal-case">
-										Notifications
-									</span>
-									<button
-										type="button"
-										onClick={() => setNotifOpen(false)}
-										className="cursor-pointer text-[14px] text-muted-foreground normal-case transition-colors hover:text-foreground"
-									>
-										x
-									</button>
-								</div>
-								<div className="scrollbar max-h-64 overflow-y-auto">
-									{notifications.length === 0 ? (
-										<p className="p-4 text-center text-muted-foreground text-sm normal-case">
-											No notifications yet :(
-										</p>
-									) : (
-										notifications.map((notif) => (
-											<div
-												key={notif.id}
-												className="border-white/5 border-b px-4 py-3 text-foreground text-sm normal-case transition-colors hover:bg-white/5"
-											>
-												{notif.message}
-											</div>
-										))
-									)}
-								</div>
-							</div>
-						)}
+						<NotificationBadge count={notificationCounter} />
 						{profilePic ? (
 							<Image
 								src={profilePic}
@@ -124,6 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
+								onClick={() => toggleNotifications()}
 							/>
 						) : (
 							<Image
@@ -132,36 +220,10 @@ export const Header: React.FC<HeaderProps> = ({
 								width={44}
 								height={44}
 								className="rounded-full object-cover"
+								onClick={() => toggleNotifications()}
 							/>
 						)}
-						<button
-							type="button"
-							onClick={() => {
-								setMenuOpen(!menuOpen);
-								setNotifOpen(false);
-							}}
-							className={`-right-0.5 -bottom-0.5 absolute h-4 w-4 rounded-full border-2 border-background ${STATUS_CONFIG[status].color} cursor-pointer`}
-						/>
-						{menuOpen && (
-							<div className="absolute top-full right-0 z-50 mt-2 w-32 overflow-hidden rounded-md border border-white/10 bg-background shadow-lg">
-								{(Object.keys(STATUS_CONFIG) as Status[]).map((s) => (
-									<button
-										key={s}
-										type="button"
-										onClick={() => {
-											setStatus(s);
-											setMenuOpen(false);
-										}}
-										className="flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-xs normal-case transition-colors hover:bg-white/10"
-									>
-										<span
-											className={`h-2.5 w-2.5 rounded-full ${STATUS_CONFIG[s].color}`}
-										/>
-										{STATUS_CONFIG[s].label}
-									</button>
-								))}
-							</div>
-						)}
+						{openNotifications && <NotificationsScrollable />}
 					</div>
 				</div>
 			)}
