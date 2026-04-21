@@ -64,20 +64,6 @@ export class ExplodingkittensService {
 		return this.rooms.get(roomId);
 	}
 
-	// put this in match making service later
-	public getActivePlayerRoom(playerId: number)
-	{
-		for (const [roomId, room] of this.rooms) {
-			const isPlayerRoom = room
-				.getRoomPlayers()
-				.findIndex((player) => player.id === playerId && player.status !== "dead" && player.status !== "offline");
-			if (isPlayerRoom !== -1) {
-				return roomId;
-			}
-		}
-		return undefined;
-	}
-
 	public getPlayerRoom(playerId: number) {
 		for (const [roomId, room] of this.rooms) {
 			const isPlayerRoom = room
@@ -181,6 +167,13 @@ export class ExplodingkittensService {
 					payload: payload,
 				};
 			}
+		}
+
+		else if (player_status === "waiting_for_play_or_not_nope_button") {
+			return {
+				status: playerStatusEventMap[player_status],
+				payload: room.getWaitingForNopeButtonPayload(),
+			};
 		}
 		// map the player status to the ws event
 		return { status: playerStatusEventMap[player_status], payload: {} };

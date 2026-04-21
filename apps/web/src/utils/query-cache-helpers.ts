@@ -1,4 +1,4 @@
-import type { QueryClient } from "@tanstack/react-query";
+import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 /**
  * Utility functions for updating React Query cache
  */
@@ -66,4 +66,59 @@ export function updateItem<T>(
 	updater: (item: T | undefined) => T,
 ) {
 	queryClient.setQueryData<T>(queryKey, (old) => updater(old));
+}
+
+export interface Paginated<T> {
+	data: T[];
+	meta: {
+		total: number;
+		page: number;
+		limit: number;
+		totalPages: number;
+	};
+}
+
+export function updateInfiniteItemsCache<T>(
+	queryClient: QueryClient,
+	queryKey: readonly unknown[],
+	oldData: InfiniteData<Paginated<T>>,
+	item: T,
+	index: "first" | "last",
+	limit: number,
+) {
+	// flatten pages
+	let items = oldData.pages.reduce<T[]>((acc, page) => {
+		return acc.concat(page.data);
+	}, []);
+
+	// insert item
+	items = index === "first" ? [item, ...items] : [...items, item];
+
+	const total = items.length;
+	const totalPages = Math.ceil(total / limit);
+
+	const newPages: Paginated<T>[] = [];
+
+	for (let page = 0; page < totalPages; page++) {
+		const start = page * limit;
+		const end = (page + 1) * limit;
+
+		newPages.push({
+			data: items.slice(start, end),
+			meta: {
+				total,
+				page: page + 1,
+				limit,
+				totalPages,
+			},
+		} satisfies Paginated<T>);
+	}
+
+	// IMPORTANT: correct infinite query shape
+	const newData: InfiniteData<Paginated<T>> = {
+		pages: newPages,
+		pageParams: oldData.pageParams,
+	};
+
+	queryClient.setQueryData<InfiniteData<Paginated<T>>>(queryKey, newData);
 }

@@ -23,7 +23,6 @@ export class FootballPlayerMatchStats {
 	@ManyToOne(
 		() => User,
 		(user) => user.football_player_stats,
-		{ onDelete: "CASCADE" },
 	)
 	@JoinColumn({ name: "user_id" })
 	user: User;

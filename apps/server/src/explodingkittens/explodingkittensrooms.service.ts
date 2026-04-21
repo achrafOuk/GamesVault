@@ -23,7 +23,7 @@ import { GameRuleValidator } from "./services/game-rule-validator";
 
 // class that handle the game logic of each room, and store the game data
 
-export const DEFAULT_EK_TURN_MS = 5000 * 1000 * 60;
+export const DEFAULT_EK_TURN_MS = 50 * 1000 * 60;
 
 export type TickTurnResult = {
 	countdownUpdate: {
@@ -101,7 +101,7 @@ export class ExplodingkittensroomsService {
 		const game = this.game;
 		const playerCount = game.Players.length;
 		if (playerCount <= 1 || playerCount > 5)
-			throw new Error("Not enough players");
+			throw new Error("Wrong number of players");
 		const deckService = new DeckServiceService(game.Players.length);
 		deckService.buildDeck();
 		game.deck = deckService.getDeck();
@@ -118,26 +118,41 @@ export class ExplodingkittensroomsService {
 		return this.playerAction.getPlayerStatus(playerId);
 	}
 
+	private sortPlayersByTurn(clientId: Player["id"]) {
+		const sorted_players = this.game.turnOrder
+			.filter((p) => p !== clientId)
+			.map((pid) => this.game.Players.find((p) => pid === p.id))
+			.filter((p) => p !== undefined);
+		return sorted_players;
+	}
+
 	public getGameData(clientId: Player["id"]) {
 		const game = this.game;
 		if (game.Players.length <= 0) throw new Error("Not enough players");
 		if (game.status === "waiting") {
 			return this.getGameDataWaiting(clientId);
 		}
+		const sorted_players = this.sortPlayersByTurn(clientId);
 
 		const gameDataClient: ExplodingkittensGameClient = {
 			status: game.status,
 			deck: this.game.deck.length,
 			discard: this.game.discard,
 			player: this.game.Players.find((p) => p.id === clientId)!,
-			opponents: this.game.Players.filter((p) => p.id !== clientId).map(
-				(player) => {
-					return this.playerAdapter.playerToOpponents(
-						player,
-						this.turnService.isPlayerTurn(player.id),
-					);
-				},
-			),
+			opponents: sorted_players.map((player) => {
+				return this.playerAdapter.playerToOpponents(
+					player,
+					this.turnService.isPlayerTurn(player.id),
+				);
+			}),
+			// opponents: this.game.Players.filter((p) => p.id !== clientId).map(
+			// 	(player) => {
+			// 		return this.playerAdapter.playerToOpponents(
+			// 			player,
+			// 			this.turnService.isPlayerTurn(player.id),
+			// 		);
+			// 	},
+			// ),
 			currentTurnIndex: game.currentTurnIndex,
 			turnOrder: game.turnOrder,
 		};
@@ -233,6 +248,83 @@ export class ExplodingkittensroomsService {
 
 	public clearActiveCardStack() {
 		this.game.active_card_stack = [];
+	}
+
+	/** First alive, non-offline player after `playerId` in `turnOrder` (matches TurnService.nextTurn). */
+	private getNextAlivePlayerAfterInTurnOrder(
+		playerId: Player["id"],
+	): Player | undefined {
+		const order = this.game.turnOrder;
+		const total = order.length;
+		if (total === 0) {
+			return undefined;
+		}
+		const idx = order.indexOf(playerId);
+		if (idx === -1) {
+			return undefined;
+		}
+		for (let step = 1; step <= total; step++) {
+			const nextId = order[(idx + step) % total];
+			const p = this.game.Players.find((x) => x.id === nextId);
+			if (p?.isAlive && p.status !== "offline" && p.status !== "dead") {
+				return p;
+			}
+		}
+		return undefined;
+	}
+
+	private mapPlayedCardsToDisplayName(cards: Card[]): string {
+		if (cards.length === 2) {
+			return "2 of kind";
+		}
+		if (cards.length === 3) {
+			return "3 of kind";
+		}
+		const name = cards[0].name;
+		switch (name) {
+			case "skip":
+				return "skip";
+			case "nope":
+				return "nope";
+			case "see-future":
+				return "see the future";
+			case "attack":
+				return "attack";
+			case "favor":
+				return "favor";
+			case "shuffle":
+				return "shuffle";
+			default:
+				return name;
+		}
+	}
+
+	public getWaitingForNopeButtonPayload():
+		| {
+				playedByName: string;
+				cardName: string;
+				attackedPlayerName?: string;
+		  }
+		| null {
+		const stack = this.game.active_card_stack;
+		if (stack.length === 0) {
+			return null;
+		}
+		const bottom = stack[0];
+		const playedBy = this.game.Players.find((p) => p.id === bottom.player_id);
+		const playedByName = playedBy?.name ?? "";
+		const cardName = this.mapPlayedCardsToDisplayName(bottom.card);
+		if (cardName === "attack") {
+			const victim = this.getNextAlivePlayerAfterInTurnOrder(bottom.player_id);
+			if (victim != null) {
+				return {
+					playedByName,
+					cardName,
+					attackedPlayerName: victim.name,
+				};
+			}
+		}
+		return { playedByName, cardName };
 	}
 
 	public selectPlayer(
@@ -382,7 +474,7 @@ export class ExplodingkittensroomsService {
 				return { error: "you cannot play card(s) you don't have" };
 			}
 			const error = this.cardValidator.handleValidateCards(move, player);
-			// //console.log("error:", error);
+			console.log("error validate cards:", error);
 			if (error) return error;
 			// discard cards from hand into the discard
 			////console.log('discarding cards:', cards);
@@ -447,17 +539,18 @@ export class ExplodingkittensroomsService {
 		this.game.status = status;
 	}
 
-	private buildCountdownPayload(): {
-		id: number;
-		name: string;
-		time_limit: number;
-		isAlive: boolean;
-	}[] {
-		return this.game.Players.map((p) => ({
+	private buildCountdownPayload(): Pick<
+		Player,
+		"id" | "name" | "time_limit" | "isAlive" | "profilePic"
+	>[] {
+		const sorted_players = this.sortPlayersByTurn(-1);
+		return sorted_players.map((p) => ({
 			id: p.id,
 			name: p.name,
 			time_limit: p.time_limit,
 			isAlive: p.isAlive,
+			profilePic: p.profilePic,
+			hand_count: p.hand.length,
 		}));
 	}
 

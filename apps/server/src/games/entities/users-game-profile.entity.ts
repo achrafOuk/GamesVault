@@ -18,7 +18,6 @@ export class UsersGameProfile {
 	@ManyToOne(
 		() => User,
 		(user) => user.gameProfiles,
-		{ onDelete: "CASCADE" },
 	)
 	@JoinColumn({ name: "user_id", referencedColumnName: "id" })
 	user: User;

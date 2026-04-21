@@ -26,7 +26,7 @@ import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 export class ExplodingkittendsGateway
 	implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {
-	@WebSocketServer() server: Server;
+	@WebSocketServer() server!: Server;
 	private readonly roomCountdownIntervals = new Map<
 		number,
 		ReturnType<typeof setInterval>
@@ -41,6 +41,7 @@ export class ExplodingkittendsGateway
 
 	afterInit(server: Server) {
 		this.broadcaster.bindServer(server);
+		// TODO: change this to use useGuard
 		server.use(this.wsAuthMiddleware.create());
 	}
 
@@ -128,7 +129,7 @@ export class ExplodingkittendsGateway
 		////////console.log("create room for user:", user.id);
 		// TODO: Need to fix that the id of the room is not the the one exists in the url in frontend
 		const userId = user.id;
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId));
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10));
 		if (roomId === undefined) {
 			this.broadcastGameData(userId, "game:error", {
 				error: "room does not exists",
@@ -156,7 +157,7 @@ export class ExplodingkittendsGateway
 		this.broadcastGameData(Number(userId), "game:init", gameData);
 
 		// const game_status = await this.gameService.handleGameStart(roomId, userId);
-		const game_status = await this.gameService.getGameStatus(roomId, userId);
+		const game_status = this.gameService.getGameStatus(roomId, userId);
 		// //console.log("game status:", game_status);
 		if (game_status === "waiting") {
 			// Check if all expected players have joined the room
@@ -186,7 +187,6 @@ export class ExplodingkittendsGateway
 				player_status != null &&
 				"status" in player_status &&
 				player_status.status != null
-				// && player_status.status !== ""
 			) {
 				this.broadcastGameData(
 					userId,
@@ -206,7 +206,7 @@ export class ExplodingkittendsGateway
 			return;
 		}
 
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId))!;
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10))!;
 		const room = [...client.rooms].filter((r) =>
 			r.startsWith(`roomId-${roomId}`),
 		);
@@ -215,7 +215,7 @@ export class ExplodingkittendsGateway
 		}
 		this.gameService
 			.getRoom(roomId)
-			.setPlayerStatus(parseInt(userId), "offline");
+			.setPlayerStatus(parseInt(userId, 10), "offline");
 	}
 
 	async handleDisconnect(client: Socket) {
@@ -223,7 +223,7 @@ export class ExplodingkittendsGateway
 
 		const userId = client.data.user?.id;
 		if (!userId) return;
-		const roomId = this.gameService.getPlayerRoom(parseInt(userId));
+		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10));
 		if (roomId === undefined) {
 			return;
 		}
@@ -394,11 +394,7 @@ export class ExplodingkittendsGateway
 			// display 3 cards to the player
 			const payload = gameData.cards;
 			this.broadcastGameData(userId, "game:see_future", payload);
-		} else if (
-			gameData.action === "waiting_for_play_or_not_nope_button" &&
-			"cards" in gameData
-		) {
-			if (!gameData || !("playerId" in gameData)) return;
+		} else if (gameData.action === "waiting_for_play_or_not_nope_button") {
 			this.broadcastWaitingForPlayOrNotNopeButton(room);
 		}
 	}
@@ -571,13 +567,14 @@ export class ExplodingkittendsGateway
 	private broadcastWaitingForPlayOrNotNopeButton(
 		room: ExplodingkittensroomsService,
 	) {
+		const payload = room.getWaitingForNopeButtonPayload() ?? {};
 		const players = room.getPlayers();
 		players.forEach((player) => {
 			if (room.playerHasNopeCard(player.id)) {
 				this.broadcastGameData(
 					player.id,
 					"game:waiting_for_play_or_not_nope_button",
-					{},
+					payload,
 				);
 			}
 		});

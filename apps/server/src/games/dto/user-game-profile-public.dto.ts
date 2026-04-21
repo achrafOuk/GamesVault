@@ -12,10 +12,4 @@ export class UserGameProfilePublicDto {
 
 	@ApiProperty()
 	xp: number;
-
-	@ApiProperty({
-		description: "XP needed to reach the next level",
-	})
-	xpToNextLevel: number;
 }
-
