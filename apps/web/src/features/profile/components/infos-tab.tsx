@@ -20,8 +20,8 @@ export const InfosTab = ({ c }: InfosTabProps) => {
 			</div>
 			<div className="grid grid-cols-2 gap-2">
 				<div className="flex flex-col gap-1">
-					<label htmlFor="nickname" className="text-sm">
-						Nickname
+					<label htmlFor="fullname" className="text-sm">
+						Full Name
 					</label>
 					<Input className="h-9 rounded-none" />
 				</div>
