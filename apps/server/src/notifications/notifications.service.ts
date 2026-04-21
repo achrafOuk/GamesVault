@@ -2,12 +2,15 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Notification, NotificationType } from './entities/notification.entity';
+import { NotificationsServerService } from './notifications-server.service';
 
 @Injectable()
 export class NotificationsService {
   constructor(
     @InjectRepository(Notification)
     private notificationsRepository: Repository<Notification>,
+
+    private notificationsServerService: NotificationsServerService,
   ) {}
 
   async create(userId: number, type: NotificationType, message: string): Promise<Notification> {
@@ -64,5 +67,15 @@ export class NotificationsService {
       where: { userId, isRead: false },
     });
     return (result > 10 ? "+10" : result.toString());
+  }
+
+  async createNotificationAndNotitify(userId: number, type: NotificationType, message: string)
+  {
+
+    const notification = await this.create(userId, type, message);
+
+    this.notificationsServerService.notify(userId, notification);
+    console.log('notify user:', userId);
+
   }
 }

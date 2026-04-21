@@ -9,6 +9,9 @@ import { useInView } from "framer-motion";
 import { dateDifference } from "@/utils/date-difference";
 import Link from "next/link";
 import { no } from "zod/v4/locales/index.js";
+import { useObservable } from "@/hooks/use-observable";
+import { useQueryClient } from "@tanstack/react-query";
+import { addListItem } from "@/utils/query-cache-helpers";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -71,7 +74,7 @@ const NotificationsList = ({
 
 const NotificationsScrollable = () => {
 	const {
-		data,
+		data: notificationsData,
 		isLoading,
 		error,
 		hasNextPage,
@@ -94,15 +97,9 @@ const NotificationsScrollable = () => {
 			},
 		},
 	);
-	const [notifications, setNotifications] = useState<Notifications[]>([]);
-	const loadMoreRef = useRef<HTMLDivElement | null>(null);
-	const { ref, inView } = useInView(loadMoreRef);
-
-	useEffect(() => {
-		if (data) {
-			setNotifications(data.pages.flatMap((page) => page.data));
-		}
-	}, [data]);
+	const notificationsQuery = $api.queryOptions("get", "/notifications");
+	const queryClient = useQueryClient();
+	const loadMoreRef = useObservable({ hasNextPage, fetchNextPage });
 
 	useEffect(() => {
 		const eventSource = new EventSource(
@@ -112,19 +109,18 @@ const NotificationsScrollable = () => {
 			},
 		);
 		eventSource.onmessage = (event) => {
-			setNotifications((prev) => [JSON.parse(event.data), ...prev]);
+			const new_notification = JSON.parse(event.data);
+			// add new notification to query cache
+			addListItem(queryClient, notificationsQuery.queryKey, new_notification);
 		};
 		eventSource.onerror = (event) => {
 			console.error(event);
 		};
 		return () => eventSource.close();
-	}, []);
+	}, [notificationsQuery.queryKey, queryClient]);
 
-	useEffect(() => {
-		if (inView && hasNextPage) {
-			fetchNextPage();
-		}
-	}, [inView, hasNextPage, fetchNextPage]);
+	const notifications =
+		notificationsData?.pages.flatMap((page) => page.data) || [];
 
 	return (
 		<div className="bg-background absolute top-10 right-0 w-[300px]  max-h-[200px] h-[200px]">
@@ -136,7 +132,8 @@ const NotificationsScrollable = () => {
 					<NotificationsList notifications={notifications} />
 				)}
 				{isFetchingNextPage && <div>Loading...</div>}
-				{!error && hasNextPage && <div ref={ref}></div>}
+				<div ref={loadMoreRef}>ref load more</div>
+				{!error && hasNextPage && <div ref={loadMoreRef}></div>}
 			</div>
 		</div>
 	);
@@ -201,7 +198,7 @@ export const Header: React.FC<HeaderProps> = ({
 			{nickname && (
 				<div className="flex items-center gap-2">
 					<span
-						className={` rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
+						className={`rounded-full bg-white/10 px-4 py-1.5 font-bold text-sm`}
 					>
 						{nickname}
 					</span>

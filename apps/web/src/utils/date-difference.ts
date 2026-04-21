@@ -17,15 +17,15 @@ export const dateDifference = (dateInput: Date | string | number): string => {
 	}
 
 	if (days === 0 && hours !== 0) {
-		return `${hours}h`;
+		return `${hours}h ago`;
 	}
 
 	if (days < 30 && days) {
-		return `${days}d`;
+		return `${days}d ago`;
 	}
 
 	if (min) {
-		return `${min}m`;
+		return `${min}m ago`;
 	}
 
 	return targetDate.toLocaleDateString();

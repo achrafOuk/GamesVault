@@ -23,7 +23,6 @@ export class FriendsService {
     @Inject(forwardRef(() => BlocklistService))
     private blocklistService: BlocklistService,
     private notificationsService: NotificationsService,
-    private notificationsServerService: NotificationsServerService,
   ) {}
 
   async sendFriendRequest(userId: number, friendId: number) {
@@ -68,15 +67,13 @@ export class FriendsService {
 
     const sender = await this.usersService.findOne(userId);
     const senderName = sender?.nickname || sender?.firstName || 'Someone';
-    await this.notificationsService.create(
+    // create notification and notify user
+    await this.notificationsService.createNotificationAndNotitify(
       friendId,
       'FRIEND_REQUEST',
       `You received a friend request from "${senderName}"`,
     );
-    this.notificationsServerService.notify(friendId, {
-      type: 'FRIEND_REQUEST',
-      message: `You received a friend request from "${senderName}"`,
-    });
+    console.log("notification")
 
     return saved;
   }
