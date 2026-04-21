@@ -44,8 +44,7 @@ export class Matches {
 	@ManyToOne(
 		() => User,
 		(user) => user.mvpMatches,
-		{ nullable: true }
 	)
 	@JoinColumn({ name: "mvp_id" })
-	mvp: User | null;
+	mvp: User;
 }

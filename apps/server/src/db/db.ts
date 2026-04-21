@@ -15,4 +15,4 @@ export const databaseConfig: TypeOrmModuleOptions = {
   // logging: true,
   ssl: true
   // ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
-};
+}

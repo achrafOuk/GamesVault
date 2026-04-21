@@ -74,7 +74,7 @@ export class CardValidator {
 		// Validate the selected cards
 		const validateSelectedCards = this.validatePlayedCards(player!, cards);
 		if (validateSelectedCards) {
-			return validateSelectedCards.error;
+			return validateSelectedCards;
 		}
 	}
 }
