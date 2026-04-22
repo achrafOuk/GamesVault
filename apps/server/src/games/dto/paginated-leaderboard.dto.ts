@@ -9,7 +9,7 @@ export class LeaderboardEntryDto {
 	nickname: string;
 
 	@ApiProperty({ nullable: true, description: "Profile picture URL" })
-	profilePic: string | null;
+	profilePic: string;
 
 	@ApiProperty()
 	level: number;

@@ -1,0 +1,153 @@
+import type { LucideIcon } from "lucide-react";
+import { Star, Swords, TrendingUp, Trophy, XCircle } from "lucide-react";
+import { IntersectionLoader } from "@/components/atoms/intersection-loader";
+import type { GameTypeQuery } from "@/features/game/constants";
+import { useHistory } from "../hooks/use-history";
+import { HistoryTabSkeleton } from "./history-tab-skeleton";
+
+export const StatCard = ({
+	icon: Icon,
+	label,
+	value,
+	iconColor,
+}: {
+	icon: LucideIcon;
+	label: string;
+	value: string | number;
+	iconColor?: string;
+}) => (
+	<div className="flex flex-col items-center justify-center gap-2 rounded-sm border bg-background/50 p-4 transition-all hover:bg-background">
+		<Icon className={`h-5 w-5 ${iconColor || "text-muted-foreground"}`} />
+		<p className="font-bold text-white text-xl">{value}</p>
+		<p className="text-muted-foreground text-xs uppercase">{label}</p>
+	</div>
+);
+
+interface HistoryTabProps {
+	game: GameTypeQuery;
+	userId: number;
+}
+
+export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
+	const {
+		history,
+		historyLoading,
+		gameStats,
+		gameStatsLoading,
+		fetchNextPage,
+		hasNextPage,
+	} = useHistory({
+		game,
+		userId: userId,
+	});
+
+	if (historyLoading || gameStatsLoading) {
+		return <HistoryTabSkeleton />;
+	}
+
+	const stats = gameStats as any;
+	const played = stats?.played || 0;
+	const wins = stats?.win || 0;
+	const losses = stats?.loss || 0;
+	const mvps = stats?.mvp ?? "N/A";
+	const winRate = played > 0 ? Math.round((wins / played) * 100) : 0;
+	const matches = history?.pages.flatMap((page: any) => page.data) || [];
+
+	return (
+		<div className="flex flex-col gap-6 pt-4">
+			<h3 className="flex items-center gap-2 font-bold uppercase">
+				<Swords className="h-5 w-5" /> Game Statistics
+			</h3>
+
+			{/* Top 4 Stat Cards */}
+			<div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+				<StatCard
+					icon={TrendingUp}
+					label="Win Rate"
+					value={`${winRate}%`}
+					iconColor="text-blue-400"
+				/>
+				<StatCard
+					icon={Trophy}
+					label="Wins"
+					value={wins}
+					iconColor="text-green-500"
+				/>
+				<StatCard
+					icon={XCircle}
+					label="Losses"
+					value={losses}
+					iconColor="text-red-500"
+				/>
+				<StatCard
+					icon={Star}
+					label="MVPs"
+					value={mvps}
+					iconColor="text-amber-400"
+				/>
+			</div>
+
+			<h3 className="mt-2 flex items-center gap-2 font-bold uppercase">
+				Match History
+			</h3>
+
+			{/* Match History Table */}
+			<div className="flex flex-col overflow-hidden rounded-sm border bg-background/30">
+				<div className="grid grid-cols-4 border-b bg-background/50 p-3 font-semibold text-muted-foreground text-xs uppercase">
+					<div>Date</div>
+					<div>Result</div>
+					<div>Score</div>
+					<div className="text-right">Game</div>
+				</div>
+				<div className="flex max-h-100 flex-col overflow-y-auto">
+					{matches.length === 0 ? (
+						<div className="p-4 text-center text-muted-foreground text-sm">
+							No matches played yet.
+						</div>
+					) : (
+						matches.map((match: any, idx: number) => {
+							const isWin = match.isWinner;
+							return (
+								<div
+									key={match.id || idx}
+									className="grid grid-cols-4 items-center border-white/5 border-b p-3 text-sm transition-colors hover:bg-white/5"
+								>
+									<div className="text-muted-foreground">
+										{new Date(match.match_date).toLocaleDateString()}
+									</div>
+									<div>
+										<span
+											className={`inline-flex rounded-sm px-2 py-0.5 font-bold text-[10px] ${
+												isWin
+													? "bg-green-500/20 text-green-400"
+													: "bg-red-500/20 text-red-400"
+											}`}
+										>
+											{isWin ? "VICTORY" : "DEFEAT"}
+										</span>
+									</div>
+									<div className="font-mono">
+										{match.blueScore !== undefined
+											? `${match.blueScore} - ${match.redScore}`
+											: match.score !== undefined
+												? `Score: ${match.score}`
+												: "-"}
+									</div>
+									<div className="text-right text-muted-foreground text-xs uppercase">
+										{game}
+									</div>
+								</div>
+							);
+						})
+					)}
+					{matches.length > 0 && (
+						<IntersectionLoader
+							onIntersect={() => fetchNextPage()}
+							hasNextPage={hasNextPage}
+						/>
+					)}
+				</div>
+			</div>
+		</div>
+	);
+};

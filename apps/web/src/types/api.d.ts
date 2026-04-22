@@ -603,7 +603,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/games/result/{game}/{roomId}": {
+    "/games/result/{roomId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -813,6 +813,12 @@ export interface components {
             tempToken: string;
             code: string;
         };
+        TwoFaGenerateResponseDto: {
+            /** @description The secret key for 2FA, used for backup and manual entry */
+            secret: string;
+            /** @description Data URL for the QR code to scan with the authenticator app */
+            qrCodeDataUrl: string;
+        };
         TwoFaCodeDto: {
             code: string;
         };
@@ -912,12 +918,6 @@ export interface components {
              */
             statsId: number;
             /**
-             * @description Always `exploding_game` for this response shape
-             * @example exploding_game
-             * @enum {string}
-             */
-            gameType: "exploding_game" | "football";
-            /**
              * @description Wins recorded for this game
              * @example 5
              */
@@ -942,6 +942,8 @@ export interface components {
              * @example 3
              */
             level: number;
+            /** @enum {string} */
+            game_type: "exploding_kittens";
         };
         UserFootballGameStatDto: {
             /**
@@ -950,12 +952,6 @@ export interface components {
              */
             statsId: number;
             /**
-             * @description Always `football` for this response shape
-             * @example football
-             * @enum {string}
-             */
-            gameType: "exploding_game" | "football";
-            /**
              * @description Wins recorded for this game
              * @example 5
              */
@@ -980,6 +976,8 @@ export interface components {
              * @example 3
              */
             level: number;
+            /** @enum {string} */
+            game_type: "football";
             /**
              * @description Career goals total (updated when each match is stored)
              * @example 12
@@ -1113,7 +1111,7 @@ export interface components {
             id: number;
             nickname: string;
             /** @description Profile picture URL */
-            profilePic: Record<string, never> | null;
+            profilePic: string | null;
             level: number;
             xp: number;
             /** @description Global rank on this game leaderboard (1 = highest) */
@@ -1345,11 +1343,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TwoFaGenerateResponseDto"];
+                };
             };
         };
     };
@@ -2074,10 +2074,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Game slug: football or exploding-kittens */
-                game: "exploding-kittens" | "football";
                 /** @description Game room id */
                 roomId: number;
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
             };
             cookie?: never;
         };

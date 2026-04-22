@@ -1,5 +1,6 @@
 import type { TextStyle } from "@/features/game/interfaces/text-style";
 import type { AssetDescriptor } from "@/features/game/render/assets-manger";
+import type { components } from "@/types/api";
 
 export const FIELD = { width: 3, height: 2 };
 export const ASPECT_RATIO = FIELD.height / FIELD.width;
@@ -49,7 +50,7 @@ export const GAMES_METADATA = {
 	foot: {
 		title: "FIFA 13",
 		img: "/imgs/foot-bg.jpg",
-		text: "This is a fast-paced top-down football game focused on smooth movement, precise control, and quick decision-making, where you control a single player on the field and compete locally or online against other players or AI. Move your player using W, A, S, D, rotate using the left and right arrow keys, and kick or pass the ball with Space in the direction you’re facing. The gameplay rewards good positioning and clean aiming, making passes feel natural and responsive without complicated mechanics. Easy to learn but challenging to master, the game emphasizes fluid play, smart teamwork, and arcade-style football action. ⚽",
+		text: "A fast-paced top-down arcade football game! Compete online or locally against players or AI. Use W, A, S, D to move, Left/Right arrows to rotate, and Space to kick or pass. Master positioning, and grab game-changing powerups like Speed boosts and Power Shots to dominate the field! ⚽",
 	},
 	kittens: {
 		title: "Exploading Kittens",
@@ -59,6 +60,7 @@ export const GAMES_METADATA = {
 };
 
 export type GameType = "foot" | "kittens";
+export type GameTypeQuery = "football" | "exploding-kittens";
 
 export const PROFILE_IMG_PLACEHOLDER =
 	"https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small/default-avatar-photo-placeholder-profile-icon-vector.jpg";

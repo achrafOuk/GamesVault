@@ -29,9 +29,19 @@ export const useGamePageData = () => {
 		},
 	);
 
+	const leaderBoard = $api.useQuery("get", "/games/leaderboard/{game}", {
+		params: {
+			path: {
+				game: game === "foot" ? "football" : "exploding-kittens",
+			},
+		},
+	});
+
 	return {
 		me,
 		gameStats: gameStats.data || null,
+		leaderBoard: leaderBoard.data || null,
+		loader: leaderBoard.isLoading,
 		isLoading: isMatchmakingLoading,
 		isError: isMatchmakingError,
 	};

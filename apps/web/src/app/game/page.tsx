@@ -8,7 +8,6 @@ import { InvitedDialog } from "@/features/game/components/molecules/invited-dial
 import { ResumeDialog } from "@/features/game/components/molecules/resume-dialog";
 import { GameDescription } from "@/features/game/components/organisms/game-description";
 import { GameHeroSection } from "@/features/game/components/organisms/game-hero";
-import { GamePageSidebar } from "@/features/game/components/organisms/game-page-sidebar";
 import { useGamePageData } from "@/features/game/hooks/use-game-page-data";
 import { MatchmakingProvider } from "@/features/game/providers/matchmaking-provider";
 
@@ -47,7 +46,8 @@ const GameContent = () => {
 						<GameHeroSection gameStats={gameStats} />
 						<GameDescription />
 					</div>
-					<GamePageSidebar me={me} gameStats={gameStats} />
+					{/* <Leaderboard /> */}
+					{/* <GamePageSidebar me={me} gameStats={gameStats} /> */}
 				</div>
 			</div>
 		</GlobalLayout>

@@ -20,7 +20,7 @@ export const ProfilePicture: React.FC<ProfilePictureProps> = ({
 	className = "rounded-full object-cover",
 }) => {
 	const imageSrc =
-		src?.startsWith("http://") || src?.startsWith("https://") || src?.startsWith("/")
+		src?.startsWith("http://") || src?.startsWith("https://")
 			? src
 			: PROFILE_IMG_PLACEHOLDER;
 

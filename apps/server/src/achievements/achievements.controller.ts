@@ -1,6 +1,5 @@
-import {  Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Param, ParseIntPipe } from '@nestjs/common';
 import { AchievementsService } from './achievements.service';
-import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { ApiOkResponse, ApiOperation, ApiParam } from '@nestjs/swagger';
 import { AchievementDto } from './dto/achievements.dto';
 // import { SuccessResponseDto } from '../match-making/match-making.controller';
@@ -20,7 +19,7 @@ export class AchievementsController {
   })
   @ApiOkResponse({
     description: 'Invite sent successfully',
-    type: AchievementDto,
+    type: [AchievementDto],
   })
   async getUserAchievements(
     @Param('id', ParseIntPipe) userId: number,

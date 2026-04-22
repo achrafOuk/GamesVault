@@ -14,7 +14,7 @@ import { AuthService } from './auth.service';
 import { TwoFaService } from './two-fa.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
-import { TwoFaCodeDto, TwoFaLoginDto } from './dto/two-fa.dto';
+import { TwoFaCodeDto, TwoFaGenerateResponseDto, TwoFaLoginDto, TwoFaVerifyLoginResponseDto } from './dto/two-fa.dto';
 import { Public } from './decorators/public.decorator';
 import type { Request, Response } from 'express';
 import { User } from '../users/entities/user.entity';
@@ -69,6 +69,7 @@ export class AuthController {
 
   @Public()
   @Post('2fa/verify-login')
+  @ApiOkResponse({ type: TwoFaVerifyLoginResponseDto })
   @HttpCode(HttpStatus.OK)
   async verifyTwoFaLogin(
     @Body() dto: TwoFaLoginDto,
@@ -80,6 +81,7 @@ export class AuthController {
   }
 
   @Post('2fa/generate')
+  @ApiOkResponse({ type: TwoFaGenerateResponseDto })
   async generateTwoFa(@Req() req: Request) {
     return this.twoFaService.generateSecret(req.user.id);
   }

@@ -1,0 +1,87 @@
+import type React from "react";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
+import {
+	type GameTypeQuery,
+	PROFILE_IMG_PLACEHOLDER,
+} from "@/features/game/constants";
+import { useGameProfile } from "../hooks/use-game-profile";
+import { useUser } from "../hooks/use-user";
+import { ProfileHeaderSkeleton } from "./profile-header-skeleton";
+
+export interface ProfileHeaderProps {
+	userId: number;
+	game: GameTypeQuery;
+	setGame: (game: GameTypeQuery) => void;
+}
+
+export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
+	userId,
+	game,
+	setGame,
+}) => {
+	// Implementation for fetching user and game profile data based on userId
+	const { user, userLoading, userError } = useUser(userId);
+	const { gameProfile, gameProfileLoading, gameProfileError } = useGameProfile({
+		game,
+		userId,
+	});
+
+	if (userLoading || gameProfileLoading) return <ProfileHeaderSkeleton />;
+	if (userError || gameProfileError || !user || !gameProfile)
+		return (
+			<div>
+				<p className="text-red-500">Unexpected Error</p>
+			</div>
+		);
+
+	const levelProgress =
+		(gameProfile.xp / (gameProfile.xp + gameProfile.xpToNextLevel)) * 100;
+
+	return (
+		<div className="relative w-full rounded-sm border">
+			<div className="h-30 rounded-t-sm bg-blue-300 p-2" />
+			<div className="relative grid grid-cols-2 justify-between gap-2 gap-y-4 bg-secondary p-5 pt-12 max-sm:grid-cols-1">
+				<div className="-translate-y-1/2 absolute top-0 left-4 transform rounded-full border-4 border-secondary">
+					<ProfilePicture
+						src={PROFILE_IMG_PLACEHOLDER}
+						height={64}
+						width={64}
+						alt="Profile Picture"
+					/>
+				</div>
+				<div>
+					<div className="flex items-center gap-4">
+						<p className="flex items-center text-lg">
+							{`${user.firstName} ${user.lastName}`}
+							<span className="ml-2 text-amber-500 text-sm">
+								{`[ ${user.nickname} ]`}
+							</span>
+						</p>
+
+						<select
+							className="w-25 cursor-pointer border-none bg-black bg-none text-xs outline-none"
+							value={game}
+							onChange={(e) => setGame(e.target.value as GameTypeQuery)}
+						>
+							<option value="football">Football</option>
+							<option value="exploding-kittens">Exploding Kittens</option>
+						</select>
+					</div>
+					<p className="text-muted-foreground text-sm">{user.email}</p>
+				</div>
+				<div className="flex flex-col gap-2">
+					<div className="flex justify-between">
+						<p className="text-muted-foreground text-sm">{`Level ${gameProfile.level}`}</p>
+						<p className="font-medium text-amber-500 text-xs">{`${gameProfile.xp} / ${gameProfile.xp + gameProfile.xpToNextLevel} XP`}</p>
+					</div>
+					<div className="h-1.5 bg-white/60">
+						<div
+							className={"h-1.5 bg-primary"}
+							style={{ width: `${levelProgress}%` }}
+						/>
+					</div>
+				</div>
+			</div>
+		</div>
+	);
+};

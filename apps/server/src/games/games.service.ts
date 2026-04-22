@@ -294,21 +294,13 @@ export class GamesService {
 		{
 			throw new NotFoundException('user does not exists')
 		}
-
-		const matches_stats = await this.footballStatsRepository
-		.findOne({
-			where:{
-			user,
-			},
-			select: ['footballStatsId','assists', 'goals','mvp']
-		})
-		if (!matches_stats)
-		{
-			throw new NotFoundException('football stats does not exists')
-		}
-
-		const result = {...basic_stats, ...matches_stats};
-		return result;
+		const matches_stats = await this.footballStatsRepository.findOne({
+			where: { user: { id: userId } },
+		});
+		const goals = matches_stats?.goals ?? 0;
+		const assists = matches_stats?.assists ?? 0;
+		const mvp = matches_stats?.mvp ?? 0;
+		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
@@ -317,7 +309,7 @@ export class GamesService {
 			userId,
 			GameType.EXPLODING_GAME,
 		);
-		return { ...basic_stats };
+		return { ...basic_stats, game_type: GameType.EXPLODING_GAME };
 	}
 
 	async getUserStats(params: GetUserStatsParamsDto)

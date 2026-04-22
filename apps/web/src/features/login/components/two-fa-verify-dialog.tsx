@@ -33,9 +33,9 @@ export const TwoFaVerifyDialog = ({ tempToken }: TwoFaVerifyDialogProps) => {
 
 	const verify = async (data: z.infer<typeof twoFaSchema>) => {
 		try {
-			const result = await verifyMutation.mutateAsync({
+			const result = (await verifyMutation.mutateAsync({
 				body: { tempToken, code: data.code },
-			});
+			}));
 			if (result.token) {
 				tokenStorage.set(result.token);
 			}
@@ -59,15 +59,13 @@ export const TwoFaVerifyDialog = ({ tempToken }: TwoFaVerifyDialogProps) => {
 			<div>
 				<Input
 					placeholder="000000"
-					className="w-full text-center tracking-[0.5em] text-lg"
+					className="w-full text-center text-lg tracking-[0.5em]"
 					maxLength={6}
 					autoFocus
 					{...register("code")}
 				/>
 				{errors.code && (
-					<p className="mt-1 text-destructive text-xs">
-						{errors.code.message}
-					</p>
+					<p className="mt-1 text-destructive text-xs">{errors.code.message}</p>
 				)}
 			</div>
 		</AuthLayout>

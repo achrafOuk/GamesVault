@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect } from "react";
+import Loader from "@/components/loader";
 import { tokenStorage } from "@/lib/token";
 
-export default function AuthCallbackPage() {
+function AuthCallbackComponent() {
 	const router = useRouter();
 	const params = useSearchParams();
 
@@ -19,4 +20,12 @@ export default function AuthCallbackPage() {
 	}, [params, router]);
 
 	return null;
+}
+
+export default function AuthCallbackPage() {
+	return (
+		<Suspense fallback={<Loader />}>
+			<AuthCallbackComponent />
+		</Suspense>
+	);
 }

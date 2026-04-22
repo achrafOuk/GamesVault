@@ -14,11 +14,14 @@ import { WsGuardGuard } from "src/auth/guards/ws-guard.guard";
 import type { CardType, MakeMove, Player } from "@ft_transcendence/shared";
 import { UsersSessionService } from "src/users/users-session.service";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
+import { UseGuards } from "@nestjs/common";
+import { WsJwtAuthGuard } from "src/auth/guards/ws-jwt-auth.guard";
 
+@UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
-		origin: ["http://localhost:3001"],
+		origin: ["*"],
 		methods: ["GET", "POST"],
 		credentials: true,
 	},
