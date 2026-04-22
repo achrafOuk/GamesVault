@@ -56,13 +56,6 @@ export default function Dashboard() {
 		if (!isLoading && (isError || !me)) router.replace("/");
 	}, [isLoading, isError, me, router]);
 
-	const history = $api.useQuery("get", "/games/history/{game}/{userId}", {
-		params: {
-			path: { game: gameSlug, userId: me?.id ?? 0 },
-		},
-	});
-	console.log(history.data);
-
 	if (isLoading || isError || !me) return <Loader />;
 
 	return (
