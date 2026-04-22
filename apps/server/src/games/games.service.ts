@@ -207,8 +207,8 @@ export class GamesService {
 			.select("m.blueScore", "blueScore")
 			.addSelect("m.redScore", "redScore")
 			.addSelect(
-				"CASE WHEN m.winner = fpm.team THEN true ELSE false END",
-				"isWinner",
+				"CASE WHEN m.winner::text = fpm.team::text THEN 'winner' when m.blueScore = m.redScore then 'draw' else 'loss' END",
+				"result",
 			)
 			.orderBy("m.id", "DESC")
 			.skip(skip)
