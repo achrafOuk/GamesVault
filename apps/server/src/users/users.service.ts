@@ -62,9 +62,6 @@ export class UsersService {
     return this.usersRepository.update(id, updateUserDto);
   }
 
-  remove(id: number) {
-    return this.usersRepository.delete(id);
-  }
 
   async searchUsers(query: string, currentUserId: number) {
     const searchTerm = `%${query}%`;

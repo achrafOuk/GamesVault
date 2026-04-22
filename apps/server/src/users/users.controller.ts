@@ -28,7 +28,7 @@ export class UsersController {
   @ApiQuery({ name: 'q', type: String, description: 'Search query' })
   searchUsers(
     @Query('q') query: string,
-    @CurrentUser() user: { id: number },
+    @CurrentUser() user: Pick<UserDto, 'id'>,
   ) {
     return this.usersService.searchUsers(query, user.id);
   }
@@ -40,12 +40,13 @@ export class UsersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(+id, updateUserDto);
+  @ApiBody({ type: UpdateUserDto })
+  update(
+    @CurrentUser() user: Pick<UserDto, 'id'>, 
+    @Body() updateUserDto: UpdateUserDto
+  ) {
+    return this.usersService.update(user.id, updateUserDto);
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.usersService.remove(+id);
-  }
+  
 }

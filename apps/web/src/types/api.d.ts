@@ -46,7 +46,7 @@ export interface paths {
         get: operations["UsersController_findOne"];
         put?: never;
         post?: never;
-        delete: operations["UsersController_remove"];
+        delete?: never;
         options?: never;
         head?: never;
         patch: operations["UsersController_update"];
@@ -380,7 +380,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** return paginated notification */
         get: operations["NotificationsController_getAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** return the number of unread notifications */
+        get: operations["NotificationsController_getUnreadCount"];
         put?: never;
         post?: never;
         delete?: never;
@@ -398,23 +416,24 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** set all the messages of a user as read */
         post: operations["NotificationsController_markAllAsRead"];
-        delete: operations["NotificationsController_deleteRead"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/notifications/{id}/read": {
+    "/notifications/stream": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["NotificationsController_streamNotifications"];
         put?: never;
-        post: operations["NotificationsController_markAsRead"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -603,7 +622,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/games/result/{roomId}": {
+    "/games/result/{game}/{roomId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -652,7 +671,7 @@ export interface paths {
         };
         /**
          * User statistics for a game
-         * @description Returns the user's `users_game_profile` row for the game (`statsId`, `gameType`, `win`, `loss`, `played`, `xp`, `level`). When `game` is **football**, the payload also includes **`goals`**, **`assists`**, and **`mvp`**: running totals from `football_stats` (updated when each match is stored). **Exploding Kittens** responses omit those three fields. Returns **404** if the user or their profile row for that game does not exist.
+         * @description Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.
          */
         get: operations["GamesController_getUserStats"];
         put?: never;
@@ -813,6 +832,10 @@ export interface components {
             tempToken: string;
             code: string;
         };
+        TwoFaVerifyLoginResponseDto: {
+            /** @description JWT token for authenticated access */
+            token: string;
+        };
         TwoFaGenerateResponseDto: {
             /** @description The secret key for 2FA, used for backup and manual entry */
             secret: string;
@@ -840,6 +863,49 @@ export interface components {
         };
         BlockUserDto: {
             blocked_user_id: number;
+        };
+        /**
+         * @description Notification type
+         * @enum {string}
+         */
+        NotificationType: "FRIEND_REQUEST" | "NEW_ACHIEVEMENT" | "NEW_LEVEL" | "FRIEND_ACCEPT";
+        NotificationDto: {
+            /** @description Notification id */
+            id: number;
+            /** @description Owner user id */
+            userId: number;
+            /** @description Notification type */
+            type: components["schemas"]["NotificationType"];
+            /** @description Notification body */
+            message: string;
+            /** @description Whether the notification has been read */
+            isRead: boolean;
+            /**
+             * Format: date-time
+             * @description Creation timestamp
+             */
+            createdAt: string;
+        };
+        PaginationMetaDto: {
+            /** @description Total number of rows across all pages */
+            total: number;
+            /** @description Current page (1-based) */
+            page: number;
+            /** @description Page size */
+            limit: number;
+            /** @description Total number of pages */
+            totalPages: number;
+        };
+        PaginatedNotification: {
+            /** @description Page of notifications */
+            data: components["schemas"]["NotificationDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        NotificationCountDTO: {
+            count: string;
+        };
+        NotificationReadtDTO: {
+            success: boolean;
         };
         GameTypeDto: {
             /**
@@ -911,199 +977,11 @@ export interface components {
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
         };
-        UserExplodingKittensGameStatDto: {
-            /**
-             * @description Primary key of the `users_game_profile` row
-             * @example 1
-             */
-            statsId: number;
-            /**
-             * @description Wins recorded for this game
-             * @example 5
-             */
-            win: number;
-            /**
-             * @description Losses recorded for this game
-             * @example 2
-             */
-            loss: number;
-            /**
-             * @description Matches played (wins + losses + draws, per profile logic)
-             * @example 10
-             */
-            played: number;
-            /**
-             * @description Total XP for this game
-             * @example 420
-             */
-            xp: number;
-            /**
-             * @description Level derived from XP for this game
-             * @example 3
-             */
-            level: number;
-            /** @enum {string} */
-            game_type: "exploding_kittens";
-        };
-        UserFootballGameStatDto: {
-            /**
-             * @description Primary key of the `users_game_profile` row
-             * @example 1
-             */
-            statsId: number;
-            /**
-             * @description Wins recorded for this game
-             * @example 5
-             */
-            win: number;
-            /**
-             * @description Losses recorded for this game
-             * @example 2
-             */
-            loss: number;
-            /**
-             * @description Matches played (wins + losses + draws, per profile logic)
-             * @example 10
-             */
-            played: number;
-            /**
-             * @description Total XP for this game
-             * @example 420
-             */
-            xp: number;
-            /**
-             * @description Level derived from XP for this game
-             * @example 3
-             */
-            level: number;
-            /** @enum {string} */
-            game_type: "football";
-            /**
-             * @description Career goals total (updated when each match is stored)
-             * @example 12
-             */
-            goals: number;
-            /**
-             * @description Career assists total (from `football_stats`)
-             * @example 7
-             */
-            assists: number;
-            /**
-             * @description Number of matches where this user was MVP
-             * @example 3
-             */
-            mvp: number;
-        };
-        FootballHistoryTeamPlayerDto: {
-            /**
-             * @description User id
-             * @example 42
-             */
-            userId: number;
-            /**
-             * @description Display name
-             * @example alice
-             */
-            nickname: string;
-            /**
-             * @description Avatar URL or path
-             * @example https://example.com/a.png
-             */
-            profilePic: Record<string, never> | null;
-        };
-        UserFootballGameHistoryRowDto: {
-            /**
-             * @description Goals scored by the blue team
-             * @example 2
-             */
-            blueScore: number;
-            /**
-             * @description Goals scored by the red team
-             * @example 1
-             */
-            redScore: number;
-            /**
-             * @description Whether the requesting user's team won this match
-             * @example true
-             */
-            isWinner: boolean;
-            /** @description Players assigned to the red team for this room */
-            redTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
-            /** @description Players assigned to the blue team for this room */
-            blueTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
-            /**
-             * Format: date-time
-             * @description When the game room was created (`game_rooms.created_at`)
-             */
-            match_date: string;
-        };
-        ExplodingKittensHistoryGameResultEntryDto: {
-            /**
-             * @description Score for this player in the room
-             * @example 10
-             */
-            score: number;
-            /**
-             * @description Display name
-             * @example bob
-             */
-            nickname: string;
-            /**
-             * @description Avatar URL or path
-             * @example null
-             */
-            profilePic: Record<string, never> | null;
-            /**
-             * @description User id
-             * @example 7
-             */
-            userId: number;
-        };
-        UserExplodingKittensGameHistoryRowDto: {
-            /**
-             * @description `exploding_kittens_results` row id
-             * @example 100
-             */
-            id: number;
-            /**
-             * @description This user's score in the room
-             * @example 8
-             */
-            score: number;
-            /**
-             * @description Total players in the game room for this match
-             * @example 4
-             */
-            players_count: number;
-            /**
-             * @description Whether this user won the match
-             * @example false
-             */
-            isWinner: boolean;
-            /** @description All players in the room with scores (ordered by score ascending) */
-            game_results: components["schemas"]["ExplodingKittensHistoryGameResultEntryDto"][];
-            /**
-             * Format: date-time
-             * @description When the game room was created (`game_rooms.created_at`)
-             */
-            match_date: string;
-        };
-        PaginationMetaDto: {
-            /** @description Total number of rows across all pages */
-            total: number;
-            /** @description Current page (1-based) */
-            page: number;
-            /** @description Page size */
-            limit: number;
-            /** @description Total number of pages */
-            totalPages: number;
-        };
-        PaginatedFootballUserGameHistoryDto: {
-            data: components["schemas"]["UserFootballGameHistoryRowDto"][];
-            meta: components["schemas"]["PaginationMetaDto"];
-        };
-        PaginatedExplodingKittensUserGameHistoryDto: {
-            data: components["schemas"]["UserExplodingKittensGameHistoryRowDto"][];
+        PaginatedUserGameHistoryDto: {
+            /** @description History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results) */
+            data: {
+                [key: string]: unknown;
+            }[];
             meta: components["schemas"]["PaginationMetaDto"];
         };
         LeaderboardEntryDto: {
@@ -1127,8 +1005,6 @@ export interface components {
             profilePic: Record<string, never> | null;
             level: number;
             xp: number;
-            /** @description XP needed to reach the next level */
-            xpToNextLevel: number;
         };
         SendMessageDto: {
             /**
@@ -1229,32 +1105,11 @@ export interface operations {
             };
         };
     };
-    UsersController_remove: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     UsersController_update: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: string;
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {
@@ -1330,7 +1185,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["TwoFaVerifyLoginResponseDto"];
+                };
             };
         };
     };
@@ -1483,7 +1340,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AchievementDto"];
+                    "application/json": components["schemas"]["AchievementDto"][];
                 };
             };
         };
@@ -1684,6 +1541,31 @@ export interface operations {
     };
     NotificationsController_getAll: {
         parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotification"];
+                };
+            };
+        };
+    };
+    NotificationsController_getUnreadCount: {
+        parameters: {
             query?: never;
             header?: never;
             path?: never;
@@ -1695,7 +1577,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NotificationCountDTO"];
+                };
             };
         };
     };
@@ -1708,15 +1592,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["NotificationReadtDTO"];
+                };
             };
         };
     };
-    NotificationsController_deleteRead: {
+    NotificationsController_streamNotifications: {
         parameters: {
             query?: never;
             header?: never;
@@ -1726,25 +1612,6 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    NotificationsController_markAsRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2074,10 +1941,10 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Game room id */
-                roomId: number;
                 /** @description Game slug: football or exploding-kittens */
                 game: "exploding-kittens" | "football";
+                /** @description Game room id */
+                roomId: number;
             };
             cookie?: never;
         };
@@ -2115,13 +1982,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Schema depends on path `game`: `football` → `PaginatedFootballUserGameHistoryDto` (`data[]` has `blueScore`, `redScore`, `isWinner`, `redTeam`, `blueTeam`, `match_date`); `exploding-kittens` → `PaginatedExplodingKittensUserGameHistoryDto` (`data[]` has `id`, `score`, `players_count`, `isWinner`, `game_results`, `match_date`). */
+            /** @description `data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaginatedFootballUserGameHistoryDto"] | components["schemas"]["PaginatedExplodingKittensUserGameHistoryDto"];
+                    "application/json": components["schemas"]["PaginatedUserGameHistoryDto"];
                 };
             };
         };
@@ -2140,13 +2007,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Schema depends on path `game`: `exploding-kittens` → `UserExplodingKittensGameStatDto`; `football` → `UserFootballGameStatDto` (includes `goals`, `assists`, `mvp`). */
+            /** @description Merged stats object; fields vary by game */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserExplodingKittensGameStatDto"] | components["schemas"]["UserFootballGameStatDto"];
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
         };
