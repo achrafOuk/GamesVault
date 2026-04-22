@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { IsIn } from "class-validator";
 
 /** One player on a team roster in a football history row (`redTeam` / `blueTeam`). */
 export class FootballHistoryTeamPlayerDto {
@@ -18,8 +19,17 @@ export class FootballHistoryTeamPlayerDto {
 
 /** One row in `GET /games/history/football/:userId` `data` (per match the user played). */
 export class UserFootballGameHistoryRowDto {
+	@ApiProperty({
+		description: "Game type discriminator for this history row",
+		enum: ["football"],
+		example: "football",
+	})
+	@IsIn(["football"])
+	game_type!: "football";
+
 	@ApiProperty({})
 	id!: number;
+
 
 	@ApiProperty({ description: "Goals scored by the blue team", example: 2 })
 	blueScore!: number;
@@ -78,6 +88,14 @@ export class ExplodingKittensHistoryGameResultEntryDto {
 
 /** One row in `GET /games/history/exploding-kittens/:userId` `data`. */
 export class UserExplodingKittensGameHistoryRowDto {
+	@ApiProperty({
+		description: "Game type discriminator for this history row",
+		enum: ["exploding-kittens"],
+		example: "exploding-kittens",
+	})
+	@IsIn(["exploding-kittens"])
+	game_type!: "exploding-kittens";
+
 	@ApiProperty({
 		description: "`exploding_kittens_results` row id",
 		example: 100,

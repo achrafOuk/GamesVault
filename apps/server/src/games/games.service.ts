@@ -295,7 +295,9 @@ export class GamesService {
 
 		const data = await baseQb
 			.clone()
+			.select("m.id", "id")
 			.select("m.blueScore", "blueScore")
+			.addSelect("'football'", "game_type")
 			.addSelect("m.redScore", "redScore")
 			.addSelect(
 				"CASE WHEN m.winner::text = fpm.team::text THEN 'winner' when m.blueScore = m.redScore then 'draw' else 'loss' END",
@@ -338,6 +340,7 @@ export class GamesService {
 			.innerJoin(GameRoom, 'gm', 'ekr.game_room_id = gm.id')
 			.where("ekr_user.id = :userId", { userId })
 			.select("ekr.id", "id")
+			.addSelect("'exploding-kittens'", "game_type")
 			.addSelect("ekr.score", "score")
 			.addSelect("ekr.playersCount", "players_count")
 			.addSelect("ekr.isWinner", "isWinner")

@@ -7,6 +7,7 @@ import { pixelify } from "@/features/dashboard/constants";
 import type { MatchDto } from "@/features/dashboard/types";
 import { cn } from "@/lib/utils";
 import { $api } from "@/utils/api";
+import type { components } from "@/types/api";
 
 /* ───── Exploding Kittens types & helpers ───── */
 
@@ -266,9 +267,24 @@ export function LastMatchesSection({
 			<div className="flex flex-col gap-2">
 				{historyData?.pages.map((page) => (
 					<>
-						{page.data.map((match) => (
-							<div key={match.id}>{match.match_date}</div>
-						))}
+						{page.data.map(
+							(
+								match:
+									| components["schemas"]["UserFootballGameHistoryRowDto"]
+									| components["schemas"]["UserExplodingKittensGameHistoryRowDto"],
+							) => (
+								<>
+									<div key={match.id}>
+										{match.game_type === "football"
+											? "Football"
+											: "Exploding Kittens"}
+									</div>
+									{match.game_type === "football"
+										? match.redScore
+										: match.score}
+								</>
+							),
+						)}
 					</>
 				))}
 			</div>

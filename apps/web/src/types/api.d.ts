@@ -926,6 +926,12 @@ export interface components {
             profilePic: string | null;
         };
         UserFootballGameHistoryRowDto: {
+            /**
+             * @description Game type discriminator for this history row
+             * @example football
+             * @enum {string}
+             */
+            game_type: "football";
             id: number;
             /**
              * @description Goals scored by the blue team
@@ -976,6 +982,12 @@ export interface components {
             userId: number;
         };
         UserExplodingKittensGameHistoryRowDto: {
+            /**
+             * @description Game type discriminator for this history row
+             * @example exploding-kittens
+             * @enum {string}
+             */
+            game_type: "exploding-kittens";
             /**
              * @description `exploding_kittens_results` row id
              * @example 100
