@@ -13,11 +13,14 @@ export class FootballHistoryTeamPlayerDto {
 		nullable: true,
 		example: "https://example.com/a.png",
 	})
-	profilePic!: string | null;
+	profilePic!: string;
 }
 
 /** One row in `GET /games/history/football/:userId` `data` (per match the user played). */
 export class UserFootballGameHistoryRowDto {
+	@ApiProperty({})
+	id!: number;
+
 	@ApiProperty({ description: "Goals scored by the blue team", example: 2 })
 	blueScore!: number;
 
@@ -25,10 +28,11 @@ export class UserFootballGameHistoryRowDto {
 	redScore!: number;
 
 	@ApiProperty({
-		description: "Whether the requesting user's team won this match",
-		example: true,
+		description: "Match outcome for the requesting user",
+		enum: ["winner", "draw", "loss"],
+		example: "winner",
 	})
-	isWinner!: boolean;
+	result!: "winner" | "draw" | "loss";
 
 	@ApiProperty({
 		type: [FootballHistoryTeamPlayerDto],
@@ -52,7 +56,10 @@ export class UserFootballGameHistoryRowDto {
 
 /** One participant line inside `game_results` for Exploding Kittens history. */
 export class ExplodingKittensHistoryGameResultEntryDto {
-	@ApiProperty({ description: "Score for this player in the room", example: 10 })
+	@ApiProperty({
+		description: "Score for this player in the room",
+		example: 10,
+	})
 	score!: number;
 
 	@ApiProperty({ description: "Display name", example: "bob" })
@@ -63,7 +70,7 @@ export class ExplodingKittensHistoryGameResultEntryDto {
 		nullable: true,
 		example: null,
 	})
-	profilePic!: string | null;
+	profilePic!: string;
 
 	@ApiProperty({ description: "User id", example: 7 })
 	userId!: number;
@@ -71,7 +78,10 @@ export class ExplodingKittensHistoryGameResultEntryDto {
 
 /** One row in `GET /games/history/exploding-kittens/:userId` `data`. */
 export class UserExplodingKittensGameHistoryRowDto {
-	@ApiProperty({ description: "`exploding_kittens_results` row id", example: 100 })
+	@ApiProperty({
+		description: "`exploding_kittens_results` row id",
+		example: 100,
+	})
 	id!: number;
 
 	@ApiProperty({ description: "This user's score in the room", example: 8 })
@@ -91,7 +101,8 @@ export class UserExplodingKittensGameHistoryRowDto {
 
 	@ApiProperty({
 		type: [ExplodingKittensHistoryGameResultEntryDto],
-		description: "All players in the room with scores (ordered by score ascending)",
+		description:
+			"All players in the room with scores (ordered by score ascending)",
 	})
 	game_results!: ExplodingKittensHistoryGameResultEntryDto[];
 

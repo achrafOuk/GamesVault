@@ -13,6 +13,7 @@ import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-s
 import { GAME_KEYS } from "@/features/dashboard/constants";
 import { useDashboardData } from "@/features/dashboard/hooks/use-dashboard-data";
 import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
+import { $api } from "@/utils/api";
 
 const Sonner = () => {
 	const [isDoc, setIsDoc] = useState(false);
@@ -54,6 +55,13 @@ export default function Dashboard() {
 	useEffect(() => {
 		if (!isLoading && (isError || !me)) router.replace("/");
 	}, [isLoading, isError, me, router]);
+
+	const history = $api.useQuery("get", "/games/history/{game}/{userId}", {
+		params: {
+			path: { game: gameSlug, userId: me?.id ?? 0 },
+		},
+	});
+	console.log(history.data);
 
 	if (isLoading || isError || !me) return <Loader />;
 

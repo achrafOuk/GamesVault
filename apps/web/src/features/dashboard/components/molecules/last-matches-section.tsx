@@ -6,6 +6,7 @@ import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { pixelify } from "@/features/dashboard/constants";
 import type { MatchDto } from "@/features/dashboard/types";
 import { cn } from "@/lib/utils";
+import { $api } from "@/utils/api";
 
 /* ───── Exploding Kittens types & helpers ───── */
 
@@ -43,9 +44,30 @@ const DUMMY_MATCHES: MatchDto[] = [
 		playedAt: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
 		playerStats: [
 			{ id: 1, userId: 1, nickname: "You", team: "blue", goals: 2, assists: 1 },
-			{ id: 2, userId: 2, nickname: "AlphaWolf", team: "blue", goals: 1, assists: 0 },
-			{ id: 3, userId: 3, nickname: "NightOwl", team: "red", goals: 1, assists: 0 },
-			{ id: 4, userId: 4, nickname: "ShadowFox", team: "red", goals: 0, assists: 1 },
+			{
+				id: 2,
+				userId: 2,
+				nickname: "AlphaWolf",
+				team: "blue",
+				goals: 1,
+				assists: 0,
+			},
+			{
+				id: 3,
+				userId: 3,
+				nickname: "NightOwl",
+				team: "red",
+				goals: 1,
+				assists: 0,
+			},
+			{
+				id: 4,
+				userId: 4,
+				nickname: "ShadowFox",
+				team: "red",
+				goals: 0,
+				assists: 1,
+			},
 		],
 	},
 	{
@@ -57,9 +79,30 @@ const DUMMY_MATCHES: MatchDto[] = [
 		mvpUserId: 9,
 		playedAt: new Date(Date.now() - 1000 * 60 * 60 * 36).toISOString(),
 		playerStats: [
-			{ id: 11, userId: 1, nickname: "You", team: "blue", goals: 1, assists: 0 },
-			{ id: 12, userId: 9, nickname: "StormBlade", team: "red", goals: 3, assists: 1 },
-			{ id: 13, userId: 10, nickname: "CyberNova", team: "red", goals: 1, assists: 0 },
+			{
+				id: 11,
+				userId: 1,
+				nickname: "You",
+				team: "blue",
+				goals: 1,
+				assists: 0,
+			},
+			{
+				id: 12,
+				userId: 9,
+				nickname: "StormBlade",
+				team: "red",
+				goals: 3,
+				assists: 1,
+			},
+			{
+				id: 13,
+				userId: 10,
+				nickname: "CyberNova",
+				team: "red",
+				goals: 1,
+				assists: 0,
+			},
 		],
 	},
 	{
@@ -72,8 +115,22 @@ const DUMMY_MATCHES: MatchDto[] = [
 		playedAt: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(),
 		playerStats: [
 			{ id: 8, userId: 1, nickname: "You", team: "red", goals: 1, assists: 1 },
-			{ id: 9, userId: 7, nickname: "PixelKing", team: "red", goals: 1, assists: 0 },
-			{ id: 10, userId: 8, nickname: "VortexZ", team: "blue", goals: 2, assists: 0 },
+			{
+				id: 9,
+				userId: 7,
+				nickname: "PixelKing",
+				team: "red",
+				goals: 1,
+				assists: 0,
+			},
+			{
+				id: 10,
+				userId: 8,
+				nickname: "VortexZ",
+				team: "blue",
+				goals: 2,
+				assists: 0,
+			},
 		],
 	},
 ];
@@ -149,9 +206,38 @@ interface LastMatchesSectionProps {
 	gameSlug: string;
 }
 
-export function LastMatchesSection({ matches, myId, gameSlug }: LastMatchesSectionProps) {
+export function LastMatchesSection({
+	matches,
+	myId,
+	gameSlug,
+}: LastMatchesSectionProps) {
 	const router = useRouter();
 	const isEk = gameSlug === "exploding-kittens";
+	const {
+		data: historyData,
+		isLoading,
+		error,
+		hasNextPage,
+		fetchNextPage,
+		isFetchingNextPage,
+	} = $api.useInfiniteQuery(
+		"get",
+		"/games/history/{game}/{userId}",
+		{
+			params: {
+				path: { game: isEk ? "exploding-kittens" : "football", userId: myId },
+			},
+		},
+		{
+			initialPageParam: 1,
+			getNextPageParam: (lastPage) => {
+				const { page, totalPages } = lastPage.meta;
+				return page < totalPages ? page + 1 : undefined;
+			},
+		},
+	);
+	if (isLoading) return <div>Loading...</div>;
+	console.log(historyData);
 
 	return (
 		<Section>
@@ -178,9 +264,13 @@ export function LastMatchesSection({ matches, myId, gameSlug }: LastMatchesSecti
 			</div>
 
 			<div className="flex flex-col gap-2">
-				{isEk
-					? <EkMatchRows matches={matches as unknown as EkMatchData[] | undefined} myId={myId} />
-					: <FootballMatchRows matches={matches} myId={myId} />}
+				{historyData?.pages.map((page) => (
+					<>
+						{page.data.map((match) => (
+							<div key={match.id}>{match.match_date}</div>
+						))}
+					</>
+				))}
 			</div>
 		</Section>
 	);
@@ -188,8 +278,15 @@ export function LastMatchesSection({ matches, myId, gameSlug }: LastMatchesSecti
 
 /* ───── Football rows (existing) ───── */
 
-function FootballMatchRows({ matches, myId }: { matches: MatchDto[] | undefined; myId: number }) {
-	const displayMatches = matches && matches.length > 0 ? matches : DUMMY_MATCHES;
+function FootballMatchRows({
+	matches,
+	myId,
+}: {
+	matches: MatchDto[] | undefined;
+	myId: number;
+}) {
+	const displayMatches =
+		matches && matches.length > 0 ? matches : DUMMY_MATCHES;
 
 	return (
 		<>
@@ -264,9 +361,15 @@ function FootballMatchRows({ matches, myId }: { matches: MatchDto[] | undefined;
 
 						{/* VS divider */}
 						<span
-								className={`${pixelify.className} text-2xl font-bold tracking-widest text-amber-400`}
-								style={{ textShadow: "0 0 10px rgba(251,191,36,0.8), 0 0 30px rgba(251,191,36,0.6), 0 0 60px rgba(251,191,36,0.3)", fontStyle: "oblique 20deg" }}
-							>VS</span>
+							className={`${pixelify.className} text-2xl font-bold tracking-widest text-amber-400`}
+							style={{
+								textShadow:
+									"0 0 10px rgba(251,191,36,0.8), 0 0 30px rgba(251,191,36,0.6), 0 0 60px rgba(251,191,36,0.3)",
+								fontStyle: "oblique 20deg",
+							}}
+						>
+							VS
+						</span>
 
 						{/* Red team */}
 						<div className="flex min-w-0 flex-1 items-center gap-2">
@@ -300,12 +403,14 @@ function FootballMatchRows({ matches, myId }: { matches: MatchDto[] | undefined;
 						</div>
 
 						{/* Score */}
-						<div className={cn(
-							`${pixelify.className} w-16 text-center text-xl font-bold`,
-							isDraw && "text-purple-300",
-							!isDraw && won && "text-emerald-400",
-							!isDraw && !won && "text-red-400",
-						)}>
+						<div
+							className={cn(
+								`${pixelify.className} w-16 text-center text-xl font-bold`,
+								isDraw && "text-purple-300",
+								!isDraw && won && "text-emerald-400",
+								!isDraw && !won && "text-red-400",
+							)}
+						>
 							{match.blueScore}:{match.redScore}
 						</div>
 
@@ -322,8 +427,15 @@ function FootballMatchRows({ matches, myId }: { matches: MatchDto[] | undefined;
 
 /* ───── Exploding Kittens rows ───── */
 
-function EkMatchRows({ matches, myId }: { matches: EkMatchData[] | undefined; myId: number }) {
-	const displayMatches = matches && matches.length > 0 ? matches : DUMMY_EK_MATCHES;
+function EkMatchRows({
+	matches,
+	myId,
+}: {
+	matches: EkMatchData[] | undefined;
+	myId: number;
+}) {
+	const displayMatches =
+		matches && matches.length > 0 ? matches : DUMMY_EK_MATCHES;
 
 	return (
 		<>
@@ -361,10 +473,14 @@ function EkMatchRows({ matches, myId }: { matches: EkMatchData[] | undefined; my
 										{p.rank === 1 ? (
 											<Crown
 												className="h-4 w-4 flex-shrink-0 text-amber-400"
-												style={{ filter: "drop-shadow(0 0 4px rgba(251,191,36,0.7))" }}
+												style={{
+													filter: "drop-shadow(0 0 4px rgba(251,191,36,0.7))",
+												}}
 											/>
 										) : (
-											<span className={`${pixelify.className} w-4 text-center text-xs text-white/40`}>
+											<span
+												className={`${pixelify.className} w-4 text-center text-xs text-white/40`}
+											>
 												{p.rank}
 											</span>
 										)}
@@ -375,7 +491,9 @@ function EkMatchRows({ matches, myId }: { matches: EkMatchData[] | undefined; my
 													? "font-bold text-white"
 													: "text-white/80",
 												p.rank === 1 && p.userId !== myId && "text-amber-300",
-												p.rank === 1 && p.userId === myId && "text-amber-400 font-bold",
+												p.rank === 1 &&
+													p.userId === myId &&
+													"text-amber-400 font-bold",
 											)}
 										>
 											{p.userId === myId ? "You" : p.nickname}
@@ -386,10 +504,12 @@ function EkMatchRows({ matches, myId }: { matches: EkMatchData[] | undefined; my
 						</div>
 
 						{/* Score – user's placement */}
-						<div className={cn(
-							`${pixelify.className} w-20 text-center text-base font-bold`,
-							won ? "text-emerald-400" : "text-red-400",
-						)}>
+						<div
+							className={cn(
+								`${pixelify.className} w-20 text-center text-base font-bold`,
+								won ? "text-emerald-400" : "text-red-400",
+							)}
+						>
 							<span>{ordinal(match.myRank)}</span>
 							<span className="block text-xs text-white/60">You</span>
 						</div>

@@ -722,75 +722,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/chat": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get all chats for the current user */
-        get: operations["ChatController_getUserChats"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/chat/start/{userId}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start or get an existing chat with a user */
-        post: operations["ChatController_startChat"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/chat/{chatId}/messages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get messages for a chat */
-        get: operations["ChatController_getChatMessages"];
-        put?: never;
-        /** Send a message in a chat */
-        post: operations["ChatController_sendMessage"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/chat/{chatId}/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Mark all messages in a chat as read */
-        patch: operations["ChatController_markAsRead"];
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -977,11 +908,105 @@ export interface components {
             playedAt: string;
             playerStats: components["schemas"]["PlayerMatchStatsDto"][];
         };
+        FootballHistoryTeamPlayerDto: {
+            /**
+             * @description User id
+             * @example 42
+             */
+            userId: number;
+            /**
+             * @description Display name
+             * @example alice
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example https://example.com/a.png
+             */
+            profilePic: string | null;
+        };
+        UserFootballGameHistoryRowDto: {
+            id: number;
+            /**
+             * @description Goals scored by the blue team
+             * @example 2
+             */
+            blueScore: number;
+            /**
+             * @description Goals scored by the red team
+             * @example 1
+             */
+            redScore: number;
+            /**
+             * @description Match outcome for the requesting user
+             * @example winner
+             * @enum {string}
+             */
+            result: "winner" | "draw" | "loss";
+            /** @description Players assigned to the red team for this room */
+            redTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /** @description Players assigned to the blue team for this room */
+            blueTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
+        ExplodingKittensHistoryGameResultEntryDto: {
+            /**
+             * @description Score for this player in the room
+             * @example 10
+             */
+            score: number;
+            /**
+             * @description Display name
+             * @example bob
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example null
+             */
+            profilePic: string | null;
+            /**
+             * @description User id
+             * @example 7
+             */
+            userId: number;
+        };
+        UserExplodingKittensGameHistoryRowDto: {
+            /**
+             * @description `exploding_kittens_results` row id
+             * @example 100
+             */
+            id: number;
+            /**
+             * @description This user's score in the room
+             * @example 8
+             */
+            score: number;
+            /**
+             * @description Total players in the game room for this match
+             * @example 4
+             */
+            players_count: number;
+            /**
+             * @description Whether this user won the match
+             * @example false
+             */
+            isWinner: boolean;
+            /** @description All players in the room with scores (ordered by score ascending) */
+            game_results: components["schemas"]["ExplodingKittensHistoryGameResultEntryDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
         PaginatedUserGameHistoryDto: {
-            /** @description History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results) */
-            data: {
-                [key: string]: unknown;
-            }[];
+            /** @description History rows; shape depends on game (football rows or exploding-kittens rows). */
+            data: (components["schemas"]["UserFootballGameHistoryRowDto"] | components["schemas"]["UserExplodingKittensGameHistoryRowDto"])[];
             meta: components["schemas"]["PaginationMetaDto"];
         };
         LeaderboardEntryDto: {
@@ -1005,13 +1030,6 @@ export interface components {
             profilePic: Record<string, never> | null;
             level: number;
             xp: number;
-        };
-        SendMessageDto: {
-            /**
-             * @description Message text
-             * @example Hello!
-             */
-            message: string;
         };
     };
     responses: never;
@@ -1982,7 +2000,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description `data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results. */
+            /** @description `data` rows differ by game: football includes blueScore, redScore, result; exploding-kittens includes score, players_count, isWinner, game_results. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -2070,106 +2088,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserGameProfilePublicDto"];
                 };
-            };
-        };
-    };
-    ChatController_getUserChats: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ChatController_startChat: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                userId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ChatController_getChatMessages: {
-        parameters: {
-            query?: {
-                limit?: number;
-                page?: number;
-            };
-            header?: never;
-            path: {
-                chatId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ChatController_sendMessage: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                chatId: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SendMessageDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    ChatController_markAsRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                chatId: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
