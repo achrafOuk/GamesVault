@@ -31,7 +31,7 @@ export class CreateUserDto {
     @ApiProperty({ required: false })
     @IsOptional()
     @IsString({ message: "profilePic must be a string" })
-    profilePic? string;
+    profilePic: string;
 
     @ApiProperty({ required: false })
     @IsOptional()

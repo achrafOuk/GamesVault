@@ -31,7 +31,7 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		"/match-making/create-team",
 		{
 			meta: {
-				invalidatesQueries: teamQueryOptions.queryKey as readonly string[],
+				invalidatesQueries: [teamQueryOptions.queryKey as readonly string[]],
 			},
 			onSuccess: (data) => {
 				setTeamId(data.id);
