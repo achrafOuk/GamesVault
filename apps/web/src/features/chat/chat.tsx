@@ -1,12 +1,87 @@
 "use client";
 
+import type { components } from "@/types/api";
+import { $api } from "@/utils/api";
+import { dateDifference } from "@/utils/date-difference";
+import Link from "next/link";
 import { useParams } from "next/navigation";
 
-function FriendsList() {
+function ContactItem({
+	contact,
+}: {
+	contact: components["schemas"]["ContactResponseDto"];
+}) {
 	return (
-		<aside className="w-1/4 h-full bg-red-500 p-4">
+		<Link
+			href={`/chat/${contact.id}`}
+			prefetch={false}
+			key={contact.id}
+			className="flex flex-row items-center gap-2 hover:bg-white/10 p-2 "
+		>
+			<div>
+				{contact.ProfilePic ? (
+					<Image
+						src={contact.ProfilePic}
+						alt={contact.firstName}
+						width={100}
+						height={100}
+					/>
+				) : (
+					<img
+						src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlciUyMHByb2ZpbGV8ZW58MHx8MHx8fDA%3D"
+						className="rounded-full object-cover w-[100px] "
+						alt="Profile Picture"
+					/>
+				)}
+			</div>
+			<div className="flex flex-col gap-2 w-[calc(100%-56px)]">
+				<p>
+					{contact.firstName} {contact.lastName}
+				</p>
+				<p>{contact.last_message}</p>
+			</div>
+
+			<div className="flex flex-col gap-2 w-[56px]">
+				<p>{dateDifference(new Date(contact.sendAt || new Date()))}</p>
+				<p>
+					{contact.isRead != null && !contact.isRead && (
+						<span className=" rounded-full w-[10px] h-[10px] bg-red-500"></span>
+					)}
+				</p>
+			</div>
+		</Link>
+	);
+}
+
+function FriendsList() {
+	const {
+		data: contacts,
+		isLoading,
+		isError,
+	} = $api.useQuery("get", "/chat/contacts");
+	if (isLoading) return <div>Loading...</div>;
+	if (isError) return <div>Error: {isError?.message}</div>;
+	console.log(contacts);
+	return (
+		<aside className="w-1/4 h-full  p-4 flex flex-col  border-r border-white/10">
 			<p className="text-white text-2xl font-bold">Messages</p>
-			<section></section>
+			<section className="flex flex-col gap-2 max-h-[600px] overflow-y-auto">
+				{contacts?.map((contact) => (
+					<ContactItem key={contact.id} contact={contact} />
+				))}
+
+				{contacts?.map((contact) => (
+					<ContactItem key={contact.id} contact={contact} />
+				))}
+
+				{contacts?.map((contact) => (
+					<ContactItem key={contact.id} contact={contact} />
+				))}
+
+				{contacts?.map((contact) => (
+					<ContactItem key={contact.id} contact={contact} />
+				))}
+			</section>
 		</aside>
 	);
 }
@@ -24,7 +99,7 @@ export function ChatComponent() {
 	const chatId = param.chatId as string | undefined;
 
 	return (
-		<main className="flex flex-row h-screen w-screen gap-5">
+		<main className="flex flex-row h-full">
 			<FriendsList />
 			<ChatMessages />
 		</main>

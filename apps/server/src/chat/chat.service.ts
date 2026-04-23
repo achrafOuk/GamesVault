@@ -4,6 +4,7 @@ import { Repository } from 'typeorm';
 import { Chat } from './entity/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Message } from './entity/message.entity';
+import { success } from 'zod';
 
 @Injectable()
 export class ChatService {
@@ -67,6 +68,7 @@ export class ChatService {
       user2Id: targetUserId,
     });
     await this.chatRepository.save(new_covnersation);
+    return {success: true}
   }
 
   async getContacts(
@@ -87,6 +89,7 @@ export class ChatService {
     .createQueryBuilder('c')
     .innerJoin('c.user1', 'u1')
     .innerJoin('c.user2', 'u2')
+    // TODO: uncommne this
     //.innerJoin(Message, 'm', 'm.chat_id = c.id')
     .select([
       'c.id as id',
@@ -212,7 +215,6 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists")
     }
-    console.log(conversation)
     if (conversation.user1Id !== currentUser.id && conversation.user2Id !== currentUser.id)
     {
       throw new NotFoundException("conversation does not exists 1")

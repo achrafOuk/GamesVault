@@ -1,25 +1,49 @@
-import {  Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '../users.fake/users.service';
-import { Chat } from './entity/chat.entity';
 import { ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { SendMessageDto } from './dto/send-message.dto';
+import { CreateConversationResponseDto } from './dto/create-conversation-response.dto';
+import { ContactResponseDto } from './dto/contact-response.dto';
+import { ChatContactResponseDto } from './dto/chat-contact-response.dto';
+import { ChatMessageResponseDto } from './dto/chat-message-response.dto';
+import { SendMessageResponseDto } from './dto/send-message-response.dto';
 
 @Controller('chat')
 export class ChatController {
   constructor(private readonly chatService: ChatService) { }
 
   @Post('/contact/:userid')
+  @ApiOperation({ summary: 'Create a new direct conversation with a user' })
+  @ApiParam({
+    name: 'userid',
+    type: Number,
+    description: 'Target user id',
+    example: 5,
+  })
+  @ApiCreatedResponse({
+    description: 'Conversation created successfully (empty payload)',
+    type: CreateConversationResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'User not found' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   createNewConversation(
     @CurrentUser() user: Pick<User, 'id'>,
-    @Param('userid') userid: number,
+    @Param('userid', ParseIntPipe) userid: number,
   ) {
     return this.chatService.createNewConversation(user, userid);
   }
 
 
   @Get('/contacts')
+  @ApiOperation({ summary: 'Get all current user chat contacts' })
+  @ApiOkResponse({
+    description: 'Contacts fetched successfully',
+    type: ContactResponseDto,
+    isArray: true,
+  })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getContacts(
     @CurrentUser() user: Pick<User, 'id'>,
   )
@@ -28,9 +52,22 @@ export class ChatController {
   }
 
   @Get('/contact/:chatId')
+  @ApiOperation({ summary: 'Get a contact details by conversation id' })
+  @ApiParam({
+    name: 'chatId',
+    type: Number,
+    description: 'Conversation id',
+    example: 1,
+  })
+  @ApiOkResponse({
+    description: 'Contact fetched successfully',
+    type: ChatContactResponseDto,
+  })
+  @ApiNotFoundResponse({ description: 'Conversation does not exist or user is not a member' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getChatContact(
     @CurrentUser() user: Pick<User, 'id'>,
-    @Param('chatId') chatId: number,
+    @Param('chatId', ParseIntPipe) chatId: number,
   )
   {
     return this.chatService.getChatContact(user, chatId);
@@ -38,9 +75,23 @@ export class ChatController {
 
 
   @Get('/messages/:chatId')
+  @ApiOperation({ summary: 'Get all messages for a conversation' })
+  @ApiParam({
+    name: 'chatId',
+    type: Number,
+    description: 'Conversation id',
+    example: 1,
+  })
+  @ApiOkResponse({
+    description: 'Messages fetched successfully',
+    type: ChatMessageResponseDto,
+    isArray: true,
+  })
+  @ApiNotFoundResponse({ description: 'Conversation does not exist or user is not a member' })
+  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getChatMessage(
     @CurrentUser() user: Pick<User, 'id'>,
-    @Param('chatId') chatid: number,
+    @Param('chatId', ParseIntPipe) chatid: number,
   )
   {
     return this.chatService.getChatMessage(user, chatid);
@@ -56,7 +107,10 @@ export class ChatController {
     example: 1,
   })
   @ApiBody({ type: SendMessageDto })
-  @ApiCreatedResponse({ description: 'Message sent successfully' })
+  @ApiCreatedResponse({
+    description: 'Message sent successfully',
+    type: SendMessageResponseDto,
+  })
   @ApiNotFoundResponse({ description: 'Conversation does not exist or user is not a member' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async sendMessage(
