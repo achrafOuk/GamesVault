@@ -26,7 +26,9 @@ export class ChatService {
     .findOne({
       where:{
         id: chatId
-      }
+      },
+      select: ['id', 'user1Id', 'user2Id']
+
     });
     return conversation;
   }
@@ -147,22 +149,21 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists")
     }
-    if (conversation.user1 !== currentUser && conversation.user2 !== currentUser)
+    if (conversation.user1Id !== currentUser.id && conversation.user2Id !== currentUser.id)
     {
-      throw new NotFoundException("conversation does not exists")
+      throw new NotFoundException("conversation does not exists 1")
     }
-    const targetUser = conversation.user1 !== currentUser ? conversation.user1 : conversation.user2;
-    const targerUserData = await this.chatRepository
-    .createQueryBuilder('c')
-    .innerJoin('user', 'u', 'u.id = :targetUser', {targetUser})
+    const targetUser = conversation.user1Id !== currentUser.id ? conversation.user1Id : conversation.user2Id;
+    const targerUserData = await this.userRepository
+    .createQueryBuilder('u')
     .select([
-      'c.id as id',
       'u.firstName as firstName',
+      'u.lastName as lastName',
       'u.nickname as nickname',
       'u.profilePic as profilePic',
       'u.isOnline as isOnline',
     ])
-    // TODO: check if the user is blocked or not
+     .where('u.id = :targetUser', { targetUser:targetUser })
     .getRawOne();
     return targerUserData;
   }

@@ -3,6 +3,7 @@
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { dateDifference } from "@/utils/date-difference";
+import { CircleEllipsis } from "lucide-react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
@@ -86,17 +87,48 @@ function FriendsList() {
 	);
 }
 
-function ChatMessages() {
+function UserHeader({ chatId }: { chatId: number }) {
+	const {
+		data: chat,
+		isLoading,
+		isError,
+	} = $api.useQuery("get", "/chat/contact/{chatId}", {
+		params: {
+			path: { chatId },
+		},
+	});
+	if (isLoading) return <div>Loading...</div>;
+	if (isError) return <div>Error: {isError?.message}</div>;
+	console.log(chat);
 	return (
-		<section className="w-3/4 h-full bg-blue-500 p-4">
-			<p className="text-white text-2xl font-bold">Chat Messages</p>
+		<div className="flex flex-row items-center gap-2">
+			<p>
+				{chat?.firstName} {chat?.lastName}
+			</p>
+		</div>
+	);
+}
+
+function ChatMessages() {
+	const param = useParams();
+	const chatId = param.id as number | undefined;
+	if (chatId) {
+		return <UserHeader chatId={Number(chatId)} />;
+	}
+
+	return (
+		<section className="w-3/4 h-full  p-4 flex flex-col  items-center gap-4">
+			<p className="text-white text-2xl font-bold">
+				Start a new chat from the friends list
+			</p>
+			<CircleEllipsis className="text-white text-4xl " />
 		</section>
 	);
 }
 
 export function ChatComponent() {
 	const param = useParams();
-	const chatId = param.chatId as string | undefined;
+	const chatId = param.id as string | undefined;
 
 	return (
 		<main className="flex flex-row h-full">
