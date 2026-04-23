@@ -3,6 +3,7 @@ import { User } from '../users/entities/user.entity';
 import { Repository } from 'typeorm';
 import { Chat } from './entity/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Message } from './entity/message.entity';
 
 @Injectable()
 export class ChatService {
@@ -13,6 +14,19 @@ export class ChatService {
     private userRepository: Repository<User>,
   )
   { }
+
+  async findConversation (
+    chatId: number
+  )
+  {
+    const conversation = await this.chatRepository
+    .findOne({
+      where:{
+        id: chatId
+      }
+    });
+    return conversation;
+  }
 
   async createNewConversation(
     currentUser: Pick<User, 'id'>,
@@ -57,18 +71,103 @@ export class ChatService {
     currentUser: Pick<User, 'id'>,
   ) 
   {
+    const buildQuery = (field:string, alias:string, id:number) => {
+      const result = `
+        CASE
+          WHEN u1.id = ${id} THEN u2."${field}"
+          ELSE u1."${field}"
+        END AS "${alias}"
+      `;
+      return result;
+    }
+
+    const conversations = await this.chatRepository
+    .createQueryBuilder('c')
+    .innerJoin('c.user1', 'u1')
+    .innerJoin('c.user2', 'u2')
+    .innerJoin(Message, 'm', 'm.chat_id = c.id')
+    .select([
+      'c.id as id',
+      `${buildQuery('nickname', 'nickname', currentUser.id)}`,
+      `${buildQuery('firstName', 'firstName', currentUser.id)}`,
+      `${buildQuery('lastName', 'lastName', currentUser.id)}`,
+      `${buildQuery('isOnline', 'isOnline', currentUser.id)}`,
+      `${buildQuery('profilePic', 'ProfilePic', currentUser.id)}`,
+    ])
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select('m.message')
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'last_message'
+    )
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select('m.createdAt')
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'sendAt'
+    )
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select(`
+          CASE when sender_id = :id and reciever_read_at is not null then false
+          when sender_id = :id and reciever_read_at is not null then true
+          else null
+          END AS isRead
+        `)
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'isRead'
+    )
+    .where('c.user1 = :id or c.user2 = :id', { id: currentUser.id })
+    .orderBy('c.id', 'DESC')
+    .getRawMany();
+    return conversations;
 
   }
 
   async getChatContact(
     currentUser: Pick<User, 'id'>,
-    targetUserId: number,
-  ) {}
+    chatId: number,
+  ) {
+    const conversation = await this.findConversation(chatId)
+    if (!conversation)
+    {
+      throw new NotFoundException("conversation does not exists")
+    }
+    if (conversation.user1 !== currentUser && conversation.user2 !== currentUser)
+    {
+      throw new NotFoundException("conversation does not exists")
+    }
+    const targetUser = conversation.user1 !== currentUser ? conversation.user1 : conversation.user2;
+    const targerUserData = await this.chatRepository
+    .createQueryBuilder('c')
+    .innerJoin('user', 'u', 'u.id = :targetUser', {targetUser})
+    .select([
+      'c.id as id',
+      'u.firstName as firstName',
+      'u.nickname as nickname',
+      'u.profilePic as profilePic',
+      'u.isOnline as isOnline',
+    ])
+    // TODO: check if the user is blocked or not
+    .getRawOne();
+    return targerUserData;
+  }
 
   async getChatMessage(
     currentUser: Pick<User, 'id'>,
     targetUserId: number,
   ) {
+
+    // const result = await this.
 
   }
 }

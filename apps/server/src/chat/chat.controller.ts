@@ -24,13 +24,13 @@ export class ChatController {
     return this.chatService.getContacts(user);
   }
 
-  @Get('/contact/:userid')
+  @Get('/contact/:chatId')
   async getChatContact(
     @CurrentUser() user: Pick<User, 'id'>,
-    @Param('userid') userid: number,
+    @Param('chatId') chatId: number,
   )
   {
-    return this.chatService.getChatContact(user, userid);
+    return this.chatService.getChatContact(user, chatId);
   }
 
 
