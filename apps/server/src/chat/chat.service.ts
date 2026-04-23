@@ -12,6 +12,8 @@ export class ChatService {
     private chatRepository: Repository<Chat>,
     @InjectRepository(User)
     private userRepository: Repository<User>,
+    @InjectRepository(Message)
+    private messageRepository: Repository<Message>,
   )
   { }
 
@@ -85,7 +87,7 @@ export class ChatService {
     .createQueryBuilder('c')
     .innerJoin('c.user1', 'u1')
     .innerJoin('c.user2', 'u2')
-    .innerJoin(Message, 'm', 'm.chat_id = c.id')
+    //.innerJoin(Message, 'm', 'm.chat_id = c.id')
     .select([
       'c.id as id',
       `${buildQuery('nickname', 'nickname', currentUser.id)}`,
@@ -115,7 +117,7 @@ export class ChatService {
     .addSelect((qb) =>
       qb.subQuery()
         .select(`
-          CASE when sender_id = :id and reciever_read_at is not null then false
+          CASE when sender_id = :id and reciever_read_at is null then false
           when sender_id = :id and reciever_read_at is not null then true
           else null
           END AS isRead
@@ -164,10 +166,67 @@ export class ChatService {
 
   async getChatMessage(
     currentUser: Pick<User, 'id'>,
-    targetUserId: number,
+    chatId: Pick<Chat, 'id'>['id'],
   ) {
+    const conversation = await this.findConversation(chatId);
+    if (!conversation)
+    {
+      throw new NotFoundException("conversation does not exists");
+    }
+    if (conversation.user1Id !== currentUser.id && conversation.user2Id !== currentUser.id)
+    {
+      throw new NotFoundException("conversation does not exists");
+    }
 
-    // const result = await this.
+    const messages = await this.messageRepository.find({
+      where: { chatId },
+      order: { createdAt: 'ASC' },
+    });
 
+    return messages.map((message) => ({
+      id: message.id,
+      content: message.message,
+      sendAt: message.createdAt,
+      isMine: message.senderId === currentUser.id,
+    }));
   }
+
+  private formatMessage(
+    message: Message,
+  )
+  {
+    return {
+      ...message,
+      recieverReadAt: null,
+    }
+  }
+
+  async sendMessage(
+    currentUser: Pick<User, 'id'>, 
+    chatId: Pick<Chat, 'id'>['id'], 
+    message: {message: string}
+  )
+  {
+    const conversation = await this.findConversation(chatId)
+    if (conversation == null)
+    {
+      throw new NotFoundException("conversation does not exists")
+    }
+    console.log(conversation)
+    if (conversation.user1Id !== currentUser.id && conversation.user2Id !== currentUser.id)
+    {
+      throw new NotFoundException("conversation does not exists 1")
+    }
+    const new_message = this.messageRepository.create({
+      chatId,
+      senderId: currentUser.id,
+      message:message.message
+    });
+    const savedMessage = await this.messageRepository.save(new_message);
+
+    // return savedMessage;
+    return this.formatMessage(savedMessage);
+  }
+  
 }
+
