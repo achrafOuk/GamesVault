@@ -157,13 +157,13 @@ export class ChatService {
     const targerUserData = await this.userRepository
     .createQueryBuilder('u')
     .select([
-      'u.firstName as firstName',
-      'u.lastName as lastName',
-      'u.nickname as nickname',
-      'u.profilePic as profilePic',
-      'u.isOnline as isOnline',
+      'u.firstName as "firstName"',
+      'u.lastName as "lastName"',
+      'u.nickname as "nickname"',
+      'u.profilePic as "profilePic"',
+      'u.isOnline as "isOnline"',
     ])
-     .where('u.id = :targetUser', { targetUser:targetUser })
+    .where('u.id = :targetUser', { targetUser:targetUser })
     .getRawOne();
     return targerUserData;
   }

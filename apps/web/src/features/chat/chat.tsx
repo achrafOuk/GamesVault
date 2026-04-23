@@ -30,7 +30,7 @@ function ContactItem({
 				) : (
 					<img
 						src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlciUyMHByb2ZpbGV8ZW58MHx8MHx8fDA%3D"
-						className="rounded-full object-cover w-[100px] "
+						className="rounded-full object-cover w-[70px] "
 						alt="Profile Picture"
 					/>
 				)}
@@ -101,10 +101,20 @@ function UserHeader({ chatId }: { chatId: number }) {
 	if (isError) return <div>Error: {isError?.message}</div>;
 	console.log(chat);
 	return (
-		<div className="flex flex-row items-center gap-2">
-			<p>
-				{chat?.firstName} {chat?.lastName}
-			</p>
+		<div className="flex flex-row gap-2 p-[1%] border-b border-white/10">
+			<img
+				src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlciUyMHByb2ZpbGV8ZW58MHx8MHx8fDA%3D"
+				alt={chat?.firstName}
+				className="w-[100px] h-[100px] rounded-full object-cover"
+			/>
+			<section className="flex flex-col gap-2 justify-center">
+				<p>
+					{chat?.firstName} {chat?.lastName}
+				</p>
+				<p>
+					{chat?.firstName} {chat?.lastName}
+				</p>
+			</section>
 		</div>
 	);
 }
@@ -113,7 +123,12 @@ function ChatMessages() {
 	const param = useParams();
 	const chatId = param.id as number | undefined;
 	if (chatId) {
-		return <UserHeader chatId={Number(chatId)} />;
+		// return <UserHeader chatId={Number(chatId)} />;
+		return (
+			<div className="flex flex-col gap-2 w-full">
+				<UserHeader chatId={Number(chatId)} />
+			</div>
+		);
 	}
 
 	return (
