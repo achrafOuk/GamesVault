@@ -186,18 +186,24 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists");
     }
-
-    const messages = await this.messageRepository.find({
-      where: { chatId },
-      order: { createdAt: 'ASC' },
-    });
-
-    return messages.map((message) => ({
-      id: message.id,
-      content: message.message,
-      sendAt: message.createdAt,
-      isMine: message.senderId === currentUser.id,
-    }));
+    const messages = await this.messageRepository
+    .createQueryBuilder('m')
+    .select([
+      'm.id as id',
+      'm.message as content',
+      'm.createdAt as "sendAt"',
+    ])
+    .addSelect(`
+      CASE
+        WHEN m.senderId = :currentId THEN true
+        ELSE false
+      END
+    `, 'isMine')
+    .setParameter('currentId', currentUser.id)
+    .where('m.chatId = :chatId', { chatId })
+    .orderBy('m.createdAt', 'ASC')
+    .getRawMany();
+    return messages;
   }
 
   private formatMessage(
