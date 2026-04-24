@@ -1,4 +1,4 @@
-import { Trophy, Skull, Handshake, Swords, Crown } from "lucide-react";
+import { Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { Section } from "@/features/dashboard/components/atoms/section";
 import { SectionHeader } from "@/features/dashboard/components/atoms/section-header";
@@ -202,7 +202,9 @@ function ResultIcon({ won, isDraw }: { won: boolean; isDraw: boolean }) {
 /* ───── Component ───── */
 
 interface LastMatchesSectionProps {
-	matches: MatchDto[] | undefined;
+	matches:
+		| (UserFootballGameHistoryRowDto | UserExplodingKittensGameHistoryRowDto)[]
+		| undefined;
 	myId: number;
 	gameSlug: string;
 }
@@ -257,7 +259,7 @@ export function LastMatchesSection({
 			/>
 
 			{/* Column headers */}
-			<div className="mb-2 flex items-center gap-4 px-5 text-[11px] uppercase tracking-wider text-purple-300/60">
+			<div className="mb-2 flex items-center gap-4 px-5 text-[11px] text-purple-300/60 uppercase tracking-wider">
 				<span className="w-20">Result</span>
 				<span className="flex-1 text-center">Match</span>
 				<span className="w-20 text-center">Score</span>

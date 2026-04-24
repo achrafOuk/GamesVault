@@ -1,38 +1,34 @@
 "use client";
 
-import { Button } from "@/components/atoms/button";
-import GlobalLayout from "@/components/layouts/global-layout";
+import type {
+	Player,
+	PlayerClient,
+	Card as tCard,
+} from "@ft_transcendence/shared";
 import { useParams } from "next/navigation";
 import {
+	type Dispatch,
 	Fragment,
-	useCallback,
+	type SetStateAction,
 	useEffect,
 	useRef,
 	useState,
-	type Dispatch,
-	type SetStateAction,
 } from "react";
-import { io, Socket } from "socket.io-client";
+import { io, type Socket } from "socket.io-client";
+import { Button } from "@/components/atoms/button";
+import { Dialog, DialogBody } from "@/components/atoms/dialog";
+import GlobalLayout from "@/components/layouts/global-layout";
+import { ActionButtons } from "./components/ActionButtons";
+import { Card } from "./components/Card";
+import { DeckAndDiscardCards } from "./components/DeckAndDiscardCards";
 import { DisplayGameResult } from "./components/DisplayGameResult";
 import { DrawExplodingKittenModal } from "./components/DrawExplodingKittenModal";
-import { SeeTheFutureCards } from "./components/SeeTheFutureCards";
-import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import {
 	CountDownTimer,
 	OpponentProfiles,
 } from "./components/OpponentProfiles";
-import { DeckAndDiscardCards } from "./components/DeckAndDiscardCards";
-import { ActionButtons } from "./components/ActionButtons";
-import { Card } from "./components/Card";
+import { SeeTheFutureCards } from "./components/SeeTheFutureCards";
 import WaitinScreen from "./components/WaitingScreen";
-
-import {
-	type Card as tCard,
-	CARDS_ASSETS,
-	type MakeMove,
-	type Player,
-	type PlayerClient,
-} from "@ft_transcendence/shared";
 
 function GameTable({
 	opponents,
@@ -79,7 +75,7 @@ function GameTable({
 			{/* PLAYER HAND */}
 			<div className="flex flex-col items-center justify-center gap-2">
 				<div className="flex flex-col items-center gap-1.5">
-					<div className="text-2xl font-bold">{player?.name}'s hand</div>
+					<div className="font-bold text-2xl">{player?.name}'s hand</div>
 				</div>
 
 				<ActionButtons
@@ -94,7 +90,7 @@ function GameTable({
 			{action === "give_card" && (
 				<div className="flex flex-col items-center gap-2">
 					{favorError && (
-						<p className="text-red-600 font-medium">{favorError}</p>
+						<p className="font-medium text-red-600">{favorError}</p>
 					)}
 
 					<div className="flex justify-center gap-2">
@@ -109,7 +105,7 @@ function GameTable({
 				</div>
 			)}
 
-			<div className="flex flex-wrap gap-4 justify-center">
+			<div className="flex flex-wrap justify-center gap-4">
 				{player?.hand.map((card) => (
 					<Card
 						key={card.id}
@@ -197,7 +193,7 @@ function NameCardModal({
 					<div>
 						<div className="mb-2">Select the card you want to request:</div>
 						<select
-							className="w-full border rounded px-3 py-2"
+							className="w-full rounded border px-3 py-2"
 							value={selectedCardName}
 							onChange={(e) => onSelectCardName(e.target.value)}
 						>
@@ -213,7 +209,7 @@ function NameCardModal({
 							))}
 						</select>
 					</div>
-					<div className="flex gap-2 justify-center">
+					<div className="flex justify-center gap-2">
 						<Button variant="secondary" onClick={onClose}>
 							Cancel
 						</Button>
@@ -230,7 +226,7 @@ type WaitingForPlayOrNotNopeButton = {
 	playedByName: string;
 	cardName: string;
 	attackedPlayerName?: string;
-}
+};
 
 export default function ExplotionKittens() {
 	const param = useParams();
@@ -242,7 +238,8 @@ export default function ExplotionKittens() {
 		"loading" | "start" | "turn" | "waiting" | "ended"
 	>("loading");
 	const [deck, setDeck] = useState<number>(0);
-	const [nopeData, setNopeData] = useState<WaitingForPlayOrNotNopeButton | null>(null);
+	const [nopeData, setNopeData] =
+		useState<WaitingForPlayOrNotNopeButton | null>(null);
 	const [isPlayerTurn, setIsPlayerTurn] = useState<boolean>(false);
 	const [player, setPlayer] = useState<Player | null>(null);
 	const [selectedCard, SelectCard] = useState<tCard[]>([]);
@@ -265,7 +262,7 @@ export default function ExplotionKittens() {
 	const [nameCardOptions, setNameCardOptions] = useState<string[]>([]);
 	const [nameCardSelectedName, setNameCardSelectedName] = useState<string>("");
 	const [gameResult, setGameResult] = useState<
-		{ id: number; name: string; order: number }[]
+		{ id: number; name: string; order: number; profilePicture: string }[]
 	>([]);
 	const [gameReady, setGameReady] = useState<boolean>(false);
 	const [showDrawExplodingKittenModal, setShowDrawExplodingKittenModal] =
@@ -276,8 +273,6 @@ export default function ExplotionKittens() {
 		{ id: number; text: string }[]
 	>([]);
 
-	
-
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the Update of the player data won't happend if we use the exhaustive dependencies
 	useEffect(() => {
 		socket.current = io(
@@ -287,9 +282,8 @@ export default function ExplotionKittens() {
 		if (!socket.current) {
 			//////console.log('socket is not connected');
 			return;
-		} 
+		}
 		socket.current.on("connect", () => {
-
 			//////console.log('Connected:', socket.current?.id);
 		});
 
@@ -403,22 +397,22 @@ export default function ExplotionKittens() {
 			setGameResult(data);
 		});
 
-		socket.current.on("game:waiting_for_play_or_not_nope_button", (data: WaitingForPlayOrNotNopeButton) => {
-			setAction("select_nope_card_or_not");
-			setNopeData(data);
-		});
-
 		socket.current.on(
-			"game:player_disconnected",
-			(data: { playerId: number }) => {
+			"game:waiting_for_play_or_not_nope_button",
+			(data: WaitingForPlayOrNotNopeButton) => {
+				setAction("select_nope_card_or_not");
+				setNopeData(data);
 			},
 		);
 
 		socket.current.on(
+			"game:player_disconnected",
+			(data: { playerId: number }) => {},
+		);
+
+		socket.current.on(
 			"game:player_died",
-			(data: { playerId: number; reason?: string }) => {
-				
-			},
+			(data: { playerId: number; reason?: string }) => {},
 		);
 
 		socket.current.on(
@@ -580,7 +574,7 @@ export default function ExplotionKittens() {
 					setErrorMessages((prev) => prev.filter((e) => e.id !== id))
 				}
 			/>
-			<div className="flex h-fit w-full flex-col  gap-5 bg-[url('https://img.freepik.com/free-vector/flat-design-wood-texture-illustration_23-2149273580.jpg?semt=ais_hybrid&w=740&q=80')] bg-cover min-h-[70vh]">
+			<div className="flex h-fit min-h-[70vh] w-full flex-col gap-5 bg-[url('https://img.freepik.com/free-vector/flat-design-wood-texture-illustration_23-2149273580.jpg?semt=ais_hybrid&w=740&q=80')] bg-cover">
 				{!gameReady && <WaitinScreen />}
 
 				{gameReady && (
@@ -640,10 +634,10 @@ export default function ExplotionKittens() {
 
 						{gameError && (
 							<div className="flex flex-row justify-between bg-background/80 p-[1%]">
-								<p className="text-white font-medium">{gameError}</p>
+								<p className="font-medium text-white">{gameError}</p>
 								<Button
 									variant="primary"
-									className="bg-primary! text-background! rounded-none"
+									className="rounded-none bg-primary! text-background!"
 									onClick={() => setGameError(null)}
 								>
 									Close
@@ -652,20 +646,22 @@ export default function ExplotionKittens() {
 						)}
 
 						{action === "select_nope_card_or_not" && (
-							<div className="flex flex flex-row justify-between p-[1%] items-center bg-background/80">
-								{nopeData?.playedByName ?? 'john'} played {nopeData?.cardName ?? 'card'} 
-								{(nopeData?.attackedPlayerName) ?? ` on ${nopeData?.attackedPlayerName ?? 'Joe'}`}
-								<div className="flex flex-row gap-2 items-center justify-center">
+							<div className="flex flex flex-row items-center justify-between bg-background/80 p-[1%]">
+								{nopeData?.playedByName ?? "john"} played{" "}
+								{nopeData?.cardName ?? "card"}
+								{nopeData?.attackedPlayerName ??
+									` on ${nopeData?.attackedPlayerName ?? "Joe"}`}
+								<div className="flex flex-row items-center justify-center gap-2">
 									<Button
 										variant="primary"
-										className="bg-primary! text-background! rounded-none"
+										className="rounded-none bg-primary! text-background!"
 										onClick={hanldePlayNopeCard}
 									>
 										Play Nope Card
 									</Button>
 									<Button
 										variant="primary"
-										className="bg-white text-background! rounded-none"
+										className="rounded-none bg-white text-background!"
 										onClick={() => handleRefuseToPlayNope()}
 									>
 										Cancel
@@ -674,7 +670,7 @@ export default function ExplotionKittens() {
 							</div>
 						)}
 
-						<div className="flex flex-col items-center justify-center  ">
+						<div className="flex flex-col items-center justify-center">
 							{/* <CountdownTimer playersTimeLimit={playersTimeLimit} /> */}
 
 							<GameTable

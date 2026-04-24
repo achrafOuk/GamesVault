@@ -2,12 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { LastMatchesSection } from "@/features/dashboard/components/molecules/last-matches-section";
 import { LevelSection } from "@/features/dashboard/components/molecules/level-section";
-import { FriendsSidebar } from "@/features/dashboard/components/organisms/friends-sidebar";
 import { GameCarousel } from "@/features/dashboard/components/organisms/game-carousel";
 import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-stats-panel";
 import { GAME_KEYS } from "@/features/dashboard/constants";
@@ -42,15 +40,12 @@ export default function Dashboard() {
 		isError,
 		stats,
 		matchHistory,
-		friendsList,
 		winRate,
 		level,
 		xpInLevel,
 		xpForLevel,
 		gameSlug,
 	} = useDashboardData(selectedGameKey);
-
-	const { statusMap } = usePresenceSync({ enabled: !!me });
 
 	useEffect(() => {
 		if (!isLoading && (isError || !me)) router.replace("/");
@@ -67,7 +62,6 @@ export default function Dashboard() {
 
 	return (
 		<GlobalLayout>
-			{/* <Sonner /> */}
 			<div className="flex h-full gap-4">
 				<div className="flex grow flex-col gap-4">
 					<LevelSection
@@ -92,7 +86,6 @@ export default function Dashboard() {
 						gameSlug={gameSlug}
 					/>
 				</div>
-				<FriendsSidebar friends={friendsList} statusMap={statusMap} />
 			</div>
 		</GlobalLayout>
 	);
