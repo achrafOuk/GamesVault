@@ -156,7 +156,7 @@ export class UserGameProfileService {
 		if (!user) {
 			throw new NotFoundException("user does not exists");
 		}
-        let result = await  this
+        const result = await  this
         .usersGameProfileRepository
         .createQueryBuilder('ugp')
         .select([
