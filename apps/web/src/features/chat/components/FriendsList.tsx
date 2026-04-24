@@ -18,11 +18,16 @@ export function FriendsList() {
 		<aside
 			className={cn(
 				currentChatId ? "hidden" : "",
-				`w-1/4 h-full  p-4 md:flex flex-col border-r border-white/10`,
+				`w-1/4 h-full  p-4 md:flex flex-col gap-2 border-r border-white/10`,
 			)}
 		>
 			<p className="text-white text-2xl font-bold">Messages</p>
-			<section className="flex flex-col gap-2 max-h-[600px] overflow-y-auto">
+			<input
+				type="text"
+				placeholder="Search"
+				className="w-full p-2 rounded-md bg-white/10"
+			/>
+			<section className="flex flex-col  max-h-[600px] overflow-y-auto">
 				{contacts?.map((contact) => (
 					<ContactItem key={contact.id} contact={contact} />
 				))}

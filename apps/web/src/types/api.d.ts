@@ -1188,11 +1188,8 @@ export interface components {
              * @example 2026-04-23T10:20:00.000Z
              */
             createdAt: string;
-            /**
-             * Format: date-time
-             * @example null
-             */
-            recieverReadAt: string | null;
+            /** @example null */
+            isRead: boolean | null;
         };
     };
     responses: never;

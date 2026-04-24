@@ -26,8 +26,10 @@ export class Message {
 	@CreateDateColumn({ name: "created_at" })
 	createdAt: Date;
 
-	@Column({ name: "reciever_read_at", type: "timestamptz", nullable: true })
-	recieverReadAt: Date;
+	@Column({ name: "is_read", type: "boolean", default: false })
+	isRead: boolean;
+
+
 
 	@ManyToOne(
 		() => Chat,

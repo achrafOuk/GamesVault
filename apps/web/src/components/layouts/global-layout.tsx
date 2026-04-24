@@ -26,15 +26,25 @@ function getPageTitle(pathname: string): string {
 	return "Ping Bang";
 }
 
-export default function GlobalLayout({ children }: { children: ReactNode }) {
+export interface GlobalLayoutProps {
+	children: ReactNode;
+	className?: string;
+}
+
+export default function GlobalLayout({
+	children,
+	className,
+}: GlobalLayoutProps) {
 	return (
 		<SidebarProvider>
-			<GlobalLayoutContent>{children}</GlobalLayoutContent>
+			<GlobalLayoutContent className={className}>
+				{children}
+			</GlobalLayoutContent>
 		</SidebarProvider>
 	);
 }
 
-function GlobalLayoutContent({ children }: { children: ReactNode }) {
+function GlobalLayoutContent({ children, className }: GlobalLayoutProps) {
 	const { open } = useSidebarContext();
 	const pathname = usePathname();
 	const title = getPageTitle(pathname);
@@ -44,19 +54,34 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 	useSocketConnection("presence", { enabled: socketEnabled });
 
 	// Global friend event listeners — always active so both sender and receiver get updates
-	useSocketEvent("presence", "friend_request_received", () => {
-		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
-	}, { enabled: socketEnabled });
-	useSocketEvent("presence", "friend_request_accepted", () => {
-		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
-		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-	}, { enabled: socketEnabled });
-	useSocketEvent("presence", "friend_list_updated", () => {
-		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
-		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
-		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-	}, { enabled: socketEnabled });
+	useSocketEvent(
+		"presence",
+		"friend_request_received",
+		() => {
+			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+			queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+		},
+		{ enabled: socketEnabled },
+	);
+	useSocketEvent(
+		"presence",
+		"friend_request_accepted",
+		() => {
+			queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+		},
+		{ enabled: socketEnabled },
+	);
+	useSocketEvent(
+		"presence",
+		"friend_list_updated",
+		() => {
+			queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+			queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+		},
+		{ enabled: socketEnabled },
+	);
 	const { data: gameStats } = $api.useQuery(
 		"get",
 		"/game/stats/{userId}",
@@ -65,11 +90,37 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 	);
 
 	const level = gameStats
-		? Math.floor(((gameStats as { wins: number; totalGoals: number; totalAssists: number }).wins * 3 + (gameStats as { wins: number; totalGoals: number; totalAssists: number }).totalGoals + (gameStats as { wins: number; totalGoals: number; totalAssists: number }).totalAssists) / 10) + 1
+		? Math.floor(
+				((
+					gameStats as {
+						wins: number;
+						totalGoals: number;
+						totalAssists: number;
+					}
+				).wins *
+					3 +
+					(
+						gameStats as {
+							wins: number;
+							totalGoals: number;
+							totalAssists: number;
+						}
+					).totalGoals +
+					(
+						gameStats as {
+							wins: number;
+							totalGoals: number;
+							totalAssists: number;
+						}
+					).totalAssists) /
+					10,
+			) + 1
 		: 1;
 
 	return (
-		<main className={"relative flex h-full w-full overflow-x-hidden bg-background"}>
+		<main
+			className={"relative flex h-full w-full overflow-x-hidden bg-background"}
+		>
 			<GameSideBar />
 			<div
 				className={cn(
@@ -85,7 +136,7 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 					level={level}
 					userId={me?.id}
 				/>
-				<div className={"h-full w-full p-4"}>{children}</div>
+				<div className={cn("h-full w-full p-4", className)}>{children}</div>
 			</div>
 		</main>
 	);

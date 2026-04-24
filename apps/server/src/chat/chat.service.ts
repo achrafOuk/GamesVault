@@ -103,7 +103,12 @@ export class ChatService {
     ])
     .addSelect((qb) =>
       qb.subQuery()
-        .select('m.message')
+        .select(`
+        CASE 
+        WHEN LENGTH(m.message) > 7 
+        THEN CONCAT(LEFT(m.message, 7), '...')
+        ELSE m.message
+        END`)
         .from(Message, 'm')
         .where('m.chatId = c.id')
         .orderBy('m.createdAt', 'DESC')
@@ -122,8 +127,8 @@ export class ChatService {
     .addSelect((qb) =>
       qb.subQuery()
         .select(`
-          CASE when sender_id = :id and reciever_read_at is null then false
-          when sender_id = :id and reciever_read_at is not null then true
+          CASE when sender_id = :id and is_read is null then false
+          when sender_id = :id and is_read is not null then true
           else null
           END AS isRead
         `)
@@ -201,7 +206,7 @@ export class ChatService {
   {
     return {
       ...message,
-      recieverReadAt: null,
+      receiverReadAt: null,
     }
   }
 

@@ -17,5 +17,5 @@ export class SendMessageResponseDto {
 	createdAt!: Date;
 
 	@ApiProperty({ example: null, nullable: true })
-	recieverReadAt!: Date;
+	isRead!: boolean;
 }

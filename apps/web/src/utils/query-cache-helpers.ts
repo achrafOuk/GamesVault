@@ -78,37 +78,54 @@ export interface Paginated<T> {
 	};
 }
 
-export function updateInfiniteItemsCache<T>(
-	queryClient: QueryClient,
-	queryKey: readonly unknown[],
-	oldData: InfiniteData<Paginated<T>>,
-	item: T,
-	index: "first" | "last",
-	limit: number,
-) {
+type InfiteItemCacheType<T> =
+	| {
+			queryClient: QueryClient;
+			queryKey: readonly unknown[];
+			oldData: InfiniteData<Paginated<T>>;
+			// new item to add
+			item: T;
+			index: "first" | "last";
+			limit: number;
+	  }
+	| {
+			queryClient: QueryClient;
+			queryKey: readonly unknown[];
+			oldData: InfiniteData<Paginated<T>>;
+			item: T;
+			index: "first" | "last";
+			limit: number;
+			compare: (a1: T, a2: T) => boolean;
+			oldItem: T;
+	  };
+
+export function updateInfiniteItemsCache<T>(data: InfiteItemCacheType<T>) {
 	// flatten pages
-	let items = oldData.pages.reduce<T[]>((acc, page) => {
+	let items = data.oldData.pages.reduce<T[]>((acc, page) => {
 		return acc.concat(page.data);
 	}, []);
 
+	if ("compare" in data) {
+		items = items.filter((item: T) => data.compare(item, data.oldItem));
+	}
+
 	// insert item
-	items = index === "first" ? [item, ...items] : [...items, item];
-
+	items =
+		data.index === "first" ? [data.item, ...items] : [...items, data.item];
 	const total = items.length;
-	const totalPages = Math.ceil(total / limit);
-
+	const totalPages = Math.ceil(total / data.limit);
 	const newPages: Paginated<T>[] = [];
 
 	for (let page = 0; page < totalPages; page++) {
-		const start = page * limit;
-		const end = (page + 1) * limit;
+		const start = page * data.limit;
+		const end = (page + 1) * data.limit;
 
 		newPages.push({
 			data: items.slice(start, end),
 			meta: {
 				total,
 				page: page + 1,
-				limit,
+				limit: data.limit,
 				totalPages,
 			},
 		} satisfies Paginated<T>);
@@ -117,8 +134,11 @@ export function updateInfiniteItemsCache<T>(
 	// IMPORTANT: correct infinite query shape
 	const newData: InfiniteData<Paginated<T>> = {
 		pages: newPages,
-		pageParams: oldData.pageParams,
+		pageParams: data.oldData.pageParams,
 	};
 
-	queryClient.setQueryData<InfiniteData<Paginated<T>>>(queryKey, newData);
+	data.queryClient.setQueryData<InfiniteData<Paginated<T>>>(
+		data.queryKey,
+		newData,
+	);
 }

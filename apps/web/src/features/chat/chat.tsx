@@ -8,8 +8,13 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { FriendsList } from "./components/FriendsList";
 import { ChatBody } from "./components/ChatBody";
+import { useEffect } from "react";
 
 export function ChatComponent() {
+	useEffect(() => {
+		console.log("ChatComponent mounted");
+	}, []);
+
 	return (
 		<main className="flex flex-row h-full">
 			<FriendsList />
