@@ -45,13 +45,13 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 		return <HistoryTabSkeleton />;
 	}
 
-	const stats = gameStats as any;
+	const stats = gameStats;
 	const played = stats?.played || 0;
 	const wins = stats?.win || 0;
 	const losses = stats?.loss || 0;
-	const mvps = stats?.mvp ?? "N/A";
+	const mvps = (stats?.mvp as number | undefined) ?? "N/A";
 	const winRate = played > 0 ? Math.round((wins / played) * 100) : 0;
-	const matches = history?.pages.flatMap((page: any) => page.data) || [];
+	const matches = history?.pages.flatMap((page) => page.data) || [];
 
 	return (
 		<div className="flex flex-col gap-6 pt-4">
@@ -99,17 +99,18 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 					<div>Score</div>
 					<div className="text-right">Game</div>
 				</div>
-				<div className="flex max-h-100 flex-col overflow-y-auto">
+				<div className="scrollbar flex max-h-100 flex-col overflow-y-auto">
 					{matches.length === 0 ? (
 						<div className="p-4 text-center text-muted-foreground text-sm">
 							No matches played yet.
 						</div>
 					) : (
-						matches.map((match: any, idx: number) => {
+						// biome-ignore lint/suspicious/noExplicitAny: <union types>
+						matches.map((match: any) => {
 							const isWin = match.isWinner;
 							return (
 								<div
-									key={match.id || idx}
+									key={match.id}
 									className="grid grid-cols-4 items-center border-white/5 border-b p-3 text-sm transition-colors hover:bg-white/5"
 								>
 									<div className="text-muted-foreground">

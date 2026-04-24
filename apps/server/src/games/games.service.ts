@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { MatchResult, Player } from "@ft_transcendence/shared";
@@ -24,6 +24,7 @@ export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'n
 
 @Injectable()
 export class GamesService {
+	readonly logger = new Logger(GamesService.name);
 	constructor(
 		@InjectRepository(ExplodingKittensResults)
 		private readonly explodingKittensResultsRepository: Repository<ExplodingKittensResults>,
@@ -296,7 +297,7 @@ export class GamesService {
 		const data = await baseQb
 			.clone()
 			.select("m.id", "id")
-			.select("m.blueScore", "blueScore")
+			.addSelect("m.blueScore", "blueScore")
 			.addSelect("'football'", "game_type")
 			.addSelect("m.redScore", "redScore")
 			.addSelect(
@@ -308,8 +309,8 @@ export class GamesService {
 			.innerJoin(GameRoom, 'gm', 'm.game_room_id = gm.id')
 			.addSelect('gm.created_at as match_date')
 			.orderBy("m.id", "DESC")
-			.skip(skip)
-			.take(limit)
+			.offset(skip)
+			.limit(limit)
 			.getRawMany();
 
 		return {
@@ -363,8 +364,8 @@ export class GamesService {
 			)
 			.addSelect('gm.created_at as match_date')
 			.orderBy("ekr.id", "DESC")
-			.skip(skip)
-			.take(limit)
+			.offset(skip)
+			.limit(limit)
 			.getRawMany();
 
 		return {
@@ -406,7 +407,7 @@ export class GamesService {
 		const goals = matches_stats?.goals ?? 0;
 		const assists = matches_stats?.assists ?? 0;
 		const mvp = matches_stats?.mvp ?? 0;
-		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL };
+		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL, xpToNextLevel: this.userGameProfileService.calculateNeededXpForNextLevel(basic_stats.xp) };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
@@ -415,7 +416,7 @@ export class GamesService {
 			userId,
 			GameType.EXPLODING_GAME,
 		);
-		return { ...basic_stats, game_type: GameType.EXPLODING_GAME };
+		return { ...basic_stats, game_type: GameType.EXPLODING_GAME, xpToNextLevel: this.userGameProfileService.calculateNeededXpForNextLevel(basic_stats.xp) };
 	}
 
 	async getUserStats(params: GetUserStatsParamsDto)

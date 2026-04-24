@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { ResultIcon } from "@/features/dashboard/components/atoms/result-icon";
 import { pixelify } from "@/features/dashboard/constants";
@@ -14,9 +15,12 @@ interface FootballMatchRowsProps {
 }
 
 export function FootballMatchRows({ matches, myId }: FootballMatchRowsProps) {
+	const id = useId();
 	if (!matches || matches.length === 0) {
 		return (
-			<div className="px-5 py-8 text-center text-white/60">No matches yet</div>
+			<div className="px-5 py-8 text-center text-white/60" key={id}>
+				No matches yet
+			</div>
 		);
 	}
 
@@ -24,7 +28,7 @@ export function FootballMatchRows({ matches, myId }: FootballMatchRowsProps) {
 		<>
 			{matches.map((match) => {
 				const isDraw = match.blueScore === match.redScore;
-				const won = isDraw ? false : match.isWinner;
+				const won = match.result === "winner";
 
 				const blueTeam = match.blueTeam;
 				const redTeam = match.redTeam;
@@ -37,7 +41,7 @@ export function FootballMatchRows({ matches, myId }: FootballMatchRowsProps) {
 
 				return (
 					<div
-						key={match.match_date}
+						key={match.id}
 						className={cn(
 							"flex cursor-pointer items-center gap-4 rounded-lg border-l-4 bg-primary/5 px-4 py-3 transition-all duration-200 hover:scale-[1.01] hover:bg-purple-900/50 hover:shadow-lg hover:shadow-purple-500/10 hover:brightness-110",
 							accentColor,

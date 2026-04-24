@@ -12,4 +12,7 @@ export class UserGameProfilePublicDto {
 
 	@ApiProperty()
 	xp: number;
+
+	@ApiProperty()
+	xpToNextLevel: number;
 }

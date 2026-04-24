@@ -15,7 +15,7 @@ export const useHistory = ({
 		{
 			params: {
 				path: { game, userId: userId },
-				query: { limit: 10 },
+				query: { limit: 5 },
 			},
 		},
 		{

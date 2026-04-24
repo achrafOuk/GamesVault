@@ -11,10 +11,10 @@ import { GameOptionsSection } from "@/features/game/components/organisms/game-op
 import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
 import { useGameOptions } from "../../hooks/use-game-options";
-import type { FootballGameStats, KittensGameStats } from "../../types";
+import type { ProfileGameStats } from "../../types";
 
 interface GameHeroSectionProps {
-	gameStats: FootballGameStats | KittensGameStats | null;
+	gameStats: ProfileGameStats | null;
 }
 
 export const GameHeroSection: React.FC<GameHeroSectionProps> = ({

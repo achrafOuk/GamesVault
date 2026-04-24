@@ -29,18 +29,6 @@ export function useDashboardData(gameKey: string) {
 		enabled: !!me,
 	});
 
-	const { data: matchHistoryData } = $api.useQuery(
-		"get",
-		"/games/history/{game}/{userId}",
-		{
-			params: {
-				path: { game: gameKey as GameTypeQuery, userId: me?.id ?? 0 },
-				query: { limit: 5 },
-			},
-		},
-		{ enabled: !!me },
-	);
-
 	const stats = gameStats
 		? { win: gameStats.win, loss: gameStats.loss, played: gameStats.played }
 		: { win: 0, loss: 0, played: 0 };
@@ -53,7 +41,6 @@ export function useDashboardData(gameKey: string) {
 		isLoading,
 		isError,
 		stats,
-		matchHistory: matchHistoryData?.data,
 		winRate,
 		level: gameProfile?.level ?? 0,
 		xpInLevel: gameProfile?.xp ?? 0,
