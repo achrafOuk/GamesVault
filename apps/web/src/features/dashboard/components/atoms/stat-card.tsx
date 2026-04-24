@@ -22,7 +22,7 @@ export function StatCard({
 	return (
 		<div
 			className={cn(
-				"flex flex-col items-center justify-center gap-2 rounded-lg p-4 transition-all duration-200 hover:scale-105 hover:brightness-125 cursor-pointer",
+				"flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg p-4 transition-all duration-200 hover:scale-105 hover:brightness-125",
 				className || "bg-purple-900/30",
 			)}
 		>

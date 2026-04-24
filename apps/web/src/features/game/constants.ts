@@ -47,12 +47,12 @@ export const DEFAULT_TEXT_STYLE: Required<TextStyle> = {
 };
 
 export const GAMES_METADATA = {
-	foot: {
+	"football": {
 		title: "FIFA 13",
 		img: "/imgs/foot-bg.jpg",
 		text: "A fast-paced top-down arcade football game! Compete online or locally against players or AI. Use W, A, S, D to move, Left/Right arrows to rotate, and Space to kick or pass. Master positioning, and grab game-changing powerups like Speed boosts and Power Shots to dominate the field! ⚽",
 	},
-	kittens: {
+	"exploding-kittens": {
 		title: "Exploading Kittens",
 		img: "/imgs/exploading-kittens-bg.png",
 		text: `Lorem Ipsum is simply dummy text of the printing and typesetting industry. Lorem Ipsum has been the industry's standard dummy text ever since the 1500s, when an unknown printer took a galley of type and scrambled it to make a type specimen book. It has survived not only five centuries, but also the leap into electronic typesetting, remaining essentially unchanged. It was popularised in the 1960s with the release of Letraset sheets containing Lorem Ipsum passages, and more recently with desktop publishing software like Aldus PageMaker including versions of Lorem Ipsum.`,

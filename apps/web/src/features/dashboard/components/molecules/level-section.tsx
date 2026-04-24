@@ -9,8 +9,12 @@ interface LevelSectionProps {
 	xpForLevel: number;
 }
 
-export function LevelSection({ level, xpInLevel, xpForLevel }: LevelSectionProps) {
-	const progress = xpForLevel > 0 ? Math.min((xpInLevel / xpForLevel) * 100, 100) : 0;
+export function LevelSection({
+	level,
+	xpInLevel,
+	xpForLevel,
+}: LevelSectionProps) {
+	const progress = (xpInLevel / (xpForLevel + xpInLevel)) * 100;
 
 	return (
 		<Section>
@@ -35,7 +39,7 @@ export function LevelSection({ level, xpInLevel, xpForLevel }: LevelSectionProps
 						/>
 					</div>
 					<p className="mt-1 text-gray-500 text-xs">
-						{xpInLevel}/{xpForLevel} XP to next level
+						{xpInLevel}/{xpForLevel + xpInLevel} XP to next level
 					</p>
 				</div>
 			</div>

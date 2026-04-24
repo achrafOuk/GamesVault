@@ -57,16 +57,6 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
 		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
 	}, { enabled: socketEnabled });
-	const { data: gameStats } = $api.useQuery(
-		"get",
-		"/game/stats/{userId}",
-		{ params: { path: { userId: me?.id || 0 } } },
-		{ enabled: !!me, staleTime: 0 },
-	);
-
-	const level = gameStats
-		? Math.floor(((gameStats as { wins: number; totalGoals: number; totalAssists: number }).wins * 3 + (gameStats as { wins: number; totalGoals: number; totalAssists: number }).totalGoals + (gameStats as { wins: number; totalGoals: number; totalAssists: number }).totalAssists) / 10) + 1
-		: 1;
 
 	return (
 		<main className={"relative flex h-full w-full overflow-x-hidden bg-background"}>
@@ -80,10 +70,7 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 				<Header
 					title={title}
 					nickname={me?.nickname}
-					quote={me?.quote}
 					profilePic={me?.profilePic}
-					level={level}
-					userId={me?.id}
 				/>
 				<div className={"h-full w-full p-4"}>{children}</div>
 			</div>

@@ -20,7 +20,7 @@ export const useGamePageData = () => {
 			params: {
 				path: {
 					userId: me?.id || 0,
-					game: game === "foot" ? "football" : "exploding-kittens",
+					game: game,
 				},
 			},
 		},
@@ -32,7 +32,7 @@ export const useGamePageData = () => {
 	const leaderBoard = $api.useQuery("get", "/games/leaderboard/{game}", {
 		params: {
 			path: {
-				game: game === "foot" ? "football" : "exploding-kittens",
+				game: game,
 			},
 		},
 	});
