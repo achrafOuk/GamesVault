@@ -1,14 +1,29 @@
-import { ApiProperty } from "@nestjs/swagger";
+import { ApiExtraModels, ApiProperty, getSchemaPath } from "@nestjs/swagger";
 import { PaginationMetaDto } from "./pagination-meta.dto";
+import {
+	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameHistoryRowDto,
+} from "./user-game-history-rows.dto";
 
+@ApiExtraModels(
+	UserFootballGameHistoryRowDto,
+	UserExplodingKittensGameHistoryRowDto,
+)
 export class PaginatedUserGameHistoryDto {
 	@ApiProperty({
 		description:
-			"History rows; shape depends on game (football: blueScore, redScore, isWinner; exploding-kittens: score, players_count, isWinner, game_results)",
+			"History rows; shape depends on game (football rows or exploding-kittens rows).",
 		type: "array",
-		items: { type: "object", additionalProperties: true },
+		items: {
+			oneOf: [
+				{ $ref: getSchemaPath(UserFootballGameHistoryRowDto) },
+				{ $ref: getSchemaPath(UserExplodingKittensGameHistoryRowDto) },
+			],
+		},
 	})
-	data: Array<Record<string, unknown>>;
+	data:
+		| UserFootballGameHistoryRowDto[]
+		| UserExplodingKittensGameHistoryRowDto[];
 
 	@ApiProperty({ type: () => PaginationMetaDto })
 	meta: PaginationMetaDto;

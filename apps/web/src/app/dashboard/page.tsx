@@ -10,6 +10,25 @@ import { GameCarousel } from "@/features/dashboard/components/organisms/game-car
 import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-stats-panel";
 import { GAME_KEYS } from "@/features/dashboard/constants";
 import { useDashboardData } from "@/features/dashboard/hooks/use-dashboard-data";
+import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
+import { $api } from "@/utils/api";
+
+const Sonner = () => {
+	const [isDoc, setIsDoc] = useState(false);
+
+	useEffect(() => {
+		if (typeof document !== "undefined") setIsDoc(true);
+	}, []);
+
+	if (!isDoc) return;
+
+	return createPortal(
+		<div className="absolute flex border border-amber-500 bg-black/80 p-2 text-center text-sm text-white">
+			<p>Notification text here</p>
+		</div>,
+		document.body,
+	);
+};
 
 export default function Dashboard() {
 	const router = useRouter();
@@ -31,6 +50,13 @@ export default function Dashboard() {
 	useEffect(() => {
 		if (!isLoading && (isError || !me)) router.replace("/");
 	}, [isLoading, isError, me, router]);
+
+	const history = $api.useQuery("get", "/games/history/{game}/{userId}", {
+		params: {
+			path: { game: gameSlug, userId: me?.id ?? 0 },
+		},
+	});
+	console.log(history.data);
 
 	if (isLoading || isError || !me) return <Loader />;
 

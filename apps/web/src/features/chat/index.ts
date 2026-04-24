@@ -1,1 +1,1 @@
-export { ChatLayout } from "./chat-layout";
+export { ChatComponent } from "./chat";

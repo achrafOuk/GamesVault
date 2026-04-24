@@ -16,6 +16,9 @@ import { AchievementsModule } from "./achievements/achievements.module";
 import { ConfigModule } from "@nestjs/config";
 import { AppService } from "./app.service";
 import { OnModuleInit } from "@nestjs/common";
+import { ChatService } from "./chat/chat.service";
+// import { ChatModule } from './chat/chat.module';
+// import { ChatModule } from './chat/chat.module';
 
 @Module({
 	imports: [
@@ -40,6 +43,7 @@ import { OnModuleInit } from "@nestjs/common";
 			useClass: JwtAuthGuard,
 		},
 		AppService,
+		ChatService,
 	],
 })
 export class AppModule implements OnModuleInit {

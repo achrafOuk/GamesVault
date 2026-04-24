@@ -1,5 +1,6 @@
 import { Controller, Get, Param, Query } from "@nestjs/common";
 import {
+	ApiExtraModels,
 	ApiOkResponse,
 	ApiOperation,
 	ApiParam,
@@ -16,6 +17,10 @@ import { GetUserStatsParamsDto } from "./dto/get-user-stats-params.dto";
 import { PaginatedLeaderboardDto } from "./dto/paginated-leaderboard.dto";
 import { PaginatedUserGameHistoryDto } from "./dto/paginated-user-game-history.dto";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
+import {
+	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameHistoryRowDto,
+} from "./dto/user-game-history-rows.dto";
 import { UserGameProfilePublicDto } from "./dto/user-game-profile-public.dto";
 import { GamesService } from "./games.service";
 import {
@@ -24,6 +29,11 @@ import {
 } from "./user-game-profile.service";
 
 @ApiTags("games")
+@ApiExtraModels(
+	PaginatedUserGameHistoryDto,
+	UserFootballGameHistoryRowDto,
+	UserExplodingKittensGameHistoryRowDto,
+)
 @Controller("games")
 export class GamesController {
 	constructor(
@@ -66,7 +76,7 @@ export class GamesController {
 	@ApiOkResponse({
 		type: PaginatedUserGameHistoryDto,
 		description:
-			"`data` rows differ by game: football includes blueScore, redScore, isWinner; exploding-kittens includes score, players_count, isWinner, game_results.",
+			"`data` rows differ by game: football includes blueScore, redScore, result; exploding-kittens includes score, players_count, isWinner, game_results.",
 	})
 	@ApiQuery({
 		name: "page",
