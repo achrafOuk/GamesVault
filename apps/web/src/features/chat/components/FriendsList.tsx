@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { socketManager } from "@/utils/socket-manager";
 import { io, Socket } from "socket.io-client";
 import { useEffect, useEffectEvent, useRef } from "react";
+import { addListItem, removeListItem } from "@/utils/query-cache-helpers";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function FriendsList() {
 	const param = useParams();
@@ -14,6 +16,8 @@ export function FriendsList() {
 		isLoading,
 		isError,
 	} = $api.useQuery("get", "/chat/contacts");
+	const queryClient = useQueryClient();
+	const contactsQuery = $api.queryOptions("get", "/chat/contacts");
 	const socketRef = useRef<Socket | null>(null);
 	useEffect(() => {
 		if (isLoading || isError) return;
@@ -21,13 +25,16 @@ export function FriendsList() {
 			withCredentials: true,
 			transports: ["websocket", "polling"],
 		});
+		socketRef.current.emit("chat:subscribe-notification", {});
 		socketRef.current.on("chat:notifications", (data) => {
+			removeListItem(queryClient, contactsQuery.queryKey, data.id);
+			addListItem(queryClient, contactsQuery.queryKey, data, "top");
 			console.log("chat:notifications:", data);
 		});
 		return () => {
 			socketRef.current?.disconnect();
 		};
-	}, [isLoading, isError]);
+	}, [isLoading, isError, contactsQuery.queryKey, queryClient]);
 	if (isLoading) return <div>Loading...</div>;
 	if (isError) return <div>Error: {isError?.message}</div>;
 

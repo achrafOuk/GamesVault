@@ -139,7 +139,11 @@ export class ChatService {
       'isRead'
     )
     .where('c.user1 = :id or c.user2 = :id', { id: currentUser.id })
-    .orderBy('c.id', 'DESC')
+    .orderBy(
+      `(SELECT m.created_at FROM messages m WHERE m.chat_id = c.chat_id ORDER BY m.created_at DESC LIMIT 1)`,
+      "DESC"
+    )
+    // .orderBy('m.created', 'DESC')
     .getRawMany();
     return conversations;
   }

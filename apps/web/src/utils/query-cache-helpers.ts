@@ -38,10 +38,12 @@ export function addListItem<T>(
 	queryClient: QueryClient,
 	queryKey: readonly unknown[],
 	item: T,
+	position: "top" | "bottom" = "bottom",
 ) {
 	queryClient.setQueryData<T[]>(queryKey, (old) => {
 		if (!old) return [item];
-		return [...old, item];
+		const result = position === "bottom" ? [...old, item] : [item, ...old];
+		return result;
 	});
 }
 /**
