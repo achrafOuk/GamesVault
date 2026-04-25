@@ -142,7 +142,6 @@ export class ChatService {
     .orderBy('c.id', 'DESC')
     .getRawMany();
     return conversations;
-
   }
 
   async getChatContact(
@@ -154,11 +153,13 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists")
     }
-    if (conversation.user1Id !== currentUser.id && conversation.user2Id !== currentUser.id)
+    console.log(typeof conversation.user1Id , typeof currentUser.id , conversation.user2Id )
+    const userId = currentUser.id;
+    if (conversation.user1Id !== userId && conversation.user2Id !== userId)
     {
       throw new NotFoundException("conversation does not exists 1")
     }
-    const targetUser = conversation.user1Id !== currentUser.id ? conversation.user1Id : conversation.user2Id;
+    const targetUser = conversation.user1Id !== userId ? conversation.user1Id : conversation.user2Id;
     const targerUserData = await this.userRepository
     .createQueryBuilder('u')
     .select([
@@ -241,6 +242,126 @@ export class ChatService {
     // return savedMessage;
     return this.formatMessage(savedMessage);
   }
+
+  async findConversationForUser(
+    userId: Pick<User, 'id'>['id'],
+    chatId: Pick<Chat, 'id'>['id'],
+  ) {
+    const conversation = await this.findConversation(chatId);
+    if (conversation == null) {
+      throw new NotFoundException('conversation does not exist');
+    }
+    if (conversation.user1Id !== userId && conversation.user2Id !== userId) {
+      throw new NotFoundException('user is not a member of this conversation');
+    }
+    return conversation;
+  }
+
+  async sendMessageWS(
+    currentUser: Pick<User, 'id'>['id'], 
+    chatId: Pick<Chat, 'id'>['id'], 
+    message: string
+  )
+  {
+    const conversation = await this.findConversation(chatId)
+    if (conversation == null)
+    {
+      throw new NotFoundException("conversation does not exists")
+    }
+    if (conversation.user1Id !== currentUser && conversation.user2Id !== currentUser)
+    {
+      throw new NotFoundException("conversation does not exists 1")
+    }
+    const new_message = this.messageRepository.create({
+      chatId,
+      senderId: currentUser,
+      message:message
+    });
+    const savedMessage = await this.messageRepository.save(new_message);
+
+    // return savedMessage;
+    return this.formatMessage(savedMessage);
+  }
+
+  async getChatMembers ( chatId,)
+  {
+    const chat = await this.findConversation (chatId);
+    // this won't never happend
+    if (!chat) return;
+    return [chat.user1Id, chat.user2Id]
+  }
+
+  async getContact(
+    currentUser: Pick<User, 'id'>['id'],
+    chatId: Pick<Chat, 'id'>['id']
+  ) 
+  {
+    const buildQuery = (field:string, alias:string, id:number) => {
+      const result = `
+        CASE
+          WHEN u1.id = ${id} THEN u2."${field}"
+          ELSE u1."${field}"
+        END AS "${alias}"
+      `;
+      return result;
+    }
+
+    const conversation = await this.chatRepository
+    .createQueryBuilder('c')
+    .innerJoin('c.user1', 'u1')
+    .innerJoin('c.user2', 'u2')
+    .select([
+      'c.id as id',
+      `${buildQuery('nickname', 'nickname', currentUser)}`,
+      `${buildQuery('firstName', 'firstName', currentUser)}`,
+      `${buildQuery('lastName', 'lastName', currentUser)}`,
+      `${buildQuery('isOnline', 'isOnline', currentUser)}`,
+      `${buildQuery('profilePic', 'ProfilePic', currentUser)}`,
+    ])
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select(`
+        CASE 
+        WHEN LENGTH(m.message) > 7 
+        THEN CONCAT(LEFT(m.message, 7), '...')
+        ELSE m.message
+        END`)
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'last_message'
+    )
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select('m.createdAt')
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'sendAt'
+    )
+    .addSelect((qb) =>
+      qb.subQuery()
+        .select(`
+          CASE when sender_id = :id and is_read is null then false
+          when sender_id = :id and is_read is not null then true
+          else null
+          END AS isRead
+        `)
+        .from(Message, 'm')
+        .where('m.chatId = c.id')
+        .orderBy('m.createdAt', 'DESC')
+        .limit(1),
+      'isRead'
+    )
+    .where('c.chat_id = :chatId', {chatId})
+    .setParameter('id', currentUser)
+    .getRawOne();
+    
+    return conversation;
+  }
+
   
 }
 

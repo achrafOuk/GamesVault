@@ -1,4 +1,5 @@
-import { IsNotEmpty, IsString, MaxLength } from "class-validator";
+import { IsNotEmpty, IsString, IsInt, MaxLength } from "class-validator";
+import { Type } from "class-transformer";
 import { ApiProperty } from "@nestjs/swagger";
 
 export class SendMessageDto {
@@ -7,4 +8,9 @@ export class SendMessageDto {
 	@IsNotEmpty()
 	@MaxLength(100)
 	message: string;
+
+	@Type(() => Number)
+	@IsInt({ message: "chatid must be an integer" })
+	@IsNotEmpty({ message: "chatid is required" })
+	chatid: number;
 }

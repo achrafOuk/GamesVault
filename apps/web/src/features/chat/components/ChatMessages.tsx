@@ -5,6 +5,8 @@ import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
+import { useEffect, useRef, useState } from "react";
+import { io, Socket } from "socket.io-client";
 
 function Message({
 	message,
@@ -43,9 +45,26 @@ export function ChatMessages() {
 			path: { chatId: Number(chatId) },
 		},
 	});
-	if (messages.isLoading) return <div>Loading...</div>;
+	// const socketRef = useRef<Socket | null>(null);
+	const [socket, setSocket] = useState<Socket | null>(null);
+	useEffect(() => {
+		if (messages.isLoading || messages.isError) return;
+		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+			withCredentials: true,
+			transports: ["websocket", "polling"],
+		});
+		s.emit("chat:join", { chatId: Number(chatId) });
+		s.on("chat:new_message", (data) => {
+			console.log("chat:new_message:", data);
+		});
+		setSocket(s);
+		return () => {
+			s.disconnect();
+		};
+	}, [messages.isLoading, messages.isError, chatId]);
+	if (messages.isLoading || !socket) return <div>Loading...</div>;
 	if (messages.isError) return <div>Error: {messages.error?.message}</div>;
-	console.log("messages:", messages.data);
+	// console.log("messages:", messages.data, socketRef.current);
 
 	return (
 		<div>
@@ -55,7 +74,7 @@ export function ChatMessages() {
 				})}
 			</div>
 			<div className="border-t border-white/10 p-2">
-				<WriteBox />
+				<WriteBox socket={socket as Socket} />
 			</div>
 		</div>
 	);

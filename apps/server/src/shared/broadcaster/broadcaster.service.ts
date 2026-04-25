@@ -6,7 +6,7 @@ import { UsersSessionService } from "src/users/users-session.service";
 
 @Injectable()
 export class BroadcasterService {
-	private server: Server;
+	private server!: Server;
 
 	constructor(private userSessionService: UsersSessionService) {}
 

@@ -2,6 +2,9 @@ import { $api } from "@/utils/api";
 import { ContactItem } from "./ContactItem";
 import { useParams } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { socketManager } from "@/utils/socket-manager";
+import { io, Socket } from "socket.io-client";
+import { useEffect, useEffectEvent, useRef } from "react";
 
 export function FriendsList() {
 	const param = useParams();
@@ -11,9 +14,25 @@ export function FriendsList() {
 		isLoading,
 		isError,
 	} = $api.useQuery("get", "/chat/contacts");
+	const socketRef = useRef<Socket | null>(null);
+	useEffect(() => {
+		if (isLoading || isError) return;
+		socketRef.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+			withCredentials: true,
+			transports: ["websocket", "polling"],
+		});
+		socketRef.current.on("chat:notifications", (data) => {
+			console.log("chat:notifications:", data);
+		});
+		return () => {
+			socketRef.current?.disconnect();
+		};
+	}, [isLoading, isError]);
 	if (isLoading) return <div>Loading...</div>;
 	if (isError) return <div>Error: {isError?.message}</div>;
+
 	console.log("contacts:", contacts);
+
 	return (
 		<aside
 			className={cn(

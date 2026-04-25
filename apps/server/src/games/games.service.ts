@@ -296,7 +296,7 @@ export class GamesService {
 		const data = await baseQb
 			.clone()
 			.select("m.id", "id")
-			.select("m.blueScore", "blueScore")
+			.addSelect("m.blueScore", "blueScore")
 			.addSelect("'football'", "game_type")
 			.addSelect("m.redScore", "redScore")
 			.addSelect(
@@ -308,8 +308,8 @@ export class GamesService {
 			.innerJoin(GameRoom, 'gm', 'm.game_room_id = gm.id')
 			.addSelect('gm.created_at as match_date')
 			.orderBy("m.id", "DESC")
-			.skip(skip)
-			.take(limit)
+			.offset(skip)
+			.limit(limit)
 			.getRawMany();
 
 		return {
@@ -317,6 +317,8 @@ export class GamesService {
 			meta: this.buildPaginationMeta(total, page, limit),
 		};
 	}
+
+	
 
 	private async getExplodingKittensHistory(
 		userId: number,
@@ -363,8 +365,8 @@ export class GamesService {
 			)
 			.addSelect('gm.created_at as match_date')
 			.orderBy("ekr.id", "DESC")
-			.skip(skip)
-			.take(limit)
+			.offset(skip)
+			.limit(limit)
 			.getRawMany();
 
 		return {
