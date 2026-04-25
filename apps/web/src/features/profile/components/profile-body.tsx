@@ -69,7 +69,7 @@ export const ProfileBody: React.FC<ProfileBodyProps> = ({
 				{isOwnProfile && (
 					<>
 						<Tabs.Content value="infos">
-							<InfosTab c={""} />
+							<InfosTab userId={userId}/>
 						</Tabs.Content>
 						<Tabs.Content value="friends">
 							<FriendsTab c={""} />

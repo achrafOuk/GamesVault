@@ -1,9 +1,9 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import Loader from "@/components/loader";
 import { LoginDialog } from "@/features/login/components/login-dialog";
 import { $api } from "@/utils/api";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 
 export default function Home() {
 	const router = useRouter();
