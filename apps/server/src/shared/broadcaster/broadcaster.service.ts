@@ -37,4 +37,9 @@ export class BroadcasterService {
 	) {
 		client.to(roomId).emit(event, payload);
 	}
+
+	broardcastToSneder(client: Socket, event: string, payload: any) {
+		client.emit(event, payload);
+		// client.to(roomId).emit(event, payload);
+	}
 }

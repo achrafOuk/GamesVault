@@ -13,6 +13,7 @@ export function WriteBox({ socket }: { socket: Socket }) {
 	useEffect(() => {
 		messageRef.current?.focus();
 	}, []);
+
 	useEffect(() => {
 		if (!socket) return;
 		const onNewMessage = (data: unknown) => {
@@ -23,7 +24,6 @@ export function WriteBox({ socket }: { socket: Socket }) {
 			socket.off("chat:new_message", onNewMessage);
 		};
 	}, [socket]);
-	console.log("socket:", socket == null);
 
 	async function handleSendMessage() {
 		const message = messageRef.current?.value.trim();
@@ -37,16 +37,7 @@ export function WriteBox({ socket }: { socket: Socket }) {
 					console.log("chat:send_message response:", adata);
 				},
 			);
-			socket?.emit("chat:join", { chatId: Number(chatId) });
-			socket?.on("chat:new_message", (data) => {
-				console.log("chat:new_message:", data);
-			});
 			messageRef.current!.value = "";
-			return () => {
-				socket?.off("chat:new_message", (data) => {
-					console.log("chat:new_message:", data);
-				});
-			};
 		}
 	}
 
@@ -56,47 +47,6 @@ export function WriteBox({ socket }: { socket: Socket }) {
 			handleSendMessage();
 		}
 	};
-	// const mutate = $api.useMutation("post", "/chat/messages/{chatId}", {
-	// 	meta: {
-	// 		invalidatesQueries: ["get", "/chat/messages/{chatId}"],
-	// 	},
-	// });
-	// const messagesQuery = $api.queryOptions("get", "/chat/messages/{chatId}", {
-	// 	params: { path: { chatId: Number(chatId) } },
-	// });
-
-	// const handleSendMessage = () => {
-	// 	const message = messageRef.current?.value.trim();
-	// 	if (message && message.length > 0) {
-	// 		mutate.mutate(
-	// 			{
-	// 				params: { path: { chatId: Number(chatId) } },
-	// 				body: { message: message },
-	// 			},
-	// 			{
-	// 				onSuccess: () => {
-	// 					addListItem<components["schemas"]["ChatMessageResponseDto"]>(
-	// 						queryClient,
-	// 						messagesQuery.queryKey,
-	// 						{
-	// 							id: -1,
-	// 							content: message,
-	// 							sendAt: new Date().toISOString(),
-	// 							isMine: true,
-	// 						},
-	// 					);
-	// 					if (messageRef.current) {
-	// 						messageRef.current.value = "";
-	// 					}
-	// 				},
-	// 				onError: (error) => {
-	// 					removeListItem(queryClient, messagesQuery.queryKey, -1);
-	// 					console.log("error", error);
-	// 				},
-	// 			},
-	// 		);
-	// 	}
-	// };
 
 	return (
 		<div className="flex max-w-7xl mx-auto rounded-xl">

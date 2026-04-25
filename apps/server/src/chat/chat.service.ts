@@ -217,6 +217,21 @@ export class ChatService {
     }
   }
 
+  private formatSendMessage (
+    message: Message,
+    currentUser: Pick<User, 'id'>['id'], 
+  )
+  {
+    return {
+      id: message.id,
+      content: message.message,
+      sendAt: message.createdAt,
+      isMine: message.senderId === currentUser,
+
+    }
+
+  }
+
   async sendMessage(
     currentUser: Pick<User, 'id'>, 
     chatId: Pick<Chat, 'id'>['id'], 
@@ -239,8 +254,10 @@ export class ChatService {
     });
     const savedMessage = await this.messageRepository.save(new_message);
 
-    // return savedMessage;
-    return this.formatMessage(savedMessage);
+    // format message
+    const result = this.formatSendMessage(savedMessage, currentUser.id);
+    console.log('result;', result);
+    return result;
   }
 
   async findConversationForUser(
@@ -272,6 +289,7 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists 1")
     }
+
     const new_message = this.messageRepository.create({
       chatId,
       senderId: currentUser,
@@ -280,7 +298,10 @@ export class ChatService {
     const savedMessage = await this.messageRepository.save(new_message);
 
     // return savedMessage;
-    return this.formatMessage(savedMessage);
+    const result = this.formatSendMessage(savedMessage, currentUser);
+    console.log('result;', result);
+    return result;
+
   }
 
   async getChatMembers ( chatId,)

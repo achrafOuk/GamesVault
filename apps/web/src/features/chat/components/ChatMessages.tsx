@@ -7,6 +7,17 @@ import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
 import { useEffect, useRef, useState } from "react";
 import { io, Socket } from "socket.io-client";
+import { useQueryClient } from "@tanstack/react-query";
+import { addListItem } from "@/utils/query-cache-helpers";
+
+// const formatMessage = (message: any): components["schemas"]["ChatMessageResponseDto"] => {
+// 	return {
+// 		sendAt: message.createdAt,
+// 		id: message.id,
+// 		isMine: message.isRead,
+// 		message: message.message,
+// 	};
+// };
 
 function Message({
 	message,
@@ -40,11 +51,18 @@ export function ChatMessages() {
 	const param = useParams();
 	const chatId = param.id as number | undefined;
 
+	const messagesQuery = $api.queryOptions("get", "/chat/messages/{chatId}", {
+		params: {
+			path: { chatId: Number(chatId) },
+		},
+	});
 	const messages = $api.useQuery("get", "/chat/messages/{chatId}", {
 		params: {
 			path: { chatId: Number(chatId) },
 		},
 	});
+	const queryClient = useQueryClient();
+
 	// const socketRef = useRef<Socket | null>(null);
 	const [socket, setSocket] = useState<Socket | null>(null);
 	useEffect(() => {
@@ -53,15 +71,23 @@ export function ChatMessages() {
 			withCredentials: true,
 			transports: ["websocket", "polling"],
 		});
-		s.emit("chat:join", { chatId: Number(chatId) });
+		s.emit("chat:join-room", Number(chatId));
 		s.on("chat:new_message", (data) => {
+			addListItem(queryClient, messagesQuery.queryKey, data);
 			console.log("chat:new_message:", data);
 		});
 		setSocket(s);
 		return () => {
 			s.disconnect();
 		};
-	}, [messages.isLoading, messages.isError, chatId]);
+	}, [
+		messages.isLoading,
+		messages.isError,
+		chatId,
+		messagesQuery.queryKey,
+		queryClient,
+	]);
+
 	if (messages.isLoading || !socket) return <div>Loading...</div>;
 	if (messages.isError) return <div>Error: {messages.error?.message}</div>;
 	// console.log("messages:", messages.data, socketRef.current);

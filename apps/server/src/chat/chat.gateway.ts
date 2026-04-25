@@ -110,13 +110,23 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         payload.chatid,
         payload.message
       );
+
+      this.broadcaster.broardcastToSneder(
+        client,
+        `chat:new_message`,
+        {...new_message, isMine: true},
+      );
+
+
       this.broadcaster.broardcastToRoomExceptCurrentClient(
         client,
         `chat-${room}`,
         `chat:new_message`,
-        new_message,
+        {...new_message, isMine: false},
       );
+
       const members = await this.chatService.getChatMembers(room);
+      console.log('chat message:', payload.message);
       // for compiler
       if (!members) return;
       for (const member of members)
@@ -154,5 +164,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   {
     client.join(`chat-notifications-${client.data.user.id}`)
   }
+
+
 
 }
