@@ -99,7 +99,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 					<div>Score</div>
 					<div className="text-right">Game</div>
 				</div>
-				<div className="scrollbar flex max-h-100 flex-col overflow-y-auto">
+				<div className="scrollbar flex max-h-50 flex-col overflow-y-auto">
 					{matches.length === 0 ? (
 						<div className="p-4 text-center text-muted-foreground text-sm">
 							No matches played yet.
