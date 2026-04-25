@@ -4,7 +4,11 @@ import { Repository } from 'typeorm';
 import { Chat } from './entity/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Message } from './entity/message.entity';
-import { success } from 'zod';
+import type { PaginationQueryDto } from '../games/dto/pagination-meta.dto';
+import type {
+  PaginatedChatMessagesResponseDto,
+  PaginatedContactsResponseDto,
+} from './dto/paginated-chat-responses.dto';
 
 @Injectable()
 export class ChatService {
@@ -17,6 +21,15 @@ export class ChatService {
     private messageRepository: Repository<Message>,
   )
   { }
+
+  private buildPaginationMeta(total: number, page: number, limit: number) {
+    return {
+      total,
+      page,
+      limit,
+      totalPages: limit > 0 ? Math.ceil(total / limit) : 0,
+    };
+  }
 
   async findConversation (
     chatId: number
@@ -75,8 +88,18 @@ export class ChatService {
 
   async getContacts(
     currentUser: Pick<User, 'id'>,
-  ) 
+    query: PaginationQueryDto,
+  ): Promise<PaginatedContactsResponseDto> 
   {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const total = await this.chatRepository
+      .createQueryBuilder('c')
+      .where('c.user1 = :id or c.user2 = :id', { id: currentUser.id })
+      .getCount();
+
     const buildQuery = (field:string, alias:string, id:number) => {
       const result = `
         CASE
@@ -143,9 +166,15 @@ export class ChatService {
       `(SELECT m.created_at FROM messages m WHERE m.chat_id = c.chat_id ORDER BY m.created_at DESC LIMIT 1)`,
       "DESC"
     )
+    .offset(skip)
+    .limit(limit)
+    .setParameter('id', currentUser.id)
     // .orderBy('m.created', 'DESC')
     .getRawMany();
-    return conversations;
+    return {
+      data: conversations,
+      meta: this.buildPaginationMeta(total, page, limit),
+    };
   }
 
   async getChatContact(
@@ -181,7 +210,8 @@ export class ChatService {
   async getChatMessage(
     currentUser: Pick<User, 'id'>,
     chatId: Pick<Chat, 'id'>['id'],
-  ) {
+    query: PaginationQueryDto,
+  ): Promise<PaginatedChatMessagesResponseDto> {
     const conversation = await this.findConversation(chatId);
     if (!conversation)
     {
@@ -191,14 +221,23 @@ export class ChatService {
     {
       throw new NotFoundException("conversation does not exists");
     }
+    const page = query.page ?? 1;
+    const limit = query.limit ?? 20;
+    const skip = (page - 1) * limit;
+
+    const total = await this.messageRepository
+      .createQueryBuilder('m')
+      .where('m.chatId = :chatId', { chatId })
+      .getCount();
+
     const messages = await this.messageRepository
-    .createQueryBuilder('m')
-    .select([
-      'm.id as id',
-      'm.message as content',
-      'm.createdAt as "sendAt"',
-    ])
-    .addSelect(`
+      .createQueryBuilder('m')
+      .select([
+        'm.id as id',
+        'm.message as content',
+        'm.createdAt as "sendAt"',
+      ])
+      .addSelect(`
       CASE
         WHEN m.senderId = :currentId THEN true
         ELSE false
@@ -207,18 +246,13 @@ export class ChatService {
     .setParameter('currentId', currentUser.id)
     .where('m.chatId = :chatId', { chatId })
     .orderBy('m.createdAt', 'ASC')
+    .offset(skip)
+    .limit(limit)
     .getRawMany();
-    return messages;
-  }
-
-  private formatMessage(
-    message: Message,
-  )
-  {
     return {
-      ...message,
-      receiverReadAt: null,
-    }
+      data: messages,
+      meta: this.buildPaginationMeta(total, page, limit),
+    };
   }
 
   private formatSendMessage (
@@ -297,7 +331,7 @@ export class ChatService {
     const new_message = this.messageRepository.create({
       chatId,
       senderId: currentUser,
-      message:message
+      message:message,
     });
     const savedMessage = await this.messageRepository.save(new_message);
 

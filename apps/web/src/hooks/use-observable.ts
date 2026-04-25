@@ -24,7 +24,8 @@ export const useObservable = ({
 			(entries) => {
 				console.log("observe next");
 				if (entries[0]?.isIntersecting && hasNextPage) {
-					void fetchNextPage();
+					console.log("has next");
+					fetchNextPage();
 				}
 			},
 			{ root, rootMargin, threshold },

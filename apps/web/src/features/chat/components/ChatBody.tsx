@@ -16,7 +16,7 @@ export function ChatBody() {
 	}
 
 	return (
-		<section className="w-3/4 h-full  p-4 flex flex-col  items-center gap-4">
+		<section className="hidden w-3/4 h-full p-4 md:flex flex-col  items-center gap-4 justify-center">
 			<p className="text-white text-2xl font-bold">
 				Start a new chat from the friends list
 			</p>

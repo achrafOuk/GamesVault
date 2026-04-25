@@ -746,7 +746,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get all current user chat contacts */
+        /**
+         * Get current user chat contacts
+         * @description Paginated list ordered by latest message activity. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
         get: operations["ChatController_getContacts"];
         put?: never;
         post?: never;
@@ -780,7 +783,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get all messages for a conversation */
+        /**
+         * Get messages for a conversation
+         * @description Paginated messages in chronological order (oldest first in each page). Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
         get: operations["ChatController_getChatMessage"];
         put?: never;
         /** Send a message to a chat */
@@ -1142,6 +1148,10 @@ export interface components {
             /** @example true */
             isRead: boolean | null;
         };
+        PaginatedContactsResponseDto: {
+            data: components["schemas"]["ContactResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
         ChatContactResponseDto: {
             /** @example 12 */
             id: number;
@@ -1166,6 +1176,10 @@ export interface components {
             sendAt: string;
             /** @example false */
             isMine: boolean;
+        };
+        PaginatedChatMessagesResponseDto: {
+            data: components["schemas"]["ChatMessageResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
         };
         SendMessageDto: {
             /**
@@ -2290,20 +2304,25 @@ export interface operations {
     };
     ChatController_getContacts: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Contacts fetched successfully */
+            /** @description Contacts page with pagination metadata */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ContactResponseDto"][];
+                    "application/json": components["schemas"]["PaginatedContactsResponseDto"];
                 };
             };
             /** @description Unauthorized */
@@ -2354,7 +2373,12 @@ export interface operations {
     };
     ChatController_getChatMessage: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
             header?: never;
             path: {
                 /** @description Conversation id */
@@ -2364,13 +2388,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Messages fetched successfully */
+            /** @description Messages page with pagination metadata */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ChatMessageResponseDto"][];
+                    "application/json": components["schemas"]["PaginatedChatMessagesResponseDto"];
                 };
             };
             /** @description Unauthorized */

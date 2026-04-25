@@ -5,10 +5,9 @@ import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
-import { useEffect, useRef, useState } from "react";
-import { io, Socket } from "socket.io-client";
+import { useEffect, useState } from "react";
+import { io, type Socket } from "socket.io-client";
 import { useQueryClient } from "@tanstack/react-query";
-import { addListItem } from "@/utils/query-cache-helpers";
 
 // const formatMessage = (message: any): components["schemas"]["ChatMessageResponseDto"] => {
 // 	return {
@@ -51,16 +50,22 @@ export function ChatMessages() {
 	const param = useParams();
 	const chatId = param.id as number | undefined;
 
-	const messagesQuery = $api.queryOptions("get", "/chat/messages/{chatId}", {
+	const messagesListParams = {
 		params: {
 			path: { chatId: Number(chatId) },
+			query: { page: 1, limit: 100 },
 		},
-	});
-	const messages = $api.useQuery("get", "/chat/messages/{chatId}", {
-		params: {
-			path: { chatId: Number(chatId) },
-		},
-	});
+	};
+	const messagesQuery = $api.queryOptions(
+		"get",
+		"/chat/messages/{chatId}",
+		messagesListParams,
+	);
+	const messages = $api.useQuery(
+		"get",
+		"/chat/messages/{chatId}",
+		messagesListParams,
+	);
 	const queryClient = useQueryClient();
 
 	// const socketRef = useRef<Socket | null>(null);
@@ -72,10 +77,34 @@ export function ChatMessages() {
 			transports: ["websocket", "polling"],
 		});
 		s.emit("chat:join-room", Number(chatId));
-		s.on("chat:new_message", (data) => {
-			addListItem(queryClient, messagesQuery.queryKey, data);
-			console.log("chat:new_message:", data);
-		});
+		s.on(
+			"chat:new_message",
+			(data: components["schemas"]["ChatMessageResponseDto"]) => {
+				queryClient.setQueryData(
+					messagesQuery.queryKey,
+					(
+						old:
+							| components["schemas"]["PaginatedChatMessagesResponseDto"]
+							| undefined,
+					) => {
+						if (!old) return old;
+						const total = old.meta.total + 1;
+						const { limit } = old.meta;
+						return {
+							...old,
+							data: [...old.data, data],
+							meta: {
+								...old.meta,
+								total,
+								totalPages:
+									limit > 0 ? Math.ceil(total / limit) : 0,
+							},
+						};
+					},
+				);
+				console.log("chat:new_message:", data);
+			},
+		);
 		setSocket(s);
 		return () => {
 			s.disconnect();
@@ -89,13 +118,15 @@ export function ChatMessages() {
 	]);
 
 	if (messages.isLoading || !socket) return <div>Loading...</div>;
-	if (messages.isError) return <div>Error: {messages.error?.message}</div>;
-	// console.log("messages:", messages.data, socketRef.current);
+	if (messages.isError)
+		return (
+			<div>Error: {String(messages.error ?? "Request failed")}</div>
+		);
 
 	return (
 		<div>
-			<div className="flex flex-col gap-2 w-full p-2 max-h-[72vh] h-[72vh] overflow-y-auto">
-				{messages.data?.map((message) => {
+			<div className="flex flex-col gap-2 w-full p-2 max-h-[72vh] h-[72vh] overflow-y-auto scrollbar">
+				{messages.data?.data.map((message) => {
 					return <Message key={message.id} message={message} />;
 				})}
 			</div>

@@ -1,14 +1,14 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { User } from '../users.fake/users.service';
-import { ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiUnauthorizedResponse } from '@nestjs/swagger';
+import { ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CreateConversationResponseDto } from './dto/create-conversation-response.dto';
-import { ContactResponseDto } from './dto/contact-response.dto';
 import { ChatContactResponseDto } from './dto/chat-contact-response.dto';
-import { ChatMessageResponseDto } from './dto/chat-message-response.dto';
 import { SendMessageResponseDto } from './dto/send-message-response.dto';
+import { PaginatedContactsResponseDto, PaginatedChatMessagesResponseDto } from './dto/paginated-chat-responses.dto';
+import { PaginationQueryDto } from '../games/dto/pagination-meta.dto';
 
 @Controller('chat')
 export class ChatController {
@@ -37,18 +37,33 @@ export class ChatController {
 
 
   @Get('/contacts')
-  @ApiOperation({ summary: 'Get all current user chat contacts' })
+  @ApiOperation({
+    summary: 'Get current user chat contacts',
+    description: 'Paginated list ordered by latest message activity. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).',
+  })
   @ApiOkResponse({
-    description: 'Contacts fetched successfully',
-    type: ContactResponseDto,
-    isArray: true,
+    description: 'Contacts page with pagination metadata',
+    type: PaginatedContactsResponseDto,
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Page number (1-based), default 1',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Page size, default 20, max 100',
   })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getContacts(
     @CurrentUser() user: Pick<User, 'id'>,
+    @Query() query: PaginationQueryDto,
   )
   {
-    return this.chatService.getContacts(user);
+    return this.chatService.getContacts(user, query);
   }
 
   @Get('/contact/:chatId')
@@ -75,7 +90,10 @@ export class ChatController {
 
 
   @Get('/messages/:chatId')
-  @ApiOperation({ summary: 'Get all messages for a conversation' })
+  @ApiOperation({
+    summary: 'Get messages for a conversation',
+    description: 'Paginated messages in chronological order (oldest first in each page). Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).',
+  })
   @ApiParam({
     name: 'chatId',
     type: Number,
@@ -83,18 +101,30 @@ export class ChatController {
     example: 1,
   })
   @ApiOkResponse({
-    description: 'Messages fetched successfully',
-    type: ChatMessageResponseDto,
-    isArray: true,
+    description: 'Messages page with pagination metadata',
+    type: PaginatedChatMessagesResponseDto,
+  })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    description: 'Page number (1-based), default 1',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Page size, default 20, max 100',
   })
   @ApiNotFoundResponse({ description: 'Conversation does not exist or user is not a member' })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getChatMessage(
     @CurrentUser() user: Pick<User, 'id'>,
     @Param('chatId', ParseIntPipe) chatid: number,
+    @Query() query: PaginationQueryDto,
   )
   {
-    return this.chatService.getChatMessage(user, chatid);
+    return this.chatService.getChatMessage(user, chatid, query);
   }
 
 

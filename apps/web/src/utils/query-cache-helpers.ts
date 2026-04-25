@@ -80,7 +80,7 @@ export interface Paginated<T> {
 	};
 }
 
-type InfiteItemCacheType<T> =
+export type InfiteItemCacheType<T> =
 	| {
 			queryClient: QueryClient;
 			queryKey: readonly unknown[];
