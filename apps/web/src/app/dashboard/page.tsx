@@ -9,6 +9,8 @@ import { GameCarousel } from "@/features/dashboard/components/organisms/game-car
 import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-stats-panel";
 import { GAME_KEYS } from "@/features/dashboard/constants";
 import { useDashboardData } from "@/features/dashboard/hooks/use-dashboard-data";
+import { Leaderboard } from "@/features/game/components/organisms/leaderboard";
+import type { GameTypeQuery } from "@/features/game/constants";
 
 export default function Dashboard() {
 	const [selectedGameIndex, setSelectedGameIndex] = useState(0);
@@ -29,26 +31,25 @@ export default function Dashboard() {
 
 	return (
 		<GlobalLayout>
-			<div className="flex h-full gap-4">
-				<div className="flex grow flex-col gap-4">
-					<LevelSection
-						level={level}
-						xpInLevel={xpInLevel}
-						xpForLevel={xpForLevel}
+			<div className="flex grow flex-col gap-4 pb-10">
+				<LevelSection
+					level={level}
+					xpInLevel={xpInLevel}
+					xpForLevel={xpForLevel}
+				/>
+				<div className="flex gap-4 max-md:flex-col">
+					<GameCarousel
+						selectedIndex={selectedGameIndex}
+						onSelect={setSelectedGameIndex}
 					/>
-					<div className="flex gap-4">
-						<GameCarousel
-							selectedIndex={selectedGameIndex}
-							onSelect={setSelectedGameIndex}
-						/>
-						<GameStatsPanel
-							gameKey={selectedGameKey}
-							stats={stats}
-							winRate={winRate}
-						/>
-					</div>
-					<LastMatchesSection myId={me.id} gameSlug={gameSlug} />
+					<GameStatsPanel
+						gameKey={selectedGameKey}
+						stats={stats}
+						winRate={winRate}
+					/>
 				</div>
+				<LastMatchesSection myId={me.id} gameSlug={gameSlug} />
+				<Leaderboard game={selectedGameKey as GameTypeQuery} />
 			</div>
 		</GlobalLayout>
 	);

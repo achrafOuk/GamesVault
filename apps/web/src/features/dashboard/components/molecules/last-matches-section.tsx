@@ -1,17 +1,12 @@
-import type {
-	FetchNextPageOptions,
-	InfiniteData,
-	InfiniteQueryObserverResult,
-} from "@tanstack/react-query";
 import { Swords } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
 import { Section } from "@/features/dashboard/components/atoms/section";
 import { SectionHeader } from "@/features/dashboard/components/atoms/section-header";
 import { EkMatchRows } from "@/features/dashboard/components/molecules/ek-match-rows";
 import { FootballMatchRows } from "@/features/dashboard/components/molecules/football-match-rows";
 import type { GameTypeQuery } from "@/features/game/constants";
 import { useHistory } from "@/features/profile/hooks/use-history";
+import { useObservable } from "@/hooks/use-observable";
 import type { components } from "@/types/api";
 
 type UserFootballGameHistoryRowDto =
@@ -29,13 +24,15 @@ export function LastMatchesSection({
 	gameSlug,
 }: LastMatchesSectionProps) {
 	const router = useRouter();
-	const { fetchNextPage, isFetchingNextPage, history } = useHistory({
-		game: gameSlug as GameTypeQuery,
-		userId: myId,
-	});
-	const observerRef = useInfiniteScroll(fetchNextPage, {
-		enabled: !!history,
-		isLoading: isFetchingNextPage,
+	const { fetchNextPage, hasNextPage, isFetchingNextPage, history } =
+		useHistory({
+			game: gameSlug as GameTypeQuery,
+			userId: myId,
+		});
+	const observerRef = useObservable({
+		fetchNextPage,
+		hasNextPage,
+		rootMargin: "120px 0px",
 	});
 	const isEk = gameSlug === "exploding-kittens";
 	const matches = history?.pages.flatMap((page) => page.data) ?? [];
@@ -94,58 +91,4 @@ export function LastMatchesSection({
 			</div>
 		</Section>
 	);
-}
-
-function useInfiniteScroll(
-	fetchNextPage: (options?: FetchNextPageOptions) => Promise<
-		InfiniteQueryObserverResult<
-			InfiniteData<
-				{
-					data: (
-						| components["schemas"]["UserFootballGameHistoryRowDto"]
-						| components["schemas"]["UserExplodingKittensGameHistoryRowDto"]
-					)[];
-					meta: components["schemas"]["PaginationMetaDto"];
-				},
-				unknown
-			>,
-			never
-		>
-	>,
-	arg1: { enabled: boolean; isLoading: boolean },
-) {
-	const { enabled, isLoading } = arg1;
-	const targetRef = useRef<HTMLDivElement | null>(null);
-	const inFlightRef = useRef(false);
-
-	useEffect(() => {
-		const node = targetRef.current;
-		if (!node || !enabled) return;
-
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const first = entries[0];
-				if (!first?.isIntersecting) return;
-				if (isLoading || inFlightRef.current) return;
-
-				inFlightRef.current = true;
-				void fetchNextPage().finally(() => {
-					inFlightRef.current = false;
-				});
-			},
-			{
-				root: null,
-				rootMargin: "120px 0px",
-				threshold: 0,
-			},
-		);
-
-		observer.observe(node);
-
-		return () => {
-			observer.disconnect();
-		};
-	}, [enabled, isLoading, fetchNextPage]);
-
-	return targetRef;
 }

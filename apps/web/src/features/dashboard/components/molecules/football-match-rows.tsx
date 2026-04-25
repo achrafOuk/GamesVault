@@ -39,12 +39,19 @@ export function FootballMatchRows({ matches, myId }: FootballMatchRowsProps) {
 						? "border-l-emerald-400"
 						: "border-l-red-400";
 
+				const backgroundColor = isDraw
+					? "bg-purple-900/30"
+					: won
+						? "bg-emerald-400/10"
+						: "bg-red-400/10";
+
 				return (
 					<div
 						key={match.id}
 						className={cn(
 							"flex cursor-pointer items-center gap-4 rounded-lg border-l-4 bg-primary/5 px-4 py-3 transition-all duration-200 hover:scale-[1.01] hover:bg-purple-900/50 hover:shadow-lg hover:shadow-purple-500/10 hover:brightness-110",
 							accentColor,
+							backgroundColor,
 						)}
 					>
 						{/* Result icon + label */}
