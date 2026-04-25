@@ -12,9 +12,9 @@ export class NotificationsServerService {
         subject = new Subject<any>();
         this.clients.set(userId, subject);
         }
-
         return subject;
     }
+
     unsubscribeFromNotifications(userId: number) {
         const client = this.clients.get(userId);
         if (client)

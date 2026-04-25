@@ -129,6 +129,8 @@ export class FootballChecker implements IachievementChecker {
                     })
                     .where('user_id = :userId', {userId})
                     .execute();
+
+                    
                 }
 
                 // if (achievement.details.includes('Play'))

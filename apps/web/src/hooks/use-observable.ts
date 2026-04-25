@@ -1,20 +1,20 @@
 import { useEffect, useRef } from "react";
 
-interface UseObservableParams {
+interface UseObservableParams<T> {
 	hasNextPage: boolean;
-	fetchNextPage: () => void | Promise<any>;
+	fetchNextPage: () => Promise<T>;
 	root?: Element | null;
 	rootMargin?: string;
 	threshold?: number | number[];
 }
 
-export const useObservable = ({
+export const useObservable = <T>({
 	hasNextPage,
 	fetchNextPage,
 	root = null,
 	rootMargin = "0px",
 	threshold = 0,
-}: UseObservableParams) => {
+}: UseObservableParams<T>) => {
 	const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
 	useEffect(() => {
@@ -24,7 +24,7 @@ export const useObservable = ({
 			(entries) => {
 				console.log("observe next");
 				if (entries[0]?.isIntersecting && hasNextPage) {
-					void fetchNextPage();
+					fetchNextPage();
 				}
 			},
 			{ root, rootMargin, threshold },

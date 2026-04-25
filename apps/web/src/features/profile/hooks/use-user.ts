@@ -25,6 +25,9 @@ export const useUser = (userId?: number | null) => {
 	const {mutate, isPending} = $api.useMutation("patch", "/users");
 
 	const updateImage = async (image: File) => {
+		if (image.size > 5 * 1024 * 1024) {
+			throw new Error("Image size must be less than 5MB");
+		}
 		const base64Image = await convertToBase64(image);
 
 		mutate({
