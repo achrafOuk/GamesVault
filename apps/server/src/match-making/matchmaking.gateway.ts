@@ -106,21 +106,6 @@ export class MatchmakingGateway
     });
   }
 
-  // @SubscribeMessage('matchmaking:change-config')
-  // async handleChangeTeamConfig(
-  //   client: Socket,
-  //   payload: { teamId: number; config: TeamDto['config'] },
-  // ) {
-
-  //   console.log('client:', client.data);
-  //   const team = this.teamService.updateTeamConfig(
-  //     client.data.user.id,
-  //     payload.teamId,
-  //     payload.config,
-  //   );
-  //   this.handleTeamChange(team);
-  // }
-
   @SubscribeMessage('matchmaking:join-team')
   async handleJoinTeamChannel(client: Socket)
   {

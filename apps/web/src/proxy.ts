@@ -67,6 +67,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
 	// Apply middleware on all routes EXCEPT API paths, next static assets, and strictly static public folders
 	matcher: [
-		"/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|.*\\\\.png$|.*\\\\.svg$|.*\\\\.jpg$|.*\\\\.jpeg$|.*\\\\.gif$|.*\\\\.webp$|imgs/|sounds/|header/|login/|dashboard/game_1_imgs/).*)",
+		"/((?!api|_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|logo.svg|.*\\\\.png$|.*\\\\.svg$|.*\\\\.jpg$|.*\\\\.jpeg$|.*\\\\.gif$|.*\\\\.webp$|imgs/|sounds/|header/|login/|dashboard/game_1_imgs/).*)",
 	],
 };

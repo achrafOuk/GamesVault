@@ -2,17 +2,13 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
-  ConflictException,
-  Inject,
-  forwardRef,
+  ConflictException
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Friend } from './entities/friend.entity';
 import { UsersService } from '../users/users.service';
-import { BlocklistService } from '../blocklist/blocklist.service';
 import { NotificationsService } from '../notifications/notifications.service';
-import { NotificationsServerService } from 'src/notifications/notifications-server.service';
 
 @Injectable()
 export class FriendsService {
@@ -20,8 +16,8 @@ export class FriendsService {
     @InjectRepository(Friend)
     private friendsRepository: Repository<Friend>,
     private usersService: UsersService,
-    @Inject(forwardRef(() => BlocklistService))
-    private blocklistService: BlocklistService,
+    // @Inject(forwardRef(() => BlocklistService))
+    // private blocklistService: BlocklistService,
     private notificationsService: NotificationsService,
   ) {}
 
@@ -33,14 +29,6 @@ export class FriendsService {
     const friend = await this.usersService.findOne(friendId);
     if (!friend) {
       throw new NotFoundException('User not found');
-    }
-
-    // Check if users are blocked
-    const isBlocked = await this.blocklistService.isBlocked(userId, friendId);
-    if (isBlocked) {
-      throw new BadRequestException(
-        'Cannot send friend request to a blocked user',
-      );
     }
 
     // Check if friendship already exists
