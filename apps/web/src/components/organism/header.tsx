@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { dateDifference } from "@/utils/date-difference";
-import { updateInfiniteItemsCache } from "@/utils/query-cache-helpers";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -31,10 +30,10 @@ interface HeaderProps {
 }
 
 const NotificationBadge = ({ count }: { count: string }) => {
-	if (count === "0") {
-		// biome-ignore lint/complexity/noUselessFragments: no need to return anything
-		return <></>;
-	}
+	// if (count === "0") {
+	// 	// biome-ignore lint/complexity/noUselessFragments: no need to return anything
+	// 	return <></>;
+	// }
 	return (
 		<div
 			className={cn(
@@ -96,7 +95,12 @@ const NotificationsScrollable = () => {
 			},
 		},
 	);
-	const notificationsQuery = $api.queryOptions("get", "/notifications");
+	const notificationsQuery = $api.queryOptions("get", "/notifications", {
+		query: {
+			page: 1,
+			limit: limit,
+		},
+	});
 	const queryClient = useQueryClient();
 	const loadMoreRef = useObservable({ hasNextPage, fetchNextPage });
 
@@ -111,16 +115,19 @@ const NotificationsScrollable = () => {
 			return;
 		}
 		eventSource.onmessage = (event) => {
-			const new_notification = JSON.parse(event.data);
-			// add new notification to query cache
-			updateInfiniteItemsCache(
-				queryClient,
-				notificationsQuery.queryKey,
-				notificationsData,
-				new_notification,
-				"first",
-				limit,
-			);
+			// const new_notification = JSON.parse(event.data);
+			// // add new notification to query cache
+			// updateInfiniteItemsCache(
+			// 	queryClient,
+			// 	notificationsQuery.queryKey,
+			// 	notificationsData,
+			// 	new_notification,
+			// 	"first",
+			// 	limit,
+			// );
+			queryClient.invalidateQueries({
+				queryKey: notificationsQuery.queryKey,
+			});
 		};
 		eventSource.onerror = (event) => {
 			console.error(event);
@@ -176,15 +183,23 @@ export const Header: React.FC<HeaderProps> = ({
 				withCredentials: true,
 			},
 		);
+
+		console.log("Setting up EventSource for notifications stream");
 		eventSource.onmessage = (event) => {
+			console.log("Received notification event", { event });
 			const result = JSON.parse(event.data);
 			setNotificationCounter((_) => result.count);
 		};
+		console.log("EventSource setup complete");
 		eventSource.onerror = (event) => {
 			console.error(event);
 		};
-		return () => eventSource.close();
+
+		return () => {
+			eventSource.close();
+		};
 	}, []);
+
 	// get default notification counter from backend
 	useEffect(() => {
 		if (!isLoading && !isError && counter) {
