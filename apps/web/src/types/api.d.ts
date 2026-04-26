@@ -722,6 +722,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/chat/contact/{userid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new direct conversation with a user */
+        post: operations["ChatController_createNewConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get current user chat contacts
+         * @description Paginated list ordered by latest message activity. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
+        get: operations["ChatController_getContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/contact/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a contact details by conversation id */
+        get: operations["ChatController_getChatContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/messages/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get messages for a conversation
+         * @description Paginated messages in chronological order (oldest first in each page). Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
+        get: operations["ChatController_getChatMessage"];
+        put?: never;
+        /** Send a message to a chat */
+        post: operations["ChatController_sendMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1241,6 +1316,93 @@ export interface components {
             level: number;
             xp: number;
             xpToNextLevel: number;
+        };
+        CreateConversationResponseDto: {
+            /**
+             * @description Creation result body. Empty because endpoint currently returns no payload.
+             * @example null
+             */
+            success?: boolean | null;
+        };
+        ContactResponseDto: {
+            /** @example 12 */
+            id: number;
+            /** @example johnny */
+            nickname: string;
+            /** @example John */
+            firstName: string;
+            /** @example Doe */
+            lastName: string;
+            /** @example true */
+            isOnline: boolean;
+            /** @example https://cdn.example.com/avatar.png */
+            ProfilePic: string;
+            /** @example hey there */
+            last_message: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:15:00.000Z
+             */
+            sendAt: string | null;
+            /** @example true */
+            isRead: boolean | null;
+        };
+        PaginatedContactsResponseDto: {
+            data: components["schemas"]["ContactResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        ChatContactResponseDto: {
+            /** @example 12 */
+            id: number;
+            /** @example John */
+            firstName: string;
+            /** @example johnny */
+            nickname: string;
+            /** @example https://cdn.example.com/avatar.png */
+            profilePic: string;
+            /** @example true */
+            isOnline: boolean;
+        };
+        ChatMessageResponseDto: {
+            /** @example 1 */
+            id: number;
+            /** @example Hello */
+            content: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:00:00.000Z
+             */
+            sendAt: string;
+            /** @example false */
+            isMine: boolean;
+        };
+        PaginatedChatMessagesResponseDto: {
+            data: components["schemas"]["ChatMessageResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        SendMessageDto: {
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+        };
+        SendMessageResponseDto: {
+            /** @example 45 */
+            id: number;
+            /** @example 12 */
+            chatId: number;
+            /** @example 7 */
+            senderId: number;
+            /** @example Hello there */
+            message: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:20:00.000Z
+             */
+            createdAt: string;
+            /** @example null */
+            isRead: boolean | null;
         };
     };
     responses: never;
@@ -2365,6 +2527,197 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserGameProfilePublicDto"];
                 };
+            };
+        };
+    };
+    ChatController_createNewConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversation created successfully (empty payload) */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateConversationResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description User not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getContacts: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+                /** @description Search contacts by nickname, first name, or last name */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts page with pagination metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedContactsResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getChatContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contact fetched successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatContactResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getChatMessage: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages page with pagination metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChatMessagesResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Message sent successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendMessageResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

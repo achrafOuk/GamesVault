@@ -319,6 +319,8 @@ export class GamesService {
 		};
 	}
 
+	
+
 	private async getExplodingKittensHistory(
 		userId: number,
 		query: PaginationQueryDto,

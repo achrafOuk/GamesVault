@@ -1,32 +1,24 @@
 "use client";
 
+import type { components } from "@/types/api";
+import { $api } from "@/utils/api";
+import { dateDifference } from "@/utils/date-difference";
+import { CircleEllipsis } from "lucide-react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-
-function FriendsList() {
-	return (
-		<aside className="w-1/4 h-full bg-red-500 p-4">
-			<p className="text-white text-2xl font-bold">Messages</p>
-			<section></section>
-		</aside>
-	);
-}
-
-function ChatMessages() {
-	return (
-		<section className="w-3/4 h-full bg-blue-500 p-4">
-			<p className="text-white text-2xl font-bold">Chat Messages</p>
-		</section>
-	);
-}
+import { FriendsList } from "./components/FriendsList";
+import { ChatBody } from "./components/ChatBody";
+import { useEffect } from "react";
 
 export function ChatComponent() {
-	const param = useParams();
-	const chatId = param.chatId as string | undefined;
+	// useEffect(() => {
+	// 	console.log("ChatComponent mounted");
+	// }, []);
 
 	return (
-		<main className="flex flex-row h-screen w-screen gap-5">
+		<main className="flex flex-row h-full">
 			<FriendsList />
-			<ChatMessages />
+			<ChatBody />
 		</main>
 	);
 }

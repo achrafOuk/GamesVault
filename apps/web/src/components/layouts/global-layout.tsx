@@ -26,15 +26,25 @@ function getPageTitle(pathname: string): string {
 	return "Ping Bang";
 }
 
-export default function GlobalLayout({ children }: { children: ReactNode }) {
+export interface GlobalLayoutProps {
+	children: ReactNode;
+	className?: string;
+}
+
+export default function GlobalLayout({
+	children,
+	className,
+}: GlobalLayoutProps) {
 	return (
 		<SidebarProvider>
-			<GlobalLayoutContent>{children}</GlobalLayoutContent>
+			<GlobalLayoutContent className={className}>
+				{children}
+			</GlobalLayoutContent>
 		</SidebarProvider>
 	);
 }
 
-function GlobalLayoutContent({ children }: { children: ReactNode }) {
+function GlobalLayoutContent({ children, className }: GlobalLayoutProps) {
 	const { open } = useSidebarContext();
 	const pathname = usePathname();
 	const title = getPageTitle(pathname);
@@ -59,7 +69,9 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 	}, { enabled: socketEnabled });
 
 	return (
-		<main className={"relative flex h-full w-full overflow-x-hidden bg-background"}>
+		<main
+			className={"relative flex h-full w-full overflow-x-hidden bg-background"}
+		>
 			<GameSideBar />
 			<div
 				className={cn(
@@ -72,7 +84,7 @@ function GlobalLayoutContent({ children }: { children: ReactNode }) {
 					nickname={me?.nickname}
 					profilePic={me?.profilePic}
 				/>
-				<div className={"h-full w-full p-4"}>{children}</div>
+				<div className={cn("h-full w-full p-4", className)}>{children}</div>
 			</div>
 		</main>
 	);

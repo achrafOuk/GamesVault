@@ -6,7 +6,7 @@ import { UsersSessionService } from "src/users/users-session.service";
 
 @Injectable()
 export class BroadcasterService {
-	private server: Server;
+	private server!: Server;
 
 	constructor(private userSessionService: UsersSessionService) {}
 
@@ -36,5 +36,10 @@ export class BroadcasterService {
 		payload: any,
 	) {
 		client.to(roomId).emit(event, payload);
+	}
+
+	broardcastToSneder(client: Socket, event: string, payload: any) {
+		client.emit(event, payload);
+		// client.to(roomId).emit(event, payload);
 	}
 }

@@ -43,7 +43,7 @@ import { ChatService } from "./chat/chat.service";
 			useClass: JwtAuthGuard,
 		},
 		AppService,
-		ChatService,
+		// ChatService,
 	],
 })
 export class AppModule implements OnModuleInit {
