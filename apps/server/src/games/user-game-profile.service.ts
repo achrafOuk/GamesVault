@@ -6,8 +6,8 @@ import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { GameType } from "./entities/game-type.enum";
 import { User } from "../users/entities/user.entity";
 import { PaginationQueryDto } from "./dto/pagination-query.dto";
-import { FootballPlayerMatchStats } from "./entities/football-playeys-match-stats.entity";
 import { FootballStats } from "./entities/football-stats.entity";
+import { NotificationsService } from "src/notifications/notifications.service";
 
 export function gameRouteSlugToGameType(slug: GameRouteSlug): GameType {
 	if (slug === "football") {
@@ -28,6 +28,8 @@ export class UserGameProfileService {
 
 		@InjectRepository(FootballStats)
 		private readonly footballStatsRepository: Repository<FootballStats>,
+
+		private readonly notificationsService: NotificationsService,
 
 	) {}
 
@@ -143,7 +145,15 @@ export class UserGameProfileService {
 			profile.loss += 1;
 		}
 		profile.xp += options.xpGained;
+		const old_level = profile.level;
 		profile.level = this.calculateLevelFromXp(profile.xp);
+		if (profile.level > old_level) {
+			await this.notificationsService.createNotificationAndNotitify(
+				userId,
+				"NEW_LEVEL",
+				`Congratulations! You've reached level ${profile.level} in ${gameType === GameType.FOOTBALL ? "Football" : "Exploding Kittens"}!`,
+			);
+		}
 		return this.usersGameProfileRepository.save(profile);
 	}
 

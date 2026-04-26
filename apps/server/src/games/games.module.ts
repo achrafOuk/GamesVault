@@ -10,6 +10,7 @@ import { UsersGameProfile } from "./entities/users-game-profile.entity";
 import { FootballStats } from "./entities/football-stats.entity";
 import { User } from "../users/entities/user.entity";
 import { UserGameProfileService } from './user-game-profile.service';
+import { NotificationsModule } from "src/notifications/notifications.module";
 
 const gamesEntities = [
 	FootballPlayerMatchStats,
@@ -22,7 +23,7 @@ const gamesEntities = [
 ];
 
 @Module({
-	imports: [TypeOrmModule.forFeature(gamesEntities)],
+	imports: [TypeOrmModule.forFeature(gamesEntities), NotificationsModule],
 	controllers: [GamesController],
 	providers: [GamesService, UserGameProfileService],
 	exports: [GamesService, TypeOrmModule.forFeature(gamesEntities)],
