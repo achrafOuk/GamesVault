@@ -134,9 +134,7 @@ export class ExplodingkittendsGateway
 		const userId = user.id;
 		const roomId = this.gameService.getPlayerRoom(parseInt(userId, 10));
 		if (roomId === undefined) {
-			this.broadcastGameData(userId, "game:error", {
-				error: "room does not exists",
-			});
+			client.emit("game:room-not-found", {});
 			client.disconnect();
 			return;
 		}
@@ -153,7 +151,14 @@ export class ExplodingkittendsGateway
 		// handle user connection
 		const userId = client.data.user.id;
 
-		const room = this.gameService.getRoom(roomId);
+		let room: ExplodingkittensroomsService;
+		try {
+			room = this.gameService.getRoom(roomId);
+		} catch {
+			client.emit("game:room-not-found", {});
+			client.disconnect();
+			return;
+		}
 		await this.userSessionService.handleUserConnect(client);
 		const gameData = room.getGameData(userId);
 		client.join(`roomId-${roomId}`);

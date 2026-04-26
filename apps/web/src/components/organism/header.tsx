@@ -153,8 +153,11 @@ const NotificationsScrollable = () => {
 				{!isLoading && !error && (
 					<NotificationsList notifications={notifications} />
 				)}
-				{isFetchingNextPage && <div>Loading...</div>}
-				<div ref={loadMoreRef}>ref load more</div>
+				{isFetchingNextPage ? (
+					<div>Loading...</div>
+				) : (
+					<div ref={loadMoreRef}></div>
+				)}
 				{!error && hasNextPage && <div ref={loadMoreRef} />}
 			</div>
 		</div>

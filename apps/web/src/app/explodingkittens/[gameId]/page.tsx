@@ -28,6 +28,7 @@ import {
 	OpponentProfiles,
 } from "./components/OpponentProfiles";
 import { SeeTheFutureCards } from "./components/SeeTheFutureCards";
+import { GameNotFound } from "@/features/game/components/organisms/game-not-found";
 import WaitinScreen from "./components/WaitingScreen";
 
 function GameTable({
@@ -272,6 +273,7 @@ export default function ExplotionKittens() {
 	const [errorMessages, setErrorMessages] = useState<
 		{ id: number; text: string }[]
 	>([]);
+	const [roomNotFound, setRoomNotFound] = useState(false);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the Update of the player data won't happend if we use the exhaustive dependencies
 	useEffect(() => {
@@ -285,6 +287,10 @@ export default function ExplotionKittens() {
 		}
 		socket.current.on("connect", () => {
 			//////console.log('Connected:', socket.current?.id);
+		});
+
+		socket.current.on("game:room-not-found", () => {
+			setRoomNotFound(true);
 		});
 
 		socket.current.on("game:game_ready", () => {
@@ -554,6 +560,16 @@ export default function ExplotionKittens() {
 		setShowDrawExplodingKittenModal(false);
 		setDrawExplodingKittenCard(null);
 	};
+	if (roomNotFound) {
+		return (
+			<GlobalLayout>
+				<div className="relative flex h-fit min-h-[70vh] w-full flex-col">
+					<GameNotFound />
+				</div>
+			</GlobalLayout>
+		);
+	}
+
 	if (gameState === "ended") {
 		return <DisplayGameResult gameResult={gameResult} />;
 	}
