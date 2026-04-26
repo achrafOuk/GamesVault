@@ -15,18 +15,13 @@ import {
 	useState,
 } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { InfiniteData } from "@tanstack/react-query";
+import type {
+	InfiniteData,
+	QueryClient,
+	QueryKey,
+} from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
 import { timeAgo } from "@/utils/date-difference";
-
-// const formatMessage = (message: any): components["schemas"]["ChatMessageResponseDto"] => {
-// 	return {
-// 		sendAt: message.createdAt,
-// 		id: message.id,
-// 		isMine: message.isRead,
-// 		message: message.message,
-// 	};
-// };
 
 function Message({
 	message,
@@ -78,7 +73,6 @@ function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 			initialPageParam: 1,
 			getNextPageParam: (lastPage) => {
 				const { page, totalPages } = lastPage.meta;
-				console.log("lastPage:", page, totalPages);
 				return page < totalPages ? page + 1 : undefined;
 			},
 		},
@@ -86,23 +80,21 @@ function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 	return { messages, messagesQueryKey };
 }
 
-export function ChatMessages() {
-	const param = useParams();
-	const chatId = param.id as number | undefined;
-	const limit = 10;
-
-	const { messages, messagesQueryKey } = useMessages({
-		chatId: Number(chatId),
-		limit,
-	});
-	const queryClient = useQueryClient();
-	const loadMoreRef = useObservable({
-		hasNextPage: Boolean(messages.hasNextPage),
-		fetchNextPage: messages.fetchNextPage,
-	});
-
-	// const socketRef = useRef<Socket | null>(null);
-	const [socket, setSocket] = useState<Socket | null>(null);
+const useOBserveNewMessages = ({
+	messages,
+	queryClient,
+	messagesQueryKey,
+	chatId,
+	limit,
+	setSocket,
+}: {
+	messages: ReturnType<typeof useMessages>["messages"];
+	queryClient: QueryClient;
+	messagesQueryKey: QueryKey;
+	chatId: number;
+	limit: number;
+	setSocket: typeof useState<Socket>;
+}) => {
 	useEffect(() => {
 		if (messages.isLoading || messages.isError) return;
 		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
@@ -128,7 +120,6 @@ export function ChatMessages() {
 					index: "last",
 					limit,
 				});
-				console.log("chat:new_message:", data);
 			},
 		);
 		if (!s) setSocket(s);
@@ -141,26 +132,95 @@ export function ChatMessages() {
 		chatId,
 		messagesQueryKey,
 		queryClient,
+		limit,
+		setSocket,
 	]);
-	const bottomRef = useRef<HTMLDivElement | null>(null);
-	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-	useLayoutEffect(() => {
-		bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-		const container = scrollContainerRef.current;
-		if (container) {
-			container.scrollTop = container.scrollHeight - container.clientHeight;
-		}
-	}, []);
+};
 
-	if (messages.isLoading) return <div>Loading...</div>;
-	if (messages.isError)
-		return <div>Error: {String(messages.error ?? "Request failed")}</div>;
+export function ChatMessages() {
+	const param = useParams();
+	const chatId = param.id as number | undefined;
+	const limit = 10;
+
+	const { messages, messagesQueryKey } = useMessages({
+		chatId: Number(chatId),
+		limit,
+	});
+	const queryClient = useQueryClient();
+	const loadMoreRef = useObservable({
+		hasNextPage: Boolean(messages.hasNextPage),
+		fetchNextPage: messages.fetchNextPage,
+	});
+
+	// const socketRef = useRef<Socket | null>(null);
+	const [socket, setSocket] = useState<Socket | null>(null);
+	useOBserveNewMessages({
+		messages,
+		queryClient,
+		messagesQueryKey,
+		chatId: Number(chatId),
+		limit,
+		setSocket: setSocket as typeof useState<Socket>,
+	});
+	// useEffect(() => {
+	// 	if (messages.isLoading || messages.isError) return;
+	// 	const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+	// 		withCredentials: true,
+	// 		transports: ["websocket", "polling"],
+	// 	});
+	// 	s.emit("chat:join-room", Number(chatId));
+	// 	s.on(
+	// 		"chat:new_message",
+	// 		(data: components["schemas"]["ChatMessageResponseDto"]) => {
+	// 			const oldData =
+	// 				queryClient.getQueryData<
+	// 					InfiniteData<
+	// 						components["schemas"]["PaginatedChatMessagesResponseDto"]
+	// 					>
+	// 				>(messagesQueryKey);
+	// 			if (!oldData) return;
+	// 			updateInfiniteItemsCache({
+	// 				queryClient,
+	// 				queryKey: messagesQueryKey,
+	// 				oldData,
+	// 				item: data,
+	// 				index: "last",
+	// 				limit,
+	// 			});
+	// 		},
+	// 	);
+	// 	if (!s) setSocket(s);
+	// 	return () => {
+	// 		s.disconnect();
+	// 	};
+	// }, [
+	// 	messages.isLoading,
+	// 	messages.isError,
+	// 	chatId,
+	// 	messagesQueryKey,
+	// 	queryClient,
+	// ]);
+	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+
 	// reverse the messages to show the latest messages at the bottom
 	const flatMessages =
 		messages.data?.pages
 			.slice()
 			.reverse()
 			.flatMap((page) => page.data) ?? [];
+
+	useLayoutEffect(() => {
+		if (!flatMessages || flatMessages.length === 0) return;
+		const container = scrollContainerRef.current;
+		if (!container) {
+			return;
+		}
+		container.scrollTop = container.scrollHeight - container.clientHeight;
+	}, [flatMessages]);
+
+	if (messages.isLoading) return <div>Loading...</div>;
+	if (messages.isError)
+		return <div>Error: {String(messages.error ?? "Request failed")}</div>;
 
 	return (
 		<div>
@@ -177,7 +237,6 @@ export function ChatMessages() {
 				{flatMessages.map((message) => {
 					return <Message key={message.id} message={message} />;
 				})}
-				<div ref={bottomRef} />
 			</div>
 			<div className="border-t border-white/10 p-2">
 				<WriteBox socket={socket as Socket} />

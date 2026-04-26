@@ -38,7 +38,6 @@ export function FriendsList() {
 			initialPageParam: 1,
 			pageParamName: "page",
 			getNextPageParam: (lastPage) => {
-				console.log("lastPage:", lastPage);
 				return lastPage.meta.page < lastPage.meta.totalPages
 					? lastPage.meta.page + 1
 					: undefined;
@@ -53,7 +52,6 @@ export function FriendsList() {
 	});
 	const socketRef = useRef<Socket | null>(null);
 	const contacts = contactsPage?.pages.flatMap((page) => page.data) || [];
-	const listRef = useRef<HTMLElement | null>(null);
 	useEffect(() => {
 		if (isLoading || isError) return;
 		socketRef.current = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
@@ -94,8 +92,6 @@ export function FriendsList() {
 	if (isLoading) return <div>Loading...</div>;
 	if (isError)
 		return <div>Error: {String(contactsError ?? "Request failed")}</div>;
-
-	console.log("contacts:", contactsPage);
 
 	return (
 		<aside
