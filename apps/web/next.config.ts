@@ -5,6 +5,7 @@ const nextConfig: NextConfig = {
 	output: 'standalone',
 	typedRoutes: false,
 	reactCompiler: true,
+	reactStrictMode: false,
 	// Point Turbopack to the monorepo root so it can resolve pnpm symlinks.
 	// __dirname is apps/web, so ../../ is the workspace root.
 	turbopack: {

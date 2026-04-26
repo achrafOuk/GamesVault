@@ -1,7 +1,9 @@
 "use client";
 
+import { useSocketEmit, useSocketEvent } from "@/hooks/use-socket-event";
 import type { components } from "@/types/api";
 import { updateInfiniteItemsCache } from "@/utils/query-cache-helpers";
+import { socketManager } from "@/utils/socket-manager";
 import {
 	useQueryClient,
 	type InfiniteData,
@@ -51,42 +53,49 @@ export function useChatMessagesSocket({
 		[limit, messagesQueryKey, queryClient],
 	);
 
-	useEffect(() => {
-		if (!enabled || !Number.isFinite(chatId)) return;
+	const {emit} = useSocketEmit("chat");
+	useSocketEvent("chat", "connect", () => {
+		emit("chat:join-room", chatId);
+	} );
 
-		const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
-			withCredentials: true,
-			transports: ["websocket", "polling"],
-		});
+	useSocketEvent("chat", "chat:new_message", handleNewMessage);
 
-		const handleConnect = () => {
-			socket.emit("chat:join-room", chatId);
-		};
+	// useEffect(() => {
+	// 	if (!enabled || !Number.isFinite(chatId)) return;
 
-		socket.on("connect", handleConnect);
-		socket.on("chat:new_message", handleNewMessage);
-		socketRef.current = socket;
+	// 	const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+	// 		withCredentials: true,
+	// 		transports: ["websocket", "polling"],
+	// 	});
 
-		return () => {
-			socket.off("connect", handleConnect);
-			socket.off("chat:new_message", handleNewMessage);
-			socket.disconnect();
-			socketRef.current = null;
-		};
-	}, [chatId, enabled, handleNewMessage]);
+	// 	const handleConnect = () => {
+	// 		socket.emit("chat:join-room", chatId);
+	// 	};
+
+	// 	socket.on("connect", handleConnect);
+	// 	socket.on("chat:new_message", handleNewMessage);
+	// 	socketRef.current = socket;
+
+	// 	return () => {
+	// 		socket.off("connect", handleConnect);
+	// 		socket.off("chat:new_message", handleNewMessage);
+	// 		socket.disconnect();
+	// 		socketRef.current = null;
+	// 	};
+	// }, [chatId, enabled, handleNewMessage]);
 
 	const handleSendMessage = useCallback(
 		(message: string): boolean => {
 			if (!message) return false;
 
-			socketRef.current?.emit("chat:send_message", {
+			emit("chat:send_message", {
 				message,
 				chatid: chatId,
 			});
 
 			return true;
 		},
-		[chatId],
+		[chatId, emit],
 	);
 
 	return { handleSendMessage };
