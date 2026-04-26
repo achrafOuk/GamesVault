@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type React from "react";
 import { Button } from "@/components/atoms/button";
+import { getPublicApiBaseUrl } from "@/lib/api-base-url";
 
 interface AuthLayoutProps {
 	title: string;
@@ -70,7 +71,7 @@ export const AuthLayout = ({
 
 					<div className="flex flex-col gap-3">
 						<a
-							href={`${process.env.NEXT_PUBLIC_SERVER_URL}/auth/google`}
+							href={`${getPublicApiBaseUrl()}/auth/google`}
 							className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-sm border border-white/10 bg-white/5 px-4 py-3 text-sm transition-colors hover:bg-white/10"
 						>
 							<svg className="h-4 w-4" viewBox="0 0 24 24">
@@ -94,7 +95,6 @@ export const AuthLayout = ({
 							</svg>
 							<span>Log in with Google</span>
 						</a>
-						
 					</div>
 
 					<p className="text-center text-muted-foreground text-sm">

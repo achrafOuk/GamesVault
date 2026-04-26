@@ -1,3 +1,4 @@
+import { getApiBaseUrl } from "@/lib/api-base-url";
 import { $api } from "@/utils/api";
 
 export type Notification = {
@@ -26,9 +27,10 @@ export function useNotifications() {
 	const unreadCount = notifications.filter((n) => !n.isRead).length;
 
 	const markAsRead = async (id?: number) => {
+		const base = getApiBaseUrl();
 		const url = id
-			? `${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/${id}/read`
-			: `${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/read`;
+			? `${base}/notifications/${id}/read`
+			: `${base}/notifications/read`;
 		await fetch(url, {
 			method: "POST",
 			headers: {
@@ -38,7 +40,7 @@ export function useNotifications() {
 	};
 
 	const deleteReadNotifications = async () => {
-		await fetch(`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/read`, {
+		await fetch(`${getApiBaseUrl()}/notifications/read`, {
 			method: "DELETE",
 			headers: {
 				Authorization: `Bearer ${localStorage.getItem("access_token")}`,

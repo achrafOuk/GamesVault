@@ -5,6 +5,7 @@ import Link from "next/link";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { useObservable } from "@/hooks/use-observable";
+import { getApiBaseUrl } from "@/lib/api-base-url";
 import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
@@ -106,7 +107,7 @@ const NotificationsScrollable = () => {
 
 	useEffect(() => {
 		const eventSource = new EventSource(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			`${getApiBaseUrl()}/notifications/stream`,
 			{
 				withCredentials: true, // only if using cookies for auth
 			},
@@ -178,7 +179,7 @@ export const Header: React.FC<HeaderProps> = ({
 
 	useEffect(() => {
 		const eventSource = new EventSource(
-			`${process.env.NEXT_PUBLIC_SERVER_URL}/notifications/stream`,
+			`${getApiBaseUrl()}/notifications/stream`,
 			{
 				withCredentials: true,
 			},

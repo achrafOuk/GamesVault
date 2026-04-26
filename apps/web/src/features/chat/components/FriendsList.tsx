@@ -101,7 +101,6 @@ export function FriendsList() {
 		threshold: 0,
 	});
 
-
 	return (
 		<aside
 			className={cn(

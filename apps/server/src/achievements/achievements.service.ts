@@ -144,19 +144,6 @@ export class AchievementsService {
         return result;
     }
 
-    // async insertUserAchievements()
-    // {
-    //     //
-    //     const users = await this.user.find({});
-    //     // for (const user of users)
-    //     // {
-    //     //     try
-    //     //     {
-    //     //         // await this.createUserAchievements(user.id);
-    //     //     }
-    //     //     catch {}
-    //     // }
-    // }
 
 
     async createUserAchievements(
