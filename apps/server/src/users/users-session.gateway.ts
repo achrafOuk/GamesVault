@@ -14,6 +14,7 @@ import { UsersSessionService } from './users-session.service';
 import { UseGuards } from '@nestjs/common';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
 import { AuthService } from 'src/auth/auth.service';
+import { WsThrottlerGuard } from 'src/guards/ws-throttler-guard';
 
 declare module 'socket.io' {
   export interface Socket {
@@ -22,6 +23,7 @@ declare module 'socket.io' {
 }
 
 @UseGuards(WsJwtAuthGuard)
+@UseGuards(WsThrottlerGuard)
 @WebSocketGateway({ namespace: 'presence', cors: { origin: '*' } })
 export class UsersSessionGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit

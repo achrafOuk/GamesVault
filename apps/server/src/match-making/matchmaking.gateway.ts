@@ -17,7 +17,10 @@ import { UserDto } from 'src/users/dto/user.dto';
 import { UsersSessionService } from 'src/users/users-session.service';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from 'src/auth/guards/ws-jwt-auth.guard';
 import { WsGuardGuard } from '../auth/guards/ws-guard.guard';
+import { WsThrottlerGuard } from 'src/guards/ws-throttler-guard';
 
+
+@UseGuards(WsThrottlerGuard)
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
 export class MatchmakingGateway

@@ -19,18 +19,18 @@ function Message({
 	return (
 		<div
 			className={cn(
-				"w-full flex flex-col ",
+				"w-full flex flex-col",
 				isMine ? "items-end b" : "items-start ",
 			)}
 		>
 			<div
 				className={cn(
-					"rounded-xl p-2",
-					isMine ? " bg-[#1C2F8D]" : " bg-white/10",
+					"rounded-xl p-4 py-2 max-w-[200px] ",
+					isMine ? " bg-[#1C2F8D] rounded-tr-none" : " bg-white/10 rounded-tl-none",
 				)}
 			>
-				<p className="text-sm py-2.5 text-body">{message.content}</p>
-				<span className="text-sm text-body">
+				<p className="text-sm py-2.5 text-body break-after-all wrap-anywhere">{message.content}</p>
+				<span className="text-xs text-body">
 					{timeAgo(new Date(message.sendAt))}
 					{/* {new Date(message.sendAt).toLocaleTimeString()} */}
 				</span>

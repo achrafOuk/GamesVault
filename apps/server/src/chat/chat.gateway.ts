@@ -15,8 +15,11 @@ import { SendMessageDto } from "./dto/send-message.dto";
 import { registerWsAuthMiddleware, WsJwtAuthGuard } from "../auth/guards/ws-jwt-auth.guard";
 import { UseGuards } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
+import { WsThrottlerGuard } from "src/guards/ws-throttler-guard";
+import { Throttle } from "@nestjs/throttler";
 
-
+@UseGuards(WsThrottlerGuard)
+@Throttle({default: { ttl: 1000, limit: 10, blockDuration: 5 * 1000}})
 @WebSocketGateway({
 	namespace: "/chat",
 	cors: {
@@ -25,7 +28,6 @@ import { AuthService } from "../auth/auth.service";
 		credentials: true,
 	},
 })
-
 @UseGuards(WsJwtAuthGuard)
 export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {

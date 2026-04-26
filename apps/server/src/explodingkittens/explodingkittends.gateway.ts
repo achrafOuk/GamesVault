@@ -16,8 +16,10 @@ import { UsersSessionService } from "src/users/users-session.service";
 import { BroadcasterService } from "src/shared/broadcaster/broadcaster.service";
 import { UseGuards } from "@nestjs/common";
 import { WsJwtAuthGuard } from "src/auth/guards/ws-jwt-auth.guard";
+import { WsThrottlerGuard } from "src/guards/ws-throttler-guard";
 
 @UseGuards(WsJwtAuthGuard)
+@UseGuards(WsThrottlerGuard)
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {

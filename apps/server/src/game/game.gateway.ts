@@ -14,7 +14,11 @@ import { GameService } from './game.service';
 import { AuthService } from '../auth/auth.service';
 import { WsJwtAuthGuard, registerWsAuthMiddleware } from '../auth/guards/ws-jwt-auth.guard';
 import { Snapshot } from '@ft_transcendence/shared';
+import { WsThrottlerGuard } from 'src/guards/ws-throttler-guard';
+import { Throttle } from '@nestjs/throttler';
 
+@UseGuards(WsThrottlerGuard)
+@Throttle({default: { ttl: 1000, limit: 80}})
 @UseGuards(WsJwtAuthGuard)
 @WebSocketGateway({
   namespace: 'game',

@@ -16,6 +16,8 @@ import { ConfigModule, ConfigService } from "@nestjs/config";
 import { AppService } from "./app.service";
 import { OnModuleInit } from "@nestjs/common";
 import { ChatService } from "./chat/chat.service";
+import { ThrottlerModule } from "@nestjs/throttler";
+
 
 @Module({
 	imports: [
@@ -36,6 +38,18 @@ import { ChatService } from "./chat/chat.service";
 		}),
 		GamesModule,
 		AchievementsModule,
+		ThrottlerModule.forRoot({
+			throttlers: [
+				{
+					ttl: 1000,
+					limit: 5,
+				},
+				{
+					ttl: 60 * 1000,
+					limit: 100,
+				}
+			]
+		})
 	],
 	providers: [
 		{
