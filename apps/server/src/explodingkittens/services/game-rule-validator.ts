@@ -40,7 +40,7 @@ export class GameRuleValidator {
 			return { type: "error", message: "selected player is not in the room" };
 		}
 		const canPlayerSelect = this.canSelectPlayer(selecter.id);
-		if (!canPlayerSelect) {
+		if (canPlayerSelect.type === "error") {
 			return canPlayerSelect;
 		}
 		if (selected.id === selecter.id) {
@@ -48,6 +48,14 @@ export class GameRuleValidator {
 		}
 		if (selected.status === "offline" || !selected.isAlive) {
 			return { type: "error", message: "you cannot select this player" };
+		}
+
+		const active = this.gameManager.getActiveCardData();
+		if (active.selected_card_name === "favor" && selected.hand.length === 0) {
+			return {
+				type: "error",
+				message: "that player has no cards to give",
+			};
 		}
 
 		return { type: "success" };

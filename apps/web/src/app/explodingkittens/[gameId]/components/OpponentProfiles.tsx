@@ -20,20 +20,11 @@ export function CountDownTimer({ ms }: { ms: number }) {
 }
 
 export function OpponentProfiles({ opponents }: OpponentProfilesProps) {
-	const test_opponents = [];
-	// TODO: remove this
-	for (let i = 0; i < 4; i++) {
-		test_opponents.push({
-			...opponents[0],
-			profilePic:
-				"	http://localhost:3001/_next/image?url=%2Fheader%2Fprofile%20default%20header.jpg&w=96&q=75",
-		});
-	}
-
 	return (
 		<div className="flex gap-x-10 justify-center">
-			{test_opponents.map((opponent: PlayerClient, index: number) => (
-				<div className="text-center flex flex-col text-2xl" key={index}>
+			legnth: {opponents.length}
+			{opponents.map((opponent: PlayerClient) => (
+				<div className="text-center flex flex-col text-2xl" key={opponent.id}>
 					<img
 						src={opponent.profilePic}
 						alt={opponent.name}

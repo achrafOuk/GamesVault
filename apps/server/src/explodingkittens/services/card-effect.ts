@@ -305,6 +305,6 @@ export class CardEffectHandler {
 			selected_player_id: attacked.id,
 			selected_card_name: this.game.active_card_data.selected_card_name,
 		};
-		return { action: "favor", canAttack: attacked.hand.length > 0 };
+		return { action: "favor" };
 	}
 }

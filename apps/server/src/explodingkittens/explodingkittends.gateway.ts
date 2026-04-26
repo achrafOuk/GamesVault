@@ -189,12 +189,12 @@ export class ExplodingkittendsGateway
 			if (
 				player_status != null &&
 				"status" in player_status &&
-				player_status.status != null
+				player_status.status
 			) {
 				this.broadcastGameData(
 					userId,
 					player_status.status,
-					player_status.payload as object,
+					(player_status as { payload: object }).payload,
 				);
 			}
 		}
@@ -274,19 +274,14 @@ export class ExplodingkittendsGateway
 					});
 					return;
 				case "favor":
-					if (!gameData.canAttack) {
-						room.setPlayerStatus(selectedPlayerId, "waiting");
-						room.setPlayerStatus(user.id, "thinking");
-					} else {
-						room.setPlayerStatus(selectedPlayerId, "select_card_to_give");
-						room.setPlayerStatus(user.id, "waiting_for_favor_card");
-						this.broadcastGameData(
-							selectedPlayerId,
-							"game:select_give_card",
-							{},
-						);
-						this.broadcastGameData(user.id, "game:wait_for_favor_card", {});
-					}
+					room.setPlayerStatus(selectedPlayerId, "select_card_to_give");
+					room.setPlayerStatus(user.id, "waiting_for_favor_card");
+					this.broadcastGameData(
+						selectedPlayerId,
+						"game:select_give_card",
+						{},
+					);
+					this.broadcastGameData(user.id, "game:wait_for_favor_card", {});
 			}
 		}
 		this.broadcastGameStatus(roomId);
@@ -388,7 +383,14 @@ export class ExplodingkittendsGateway
 			gameData.action === "two_of_a_kind" ||
 			gameData.action === "three_of_a_kind"
 		) {
-			const otherPlayers = room.getOtherPlayersInTheRoom(userId);
+			const otherPlayers = room.getSelectPlayerTargets(
+				userId,
+				gameData.action,
+			);
+			if (gameData.action === "favor" && otherPlayers.length === 0) {
+				room.resolveFavorWithNoEligibleTargets(userId);
+				return;
+			}
 			room.setPlayerStatus(userId, "select_player");
 			const payload = { players: otherPlayers, action: gameData.action };
 			this.broadcastGameData(userId, "game:select_player", payload);
@@ -635,7 +637,14 @@ export class ExplodingkittendsGateway
 			e.action === "two_of_a_kind" ||
 			e.action === "three_of_a_kind"
 		) {
-			const otherPlayers = room.getOtherPlayersInTheRoom(originPlayerId);
+			const otherPlayers = room.getSelectPlayerTargets(
+				originPlayerId,
+				e.action,
+			);
+			if (e.action === "favor" && otherPlayers.length === 0) {
+				room.resolveFavorWithNoEligibleTargets(originPlayerId);
+				return;
+			}
 			room.setPlayerStatus(originPlayerId, "select_player");
 			this.broadcastGameData(originPlayerId, "game:select_player", {
 				players: otherPlayers,

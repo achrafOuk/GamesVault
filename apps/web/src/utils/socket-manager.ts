@@ -11,7 +11,6 @@ class SocketManager {
 	 * Connect to a socket namespace
 	 */
 	public connect(namespace: string): Socket | null {
-		console.log(`sock:${process.env.NEXT_PUBLIC_SOCKET_SERVER}/${namespace}`);
 		// Don't connect if there's no auth token
 		const token = tokenStorage.get();
 		if (!token) {

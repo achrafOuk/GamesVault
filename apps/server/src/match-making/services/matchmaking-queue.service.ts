@@ -86,8 +86,8 @@ export class MatchmakingQueueService {
 				team1: team,
 			};
 
-			sameConfigTeams = sameConfigTeams.filter((t) =>
-				!this.teamService.isTeamInsideTheTeam(t, result.team1),
+			sameConfigTeams = sameConfigTeams.filter(
+				(t) => !this.teamService.isTeamInsideTheTeam(t, result.team1),
 			);
 			console.log("config:", sameConfigTeams);
 
@@ -116,27 +116,28 @@ export class MatchmakingQueueService {
 					id: p.id,
 					username: p.username,
 				}));
-			const matchDurationMinutes =
-				result.team1.config.game_type === "football"
-					? (result.team1.config as FootballConfigDto).time
-					: 1;
-			const fieldColor = 
-				result.team1.config.game_type === "football"
-					? (result.team1.config as FootballConfigDto).field_color
-					: undefined;
-			const roomAssignment = this.gameService.createRoomWithTeams(
-				team1PlayerIds,
-				team2PlayerIds,
-				matchDurationMinutes,
-				result.team2.id, // teamAId (blue team)
-				result.team1.id, // teamBId (red team)
-				fieldColor as 'green' | 'black',
-			);
-			result.roomId = roomAssignment.roomId;
-			} else if (result && result.team1) {
+				const matchDurationMinutes =
+					result.team1.config.game_type === "football"
+						? (result.team1.config as FootballConfigDto).time
+						: 1;
+				const fieldColor =
+					result.team1.config.game_type === "football"
+						? (result.team1.config as FootballConfigDto).field_color
+						: undefined;
+				const roomAssignment = this.gameService.createRoomWithTeams(
+					team1PlayerIds,
+					team2PlayerIds,
+					matchDurationMinutes,
+					result.team2.id, // teamAId (blue team)
+					result.team1.id, // teamBId (red team)
+					fieldColor as "green" | "black",
+				);
+				result.roomId = roomAssignment.roomId;
+			} else if (result?.team1) {
 				const team1PlayerIds: User[] = result.team1.players.map((p) => ({
 					id: p.id,
 					name: p.username,
+					profilePic: p.imgUrl,
 				}));
 				const roomAssignment =
 					this.secondGameService.createRoom(team1PlayerIds);

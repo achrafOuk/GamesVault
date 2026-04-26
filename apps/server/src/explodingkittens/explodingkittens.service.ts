@@ -140,14 +140,21 @@ export class ExplodingkittensService {
 		};
 
 		if (player_status === "select_player") {
-			const otherPlayers = room.getOtherPlayersInTheRoom(clientId);
 			const activeCardData = room.getActiveCardData();
-			const payload = { players: otherPlayers, action: "favor" };
-			if (
+			const selectAction =
 				activeCardData.selected_card_name === "two_of_a_kind" ||
 				activeCardData.selected_card_name === "three_of_a_kind"
-			)
-				payload.action = activeCardData.selected_card_name;
+					? activeCardData.selected_card_name
+					: "favor";
+			const otherPlayers = room.getSelectPlayerTargets(
+				clientId,
+				selectAction,
+			);
+			if (selectAction === "favor" && otherPlayers.length === 0) {
+				room.resolveFavorWithNoEligibleTargets(clientId);
+				return {};
+			}
+			const payload = { players: otherPlayers, action: selectAction };
 			return {
 				status: playerStatusEventMap.select_player,
 				payload: payload,

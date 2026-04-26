@@ -23,7 +23,7 @@ import { GameRuleValidator } from "./services/game-rule-validator";
 
 // class that handle the game logic of each room, and store the game data
 
-export const DEFAULT_EK_TURN_MS = 50 * 1000 * 60;
+export const DEFAULT_EK_TURN_MS = 5 * 1000 * 60;
 
 export type TickTurnResult = {
 	countdownUpdate: {
@@ -33,7 +33,6 @@ export type TickTurnResult = {
 		isAlive: boolean;
 	}[];
 	gameEnded: boolean;
-	/** Set when a Nope response timer expired and refuse was applied (gateway mirrors refusePlayNope) */
 	nopeTimerRefuseResult?: unknown;
 };
 
@@ -299,13 +298,11 @@ export class ExplodingkittensroomsService {
 		}
 	}
 
-	public getWaitingForNopeButtonPayload():
-		| {
-				playedByName: string;
-				cardName: string;
-				attackedPlayerName?: string;
-		  }
-		| null {
+	public getWaitingForNopeButtonPayload(): {
+		playedByName: string;
+		cardName: string;
+		attackedPlayerName?: string;
+	} | null {
 		const stack = this.game.active_card_stack;
 		if (stack.length === 0) {
 			return null;
@@ -338,7 +335,7 @@ export class ExplodingkittensroomsService {
 			attacked,
 		);
 		if (valdeSelectAction.type === "error") {
-			return valdeSelectAction;
+			return { error: valdeSelectAction.message };
 		}
 		// biome-ignore lint/style/noNonNullAssertion: those won't be null
 		return this.cardEffect.selectPlayer(attacker!, attacked!);
@@ -347,6 +344,30 @@ export class ExplodingkittensroomsService {
 	public getOtherPlayersInTheRoom(playerId: Player["id"]) {
 		// get other players in the room except the player itself
 		return this.playerAction.getOtherPlayersInTheRoom(playerId);
+	}
+
+	/**
+	 * Opponents valid for the select-player UI. Favor excludes empty hands.
+	 */
+	public getSelectPlayerTargets(
+		playerId: Player["id"],
+		action: "favor" | "two_of_a_kind" | "three_of_a_kind",
+	) {
+		const others = this.getOtherPlayersInTheRoom(playerId);
+		if (action === "favor") {
+			return others.filter((p) => p.hand.length > 0);
+		}
+		return others;
+	}
+
+	/** No opponent had a card to give; end favor selection and return to normal flow. */
+	public resolveFavorWithNoEligibleTargets(requesterId: Player["id"]) {
+		this.game.active_card_data = {
+			selector_player_id: undefined,
+			selected_player_id: undefined,
+			selected_card_name: undefined,
+		};
+		this.playerAction.resetStatusesAfterInteraction(requesterId);
 	}
 
 	/** Alive and not eliminated by timeout / disconnect (spectate-only otherwise). */

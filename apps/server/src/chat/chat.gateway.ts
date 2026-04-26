@@ -48,7 +48,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
   async handleDisconnect(client: Socket)
   {
-      // Remove from all tracked chat rooms and notification
+    // Remove from all tracked chat rooms and notification
 
   }
 

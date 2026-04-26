@@ -22,7 +22,6 @@ export default function RootLayout({
 }: Readonly<{
 	children: ReactNode;
 }>) {
-	console.log(`sock:${process.env.NEXT_PUBLIC_SOCKET_SERVER}`);
 	return (
 		<html lang="en" className={"h-full"} suppressHydrationWarning>
 			<head>
@@ -36,8 +35,6 @@ export default function RootLayout({
 			<body
 				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}
 			>
-				{process.env.NEXT_PUBLIC_SOCKET_SERVER ?? "no value"}
-
 				<ReactQueryProvider>
 					<NuqsAdapter>
 						<ReactQueryDevtools />

@@ -32,10 +32,16 @@ export class User {
 	@Column({ type: "varchar", length: 255, nullable: true, select: false })
 	password: string;
 
-    @Column({ type: 'varchar', length: 200, nullable: true })
-    quote: string;
+	@Column({ type: "varchar", length: 200, nullable: true })
+	quote: string;
 
-	@Column({ type: "text", nullable: true, default: "https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small/default-avatar-photo-placeholder-profile-icon-vector.jpg"})
+	@Column({
+		type: "text",
+		optional: true,
+		nullable: true,
+		default:
+			"https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small/default-avatar-photo-placeholder-profile-icon-vector.jpg",
+	})
 	profilePic: string;
 
 	@Column({ type: "boolean", default: false })
@@ -43,8 +49,8 @@ export class User {
 
 	@Column({ type: "boolean", default: false })
 	isTwoFaEnabled: boolean;
-	@Column({ type: 'varchar', length: 255, nullable: true, unique: true })
-    googleId: string | null;
+	@Column({ type: "varchar", length: 255, nullable: true, unique: true })
+	googleId: string | null;
 	// relationships
 
 	@Column({ type: "varchar", length: 255, nullable: true, select: false })
