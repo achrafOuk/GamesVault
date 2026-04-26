@@ -1,39 +1,18 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { useState } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
 import Loader from "@/components/loader";
 import { LastMatchesSection } from "@/features/dashboard/components/molecules/last-matches-section";
 import { LevelSection } from "@/features/dashboard/components/molecules/level-section";
-import { FriendsSidebar } from "@/features/dashboard/components/organisms/friends-sidebar";
 import { GameCarousel } from "@/features/dashboard/components/organisms/game-carousel";
 import { GameStatsPanel } from "@/features/dashboard/components/organisms/game-stats-panel";
 import { GAME_KEYS } from "@/features/dashboard/constants";
 import { useDashboardData } from "@/features/dashboard/hooks/use-dashboard-data";
-import { usePresenceSync } from "@/features/game/hooks/use-presence-sync";
-import { $api } from "@/utils/api";
-
-const Sonner = () => {
-	const [isDoc, setIsDoc] = useState(false);
-
-	useEffect(() => {
-		if (typeof document !== "undefined") setIsDoc(true);
-	}, []);
-
-	if (!isDoc) return;
-
-	return createPortal(
-		<div className="absolute flex border border-amber-500 bg-black/80 p-2 text-center text-sm text-white">
-			<p>Notification text here</p>
-		</div>,
-		document.body,
-	);
-};
+import { Leaderboard } from "@/features/game/components/organisms/leaderboard";
+import type { GameTypeQuery } from "@/features/game/constants";
 
 export default function Dashboard() {
-	const router = useRouter();
 	const [selectedGameIndex, setSelectedGameIndex] = useState(0);
 	const selectedGameKey = GAME_KEYS[selectedGameIndex].key;
 	const {
@@ -41,8 +20,6 @@ export default function Dashboard() {
 		isLoading,
 		isError,
 		stats,
-		matchHistory,
-		friendsList,
 		winRate,
 		level,
 		xpInLevel,
@@ -50,42 +27,29 @@ export default function Dashboard() {
 		gameSlug,
 	} = useDashboardData(selectedGameKey);
 
-	const { statusMap } = usePresenceSync({ enabled: !!me });
-
-	useEffect(() => {
-		if (!isLoading && (isError || !me)) router.replace("/");
-	}, [isLoading, isError, me, router]);
-
 	if (isLoading || isError || !me) return <Loader />;
 
 	return (
 		<GlobalLayout>
-			{/* <Sonner /> */}
-			<div className="flex h-full gap-4">
-				<div className="flex grow flex-col gap-4">
-					<LevelSection
-						level={level}
-						xpInLevel={xpInLevel}
-						xpForLevel={xpForLevel}
+			<div className="flex grow flex-col gap-4 pb-10">
+				<LevelSection
+					level={level}
+					xpInLevel={xpInLevel}
+					xpForLevel={xpForLevel}
+				/>
+				<div className="flex gap-4 max-md:flex-col">
+					<GameCarousel
+						selectedIndex={selectedGameIndex}
+						onSelect={setSelectedGameIndex}
 					/>
-					<div className="flex gap-4">
-						<GameCarousel
-							selectedIndex={selectedGameIndex}
-							onSelect={setSelectedGameIndex}
-						/>
-						<GameStatsPanel
-							gameKey={selectedGameKey}
-							stats={stats}
-							winRate={winRate}
-						/>
-					</div>
-					<LastMatchesSection
-						matches={matchHistory}
-						myId={me.id}
-						gameSlug={gameSlug}
+					<GameStatsPanel
+						gameKey={selectedGameKey}
+						stats={stats}
+						winRate={winRate}
 					/>
 				</div>
-				<FriendsSidebar friends={friendsList} statusMap={statusMap} />
+				<LastMatchesSection myId={me.id} gameSlug={gameSlug} />
+				<Leaderboard game={selectedGameKey as GameTypeQuery} />
 			</div>
 		</GlobalLayout>
 	);

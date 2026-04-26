@@ -1,41 +1,40 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
-import type { GameType } from "@/features/game/constants";
+import { useCallback, useEffect, useEffectEvent } from "react";
+import type { GameTypeQuery } from "@/features/game/constants";
 import { $api } from "@/utils/api";
+import { areObjectsEqual } from "@/utils/objects-equals";
 import {
 	joinRoomNamespace,
 	useSocketEvent,
 } from "../../../hooks/use-socket-event";
 import { useMatchmakeStore } from "../stores/use-matchmake";
-import type { GameOptions, Team } from "../types";
+import type { Team } from "../types";
+import { TEAM_QUERY_OPTIONS } from "./team-query-utils";
 
-export const useGameOptions = (game: GameType, team_id: number | null) => {
-	const [time, setTime] = useState<number>(1);
-	const default_size = game === "kittens" ? 2 : 1;
-	const [size, setSize] = useState<number>(default_size);
-	const [teamId, setTeamId] = useState<number | null>(team_id || null);
-	const [fieldColor, setFieldColor] = useState<"green" | "black">("green");
+export const useGameOptions = (game: GameTypeQuery) => {
 	const router = useRouter();
-
 	const queryClient = useQueryClient();
-	const teamQueryOptions = $api.queryOptions("get", "/match-making/team");
-	const { inviteData, setIsTeamDialogOpen } = useMatchmakeStore();
+	const { setIsTeamDialogOpen, teamId, setTeamId, setConfig, config } =
+		useMatchmakeStore();
+
 	const teamQuery = useQuery({
-		...teamQueryOptions,
+		...TEAM_QUERY_OPTIONS,
 		enabled: !!teamId,
 	});
 
+	// Mutations for team management
 	const { mutate: create } = $api.useMutation(
 		"post",
 		"/match-making/create-team",
 		{
 			meta: {
-				invalidatesQueries: [teamQueryOptions.queryKey as readonly string[]],
+				invalidatesQueries: [TEAM_QUERY_OPTIONS.queryKey as readonly string[]],
 			},
 			onSuccess: (data) => {
 				setTeamId(data.id);
 				joinRoomNamespace("matchmaking", `team-${data.id}`);
+				setConfig(data.config);
 			},
 		},
 	);
@@ -45,39 +44,67 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		"/match-making/config/{teamId}",
 	);
 
-	const config: GameOptions =
-		game === "kittens"
-			? {
-					game_type: "explosion_kittens",
-					size: size,
+	useSocketEvent<Team>(
+		"matchmaking",
+		"matchmaking:get-team",
+		({ config, id, invitedPlayers, players, searchingForMatch }) => {
+			if (id === teamId) {
+				setConfig(config);
+				queryClient.setQueryData(
+					TEAM_QUERY_OPTIONS.queryKey,
+					(oldData: Team | undefined) => {
+						if (!oldData) return undefined;
+						return {
+							...oldData,
+							config,
+							invitedPlayers,
+							players,
+							searchingForMatch,
+						};
+					},
+				);
+			}
+		},
+	);
+
+	const onConfigChange = useEffectEvent(() => {
+		return useMatchmakeStore.subscribe(
+			(states) => states.config,
+			(config, prevConfig) => {
+				if (teamId && config && !areObjectsEqual(config, prevConfig)) {
+					update({
+						params: { path: { teamId: teamId } },
+						body: { config },
+					});
 				}
-			: {
-					game_type: "football",
-					time: time,
-					size: size,
-					field_color: fieldColor,
-				};
-
-	const createTeam = () => {
-		return create({
-			body: {
-				game_type: game === "kittens" ? "exploding_game" : "football",
 			},
-		});
-	};
-
-	useSocketEvent<Team>("matchmaking", "matchmaking:get-team", (team) => {
-		////////console.log("Received team via socket:", team);
-		queryClient.setQueryData(teamQueryOptions.queryKey, team);
+		);
 	});
 
+	useEffect(() => {
+		return onConfigChange();
+	}, []);
+
+	// Create team with correct game type
+	const createTeam = useCallback(() => {
+		return create({
+			body: {
+				game_type: game === "exploding-kittens" ? "exploding_game" : "football",
+			},
+		});
+	}, [game, create]);
+
+	// Socket listener for match found
 	useSocketEvent<{ roomId?: string }>(
 		"matchmaking",
 		"matchmaking:match-found",
 		({ roomId }) => {
-			if (roomId) {
+			if (roomId && config) {
 				setTeamId(null);
 				setIsTeamDialogOpen(false);
+				queryClient.invalidateQueries({
+					queryKey: TEAM_QUERY_OPTIONS.queryKey,
+				});
 				// redirect user to game room
 				if (config.game_type === "football") {
 					router.push(`/game/${roomId}`);
@@ -88,50 +115,24 @@ export const useGameOptions = (game: GameType, team_id: number | null) => {
 		},
 	);
 
-	useEffect(() => {
-		if (teamId || inviteData) return;
-		createTeam();
-	}, [teamId, inviteData, createTeam]);
-
-	useEffect(() => {
-		if (teamQuery.data && !teamId) {
-			setSize(teamQuery.data.config.size);
-			if (teamQuery.data.config.game_type === "football") {
-				setTime(teamQuery.data.config.time);
-				setFieldColor(teamQuery.data.config.field_color);
-			}
-			setTeamId(teamQuery.data.id);
-			joinRoomNamespace("matchmaking", `team-${teamQuery.data.id}`);
-		}
-	}, [teamQuery, teamId]);
-
-	useEffect(() => {
-		if (teamQuery.isLoading || teamQuery.isFetching) return;
-		if (!teamQuery.data) setIsTeamDialogOpen(false);
-	}, [teamQuery, setIsTeamDialogOpen]);
-
-	useEffect(() => {
-		if (!teamId || inviteData) return;
-		update({
-			params: {
-				path: {
-					teamId: teamId,
-				},
+	// inviteData listener to open team dialog when user is invited to a team
+	const onInviteDataChange = useEffectEvent(() => {
+		useMatchmakeStore.subscribe(
+			(state) => state.inviteData,
+			(inviteData) => {
+				if (inviteData) {
+					setTeamId(inviteData.teamId);
+					setConfig(inviteData.config);
+					setIsTeamDialogOpen(true);
+				}
 			},
-			body: {
-				config: config,
-			},
-		});
-		////////console.log("Updated team config via API:", config);
-	}, [teamId, inviteData, update, config]);
+		);
+	});
+	useEffect(() => {
+		return onInviteDataChange();
+	}, []);
 
 	return {
-		time,
-		setTime,
-		size,
-		setSize,
-		fieldColor,
-		setFieldColor,
 		createTeam,
 		teamQuery,
 	};

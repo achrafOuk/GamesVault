@@ -1,13 +1,13 @@
-import { Controller, Get, Post, Param, Req, ParseIntPipe, Query, Sse } from '@nestjs/common';
+import { Controller, Get, Post, Req, Query, Sse } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import type { Request } from 'express';
 import { NotificationsServerService } from './notifications-server.service';
-import { count, map } from 'rxjs/operators';
-import { ApiOperation, ApiResponse , ApiOkResponse, ApiParam, ApiQuery} from '@nestjs/swagger';
+import { map } from 'rxjs/operators';
+import { ApiOperation, ApiOkResponse, ApiQuery } from '@nestjs/swagger';
 import { NotificationCountDTO } from './dto/notifications-count.dto';
 import { NotificationReadtDTO } from './dto/notification-read.dto';
 import { PaginationQueryDto } from '../games/dto/pagination-query.dto';
-import { NotificationDto, PaginatedNotification } from './dto/notification-pagination.dto';
+import { PaginatedNotification } from './dto/notification-pagination.dto';
 
 @Controller('notifications')
 export class NotificationsController {
@@ -91,6 +91,7 @@ export class NotificationsController {
     //   clearTimeout(timeout);
     // });
     const unread_message = await this.notificationsService.getUnreadCount(req.user.id);
+    console.log('unread_message:', unread_message);
 
     return subject.pipe(
       map((notification: any) => ({
@@ -99,5 +100,13 @@ export class NotificationsController {
     );
   }
 
+
+  @Get('/send-test')
+  async sendTestNotification(@Req() req: Request) {
+    this.notificationsService.createNotificationAndNotitify(req.user.id, 'NEW_LEVEL', 'This is a test notification');
+    // const notification = await this.notificationsService.create(req.user.id, 'NEW_LEVEL', 'This is a test notification');
+    // this.notificationsServerService.notify(req.user.id, notification);
+    return { success: true };
+  }
   
 }

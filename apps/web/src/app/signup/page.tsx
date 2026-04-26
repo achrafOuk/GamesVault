@@ -1,9 +1,9 @@
 "use client";
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
 import Loader from "@/components/loader";
 import { SignupDialog } from "@/features/login/components/signup-dialog";
 import { $api } from "@/utils/api";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
 
 export default function Signup() {
 	const router = useRouter();

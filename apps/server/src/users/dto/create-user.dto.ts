@@ -31,11 +31,5 @@ export class CreateUserDto {
 	@ApiProperty({ required: false })
 	@IsOptional()
 	@IsString({ message: "profilePic must be a string" })
-	profilePic?: string;
-
-	@ApiProperty({ required: false })
-	@IsOptional()
-	@IsString({ message: "quote must be a string" })
-	@MaxLength(200, { message: "quote must not exceed 200 characters" })
-	quote?: string;
+	profilePic: string;
 }

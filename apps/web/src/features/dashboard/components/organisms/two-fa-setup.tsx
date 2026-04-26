@@ -26,6 +26,8 @@ export const TwoFaSetup = ({
 		setError("");
 		try {
 			const data = await generate({});
+			if (!data)
+				return;
 			setQrCode(data.qrCodeDataUrl);
 			setSecret(data.secret);
 			setStep("setup");

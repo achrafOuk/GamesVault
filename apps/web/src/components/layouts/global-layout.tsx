@@ -54,68 +54,19 @@ function GlobalLayoutContent({ children, className }: GlobalLayoutProps) {
 	useSocketConnection("presence", { enabled: socketEnabled });
 
 	// Global friend event listeners — always active so both sender and receiver get updates
-	useSocketEvent(
-		"presence",
-		"friend_request_received",
-		() => {
-			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-			queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
-		},
-		{ enabled: socketEnabled },
-	);
-	useSocketEvent(
-		"presence",
-		"friend_request_accepted",
-		() => {
-			queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
-			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-		},
-		{ enabled: socketEnabled },
-	);
-	useSocketEvent(
-		"presence",
-		"friend_list_updated",
-		() => {
-			queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
-			queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
-			queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
-		},
-		{ enabled: socketEnabled },
-	);
-	const { data: gameStats } = $api.useQuery(
-		"get",
-		"/game/stats/{userId}",
-		{ params: { path: { userId: me?.id || 0 } } },
-		{ enabled: !!me, staleTime: 0 },
-	);
-
-	const level = gameStats
-		? Math.floor(
-				((
-					gameStats as {
-						wins: number;
-						totalGoals: number;
-						totalAssists: number;
-					}
-				).wins *
-					3 +
-					(
-						gameStats as {
-							wins: number;
-							totalGoals: number;
-							totalAssists: number;
-						}
-					).totalGoals +
-					(
-						gameStats as {
-							wins: number;
-							totalGoals: number;
-							totalAssists: number;
-						}
-					).totalAssists) /
-					10,
-			) + 1
-		: 1;
+	useSocketEvent("presence", "friend_request_received", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+	}, { enabled: socketEnabled });
+	useSocketEvent("presence", "friend_request_accepted", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+	}, { enabled: socketEnabled });
+	useSocketEvent("presence", "friend_list_updated", () => {
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/friends/pending"] });
+		queryClient.invalidateQueries({ queryKey: ["get", "/notifications"] });
+	}, { enabled: socketEnabled });
 
 	return (
 		<main
@@ -131,10 +82,7 @@ function GlobalLayoutContent({ children, className }: GlobalLayoutProps) {
 				<Header
 					title={title}
 					nickname={me?.nickname}
-					quote={me?.quote}
 					profilePic={me?.profilePic}
-					level={level}
-					userId={me?.id}
 				/>
 				<div className={cn("h-full w-full p-4", className)}>{children}</div>
 			</div>

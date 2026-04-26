@@ -15,12 +15,13 @@ import { useTeamValidation } from "@/features/game/hooks/use-team-validation";
 import { useMatchmakingContext } from "@/features/game/providers/matchmaking-provider";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
 import { cn } from "@/lib/utils";
+import type { Team } from "../../types";
 
 /**
  * Game options panel displaying team configuration and player actions
  */
 export const GameOptionsSection: React.FC = () => {
-	const { teamId, game } = useMatchmakeStore();
+	const { game, setConfig, config } = useMatchmakeStore();
 	const {
 		leaveTeam,
 		readyForMatch,
@@ -29,8 +30,22 @@ export const GameOptionsSection: React.FC = () => {
 		cancelMatchmaking,
 	} = useMatchmakingContext();
 
-	const { setTime, setSize, teamQuery, fieldColor, setFieldColor } =
-		useGameOptions(game, teamId);
+	const { teamQuery } = useGameOptions(game);
+
+	const setTime = (time: number) => {
+		if (!teamQuery.data) return;
+		setConfig({ ...config, time } as Team["config"]);
+	};
+
+	const setSize = (size: number) => {
+		if (!teamQuery.data) return;
+		setConfig({ ...config, size } as Team["config"]);
+	};
+
+	const setFieldColor = (color: string) => {
+		if (!teamQuery.data) return;
+		setConfig({ ...config, field_color: color } as Team["config"]);
+	};
 
 	const { player: currentPlayer, isLeader } = useCurrentPlayer();
 	const teamValidation = useTeamValidation();
@@ -74,37 +89,40 @@ export const GameOptionsSection: React.FC = () => {
 					value={teamQuery.data.config.size}
 					onChange={setSize}
 				/>
-				{teamQuery.data.config.game_type === "football" && (
-					<div className="flex items-center justify-between text-sm">
-						<div className="flex items-center gap-1 font-sans">
-							<Brush size={20} />
-							<p>Field Color</p>
-						</div>
+				{teamQuery.data.config.game_type === "football" &&
+					config?.game_type === "football" && (
+						<div className="flex items-center justify-between text-sm">
+							<div className="flex items-center gap-1 font-sans">
+								<Brush size={20} />
+								<p>Field Color</p>
+							</div>
 
-						<div className="flex gap-1">
-							<Button
-								className={cn(
-									"h-4 w-4 bg-green-600 p-0",
-									fieldColor === "green" && "border border-amber-400",
-								)}
-								type="button"
-								onClick={() => setFieldColor("green")}
-							>
-								<div />
-							</Button>
-							<Button
-								className={cn(
-									"h-4 w-4 bg-gray-800 p-0",
-									fieldColor === "black" && "border border-amber-400",
-								)}
-								type="button"
-								onClick={() => setFieldColor("black")}
-							>
-								<div />
-							</Button>
+							<div className="flex gap-1">
+								<Button
+									className={cn(
+										"h-4 w-4 bg-green-600 p-0",
+										config?.field_color === "green" &&
+											"border border-amber-400",
+									)}
+									type="button"
+									onClick={() => setFieldColor("green")}
+								>
+									<div />
+								</Button>
+								<Button
+									className={cn(
+										"h-4 w-4 bg-gray-800 p-0",
+										config?.field_color === "black" &&
+											"border border-amber-400",
+									)}
+									type="button"
+									onClick={() => setFieldColor("black")}
+								>
+									<div />
+								</Button>
+							</div>
 						</div>
-					</div>
-				)}
+					)}
 
 				<div className="flex flex-col gap-2">
 					{!isLeader && (

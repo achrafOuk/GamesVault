@@ -1,18 +1,14 @@
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
-const isLocalDb = !process.env.DB_HOST || process.env.DB_HOST === 'db' || process.env.DB_HOST === 'localhost';
-
-export const databaseConfig: TypeOrmModuleOptions = {
+export const databaseConfig: (configService: ConfigService) =>TypeOrmModuleOptions = (configService) => ({
   type: 'postgres',
-  host: process.env.DB_HOST ?? 'ep-silent-voice-a8rhnnru-pooler.eastus2.azure.neon.tech',
-  port: parseInt(process.env.DB_PORT ?? '5432', 10),
-  username: process.env.DB_USER ?? 'neondb_owner',
-  password: process.env.DB_PASSWORD ?? 'npg_yNkC9jcF0ora',
-  database: process.env.DB_NAME ?? 'neondb',
+  host: configService.get<string>('DB_HOST'),
+  port: configService.get<number>('DB_PORT'),
+  username: configService.get<string>('DB_USER'),
+  password: configService.get<string>('DB_PASSWORD'),
+  database: configService.get<string>('DB_NAME'),
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
   synchronize: true,
-  // ssl: { rejectUnauthorized: false },
-  // logging: true,
-  ssl: true
-  // ...(isLocalDb ? {} : { ssl: { rejectUnauthorized: false } }),
-}
+  ssl: true,
+})

@@ -39,7 +39,7 @@ export class UsersController {
     return await this.usersService.findOne(+id);
   }
 
-  @Patch(':id')
+  @Patch()
   @ApiBody({ type: UpdateUserDto })
   update(
     @CurrentUser() user: Pick<UserDto, 'id'>, 

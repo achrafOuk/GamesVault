@@ -9,6 +9,7 @@ import { UsersGameProfile } from "../games/entities/users-game-profile.entity";
 import { ExplodingKittensAchievementChecker } from "./checkers/exploding-kittens-achievement-checker";
 import { FootballChecker } from "./checkers/football-checker";
 import { AchievementCheckerFactory } from "./checkers/achievement-checker-factory";
+import { NotificationsModule } from "src/notifications/notifications.module";
 
 const achievementsEntities = [
 	Achievement,
@@ -18,7 +19,7 @@ const achievementsEntities = [
 ];
 
 @Module({
-	imports: [TypeOrmModule.forFeature(achievementsEntities)],
+	imports: [TypeOrmModule.forFeature(achievementsEntities), NotificationsModule],
 	controllers: [AchievementsController],
 	providers: [
 		AchievementsService,

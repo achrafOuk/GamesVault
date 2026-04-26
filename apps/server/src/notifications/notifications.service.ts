@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Notification, NotificationType } from './entities/notification.entity';
 import { NotificationsServerService } from './notifications-server.service';
+import { User } from 'src/users/entities/user.entity';
 
 @Injectable()
 export class NotificationsService {
@@ -76,6 +77,10 @@ export class NotificationsService {
 
     this.notificationsServerService.notify(userId, notification);
     console.log('notify user:', userId);
-
   }
+
+
+
+
+
 }

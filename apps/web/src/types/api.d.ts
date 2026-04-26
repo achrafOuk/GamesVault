@@ -17,7 +17,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["UsersController_update"];
         trace?: never;
     };
     "/users/search": {
@@ -49,7 +49,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch: operations["UsersController_update"];
+        patch?: never;
         trace?: never;
     };
     "/auth/register": {
@@ -808,7 +808,96 @@ export interface components {
             nickname: string;
             password: string;
             profilePic?: string;
-            quote?: string;
+        };
+        FootballStats: {
+            footballStatsId: number;
+            user: components["schemas"]["User"];
+            goals: number;
+            assists: number;
+            mvp: number;
+        };
+        Matches: {
+            id: number;
+            gameRoom: components["schemas"]["GameRoom"];
+            /** @enum {string} */
+            winner: "RED" | "BLUE" | "DRAW";
+            blueScore: number;
+            redScore: number;
+            duration: number;
+            mvp: components["schemas"]["User"];
+        };
+        GameRoom: {
+            id: number;
+            /** @enum {string} */
+            game_type: "exploding_game" | "football";
+            /** Format: date-time */
+            created_at: string;
+            matches: components["schemas"]["Matches"][];
+        };
+        FootballPlayerMatchStats: {
+            id: number;
+            user: components["schemas"]["User"];
+            game_room: components["schemas"]["GameRoom"];
+            goals: number;
+            assists: number;
+            /** @enum {string} */
+            team: "BLUE" | "RED";
+        };
+        ExplodingKittensResults: {
+            id: number;
+            user: components["schemas"]["User"];
+            game_room: components["schemas"]["GameRoom"];
+            score: number;
+            isWinner: boolean;
+            playersCount: number;
+        };
+        Achievement: {
+            id: number;
+            name: string;
+            details: string;
+            condition: number;
+            achievement_type: Record<string, never>;
+            game_name: Record<string, never>;
+            userachievements: components["schemas"]["UserAchievement"][];
+        };
+        UserAchievement: {
+            id: number;
+            /** Format: date-time */
+            obtiened_at: string | null;
+            counter: number;
+            user: components["schemas"]["User"];
+            achievement: components["schemas"]["Achievement"];
+        };
+        User: {
+            id: number;
+            firstName: string;
+            lastName: string;
+            email: string;
+            nickname: string;
+            password: string;
+            quote: string;
+            profilePic: string;
+            isOnline: boolean;
+            isTwoFaEnabled: boolean;
+            googleId: string | null;
+            twoFaSecret: string;
+            gameProfiles: components["schemas"]["UsersGameProfile"][];
+            footballStats: components["schemas"]["FootballStats"];
+            football_player_stats: components["schemas"]["FootballPlayerMatchStats"][];
+            ek_player_stats: components["schemas"]["ExplodingKittensResults"];
+            mvpMatches: components["schemas"]["Matches"][];
+            achievements: components["schemas"]["UserAchievement"][];
+        };
+        UsersGameProfile: {
+            statsId: number;
+            user: components["schemas"]["User"];
+            /** @enum {string} */
+            gameType: "exploding_game" | "football";
+            win: number;
+            loss: number;
+            played: number;
+            xp: number;
+            level: number;
         };
         UserDto: {
             id: number;
@@ -821,16 +910,25 @@ export interface components {
             isOnline: boolean;
             isTwoFaEnabled: boolean;
         };
-        UpdateUserDto: Record<string, never>;
+        UpdateUserDto: {
+            firstName?: string;
+            lastName?: string;
+            email?: string;
+            nickname?: string;
+            password?: string;
+            profilePic?: string;
+        };
         RegisterDto: {
             firstName: string;
             lastName: string;
+            /** Format: email */
             email: string;
             nickname: string;
             password: string;
             profilePic?: string;
         };
         LoginDto: {
+            /** Format: email */
             email: string;
             password: string;
         };
@@ -864,11 +962,28 @@ export interface components {
         SendFriendRequestDto: {
             friend_id: number;
         };
+        Friend: {
+            user_id: number;
+            friend_id: number;
+            /** Format: date-time */
+            created_at: string;
+            is_accepted: boolean;
+            user: components["schemas"]["User"];
+            friend: components["schemas"]["User"];
+        };
         AcceptFriendRequestDto: {
             user_id: number;
         };
         BlockUserDto: {
             blocked_user_id: number;
+        };
+        Blocklist: {
+            user_id: number;
+            blocked_user_id: number;
+            /** Format: date-time */
+            created_at: string;
+            user: components["schemas"]["User"];
+            blockedUser: components["schemas"]["User"];
         };
         /**
          * @description Notification type
@@ -1096,6 +1211,89 @@ export interface components {
             data: (components["schemas"]["UserFootballGameHistoryRowDto"] | components["schemas"]["UserExplodingKittensGameHistoryRowDto"])[];
             meta: components["schemas"]["PaginationMetaDto"];
         };
+        UserFootballGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /** @enum {string} */
+            game_type: "football";
+            /**
+             * @description Career goals total (updated when each match is stored)
+             * @example 12
+             */
+            goals: number;
+            /**
+             * @description Career assists total (from `football_stats`)
+             * @example 7
+             */
+            assists: number;
+            /**
+             * @description Number of matches where this user was MVP
+             * @example 3
+             */
+            mvp: number;
+        };
+        UserExplodingKittensGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /** @enum {string} */
+            game_type: "exploding_kittens";
+        };
         LeaderboardEntryDto: {
             /** @description User id */
             id: number;
@@ -1114,9 +1312,10 @@ export interface components {
         UserGameProfilePublicDto: {
             nickname: string;
             /** @description Profile picture URL */
-            profilePic: Record<string, never> | null;
+            profilePic: string | null;
             level: number;
             xp: number;
+            xpToNextLevel: number;
         };
         CreateConversationResponseDto: {
             /**
@@ -1250,6 +1449,29 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    UsersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
                 content?: never;
             };
         };
@@ -1297,27 +1519,6 @@ export interface operations {
             };
         };
     };
-    UsersController_update: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UpdateUserDto"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     AuthController_register: {
         parameters: {
             query?: never;
@@ -1356,7 +1557,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": Record<string, never>;
+                };
             };
         };
     };
@@ -1399,6 +1602,12 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TwoFaGenerateResponseDto"];
                 };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -1554,7 +1763,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
             };
         };
     };
@@ -1575,7 +1786,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
             };
         };
     };
@@ -1596,7 +1809,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
             };
         };
     };
@@ -1615,7 +1830,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
             };
         };
     };
@@ -1708,7 +1925,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Blocklist"];
+                };
             };
         };
     };
@@ -1727,7 +1946,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["Blocklist"];
+                };
             };
         };
     };
@@ -1792,6 +2013,12 @@ export interface operations {
                     "application/json": components["schemas"]["NotificationReadtDTO"];
                 };
             };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     NotificationsController_streamNotifications: {
@@ -1826,6 +2053,14 @@ export interface operations {
         responses: {
             /** @description Team created */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1876,6 +2111,12 @@ export interface operations {
                     "application/json": components["schemas"]["SuccessResponseDto"];
                 };
             };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not authenticated or invalid invite */
             401: {
                 headers: {
@@ -1911,6 +2152,12 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SuccessResponseDto"];
                 };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not authenticated or invalid team */
             401: {
@@ -1948,6 +2195,12 @@ export interface operations {
                     "application/json": components["schemas"]["SuccessResponseDto"];
                 };
             };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Not authenticated or invalid team */
             401: {
                 headers: {
@@ -1983,6 +2236,12 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["SuccessResponseDto"];
                 };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not authenticated or not in team */
             401: {
@@ -2024,6 +2283,12 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
                 };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -2207,7 +2472,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         [key: string]: unknown;
-                    };
+                    } & (components["schemas"]["UserFootballGameStatDto"] | components["schemas"]["UserExplodingKittensGameStatDto"]);
                 };
             };
         };

@@ -7,6 +7,7 @@ import { UsersGameProfile } from "../../games/entities/users-game-profile.entity
 import { GameType } from "../../games/entities/game-type.enum";
 import Achievement from "../entities/achievements.entity";
 import { User } from "../../users/entities/user.entity";
+import { NotificationsService } from "src/notifications/notifications.service";
 
 /**
  * Evaluates Exploding Kittens achievements (seed: play/win counts on
@@ -23,6 +24,8 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 		private userAchievementRepository: Repository<UserAchievement>,
 		@InjectRepository(UsersGameProfile)
 		private userGameProfile: Repository<UsersGameProfile>,
+
+		private notificationsService: NotificationsService,
 	) {}
 
 	async loadUserStats(userId: number): Promise<UsersGameProfile | null> {
@@ -41,36 +44,11 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 		const list = await this.achievementRepository.find({
 			where: { game_name: "exploding_kittens" },
 		});
-		console.log("[ExplodingKittensChecker] loadAchievements", {
-			count: list.length,
-			ids: list.map((a) => a.id),
-		});
 		return list;
 	}
 
 	private checkAchievement(count: number, achievement: Achievement): boolean {
-		console.log("[ExplodingKittensChecker] checkAchievement", {
-			count,
-			condition: achievement.condition,
-			achievementId: achievement.id,
-			name: achievement.name,
-			achievement_type: achievement.achievement_type,
-			details: achievement.details,
-		});
 		return count >= achievement.condition;
-		// if (achievement.achievement_type === "progress") {
-		// 	if (
-		// 		achievement.details.includes("Play") 
-		// 	) {
-		// 		const ok = count === achievement.condition;
-		// 		console.log("[ExplodingKittensChecker] checkAchievement progress Play/MVP ->", ok);
-		// 		return ok;
-		// 	}
-		// }
-		// const ok = count >= achievement.condition;
-
-		// console.log("[ExplodingKittensChecker] checkAchievement default path ->", ok);
-		// return ok;
 	}
 
 	async updateCounter(userId:number, achievementId: number, count:number)
@@ -109,14 +87,6 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 				console.log("[ExplodingKittensChecker] user not found", { userId });
 				continue;
 			}
-
-			console.log("[ExplodingKittensChecker] evaluating user", {
-				userId,
-				nickname: user.nickname,
-				played: userStats.played,
-				win: userStats.win,
-				achievementCount: achievements.length,
-			});
 			for (const achievement of achievements) {
 				let stat = 0;
 				if (achievement.details.includes("Play"))
@@ -152,6 +122,11 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 							nickname: user.nickname,
 							achievement: achievement.name,
 					    });
+					await this.notificationsService.createNotificationAndNotitify(
+						userId,
+						"NEW_ACHIEVEMENT",
+						`Congratulations! You've earned the achievement: ${achievement.name}`,
+					);
 				}
 				
 			}

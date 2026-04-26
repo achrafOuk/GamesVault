@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from "@nestjs/common";
+import { Injectable, Logger, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import { MatchResult, Player } from "@ft_transcendence/shared";
@@ -24,6 +24,7 @@ export type gameResult = {game: "exploding-kittens", data:Pick<Player, 'id' | 'n
 
 @Injectable()
 export class GamesService {
+	readonly logger = new Logger(GamesService.name);
 	constructor(
 		@InjectRepository(ExplodingKittensResults)
 		private readonly explodingKittensResultsRepository: Repository<ExplodingKittensResults>,
@@ -408,7 +409,7 @@ export class GamesService {
 		const goals = matches_stats?.goals ?? 0;
 		const assists = matches_stats?.assists ?? 0;
 		const mvp = matches_stats?.mvp ?? 0;
-		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL };
+		return { ...basic_stats, goals, assists, mvp, game_type: GameType.FOOTBALL, xpToNextLevel: this.userGameProfileService.calculateNeededXpForNextLevel(basic_stats.xp) };
 	}
 
 	private async getUserExplodingKittensStats(userId: number)
@@ -417,7 +418,7 @@ export class GamesService {
 			userId,
 			GameType.EXPLODING_GAME,
 		);
-		return { ...basic_stats, game_type: GameType.EXPLODING_GAME };
+		return { ...basic_stats, game_type: GameType.EXPLODING_GAME, xpToNextLevel: this.userGameProfileService.calculateNeededXpForNextLevel(basic_stats.xp) };
 	}
 
 	async getUserStats(params: GetUserStatsParamsDto)

@@ -6,6 +6,7 @@ import {
 	ApiParam,
 	ApiQuery,
 	ApiTags,
+	getSchemaPath,
 } from "@nestjs/swagger";
 import {
 	GAME_ROUTE_SLUGS,
@@ -27,12 +28,15 @@ import {
 	gameRouteSlugToGameType,
 	UserGameProfileService,
 } from "./user-game-profile.service";
+import { UserFootballGameStatDto, UserExplodingKittensGameStatDto } from "./dto/get-user-game-stats.dto";
 
 @ApiTags("games")
 @ApiExtraModels(
 	PaginatedUserGameHistoryDto,
 	UserFootballGameHistoryRowDto,
 	UserExplodingKittensGameHistoryRowDto,
+	UserFootballGameStatDto,
+	UserExplodingKittensGameStatDto,
 )
 @Controller("games")
 export class GamesController {
@@ -111,7 +115,14 @@ export class GamesController {
 	@ApiParam({ name: "userId", type: Number, description: "User id" })
 	@ApiOkResponse({
 		description: "Merged stats object; fields vary by game",
-		schema: { type: "object", additionalProperties: true },
+		schema: {
+			type: "object",
+			additionalProperties: true,
+			oneOf: [
+				{ $ref: getSchemaPath(UserFootballGameStatDto) },
+				{ $ref: getSchemaPath(UserExplodingKittensGameStatDto) },
+			],
+		},
 	})
 	getUserStats(@Param() params: GetUserStatsParamsDto) {
 		return this.gamesService.getUserStats(params);

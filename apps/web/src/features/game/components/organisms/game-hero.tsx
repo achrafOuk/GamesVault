@@ -3,17 +3,18 @@ import Image from "next/image";
 import type React from "react";
 import { startTransition } from "react";
 import { Button } from "@/components/atoms/button";
-import { Dialog, DialogBody, DialogTrigger } from "@/components/atoms/dialog";
+import { Dialog, DialogBody } from "@/components/atoms/dialog";
 import Loader from "@/components/loader";
 import { tomorrowSans } from "@/components/organism/header";
 import { ChevronPx } from "@/features/game/components/atoms/chevron-px";
 import { GameOptionsSection } from "@/features/game/components/organisms/game-options"; // TODO: if players is 4 cannot decrease size less than 4
 import { GAMES_METADATA } from "@/features/game/constants";
 import { useMatchmakeStore } from "@/features/game/stores/use-matchmake";
-import type { FootballGameStats, KittensGameStats } from "../../types";
+import { useGameOptions } from "../../hooks/use-game-options";
+import type { ProfileGameStats } from "../../types";
 
 interface GameHeroSectionProps {
-	gameStats: FootballGameStats | KittensGameStats | null;
+	gameStats: ProfileGameStats | null;
 }
 
 export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
@@ -21,10 +22,11 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 }) => {
 	const { game, setGame, isTeamDialogOpen, setIsTeamDialogOpen } =
 		useMatchmakeStore();
+	const { createTeam } = useGameOptions(game);
 
 	const toggleGame = () =>
 		startTransition(() => {
-			setGame(game === "foot" ? "kittens" : "foot");
+			setGame(game === "football" ? "exploding-kittens" : "football");
 		});
 
 	if (!gameStats) {
@@ -46,14 +48,14 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 				src={GAMES_METADATA[game].img}
 				style={{ objectFit: "cover" }}
 			/>
-			{game === "kittens" && (
+			{game === "exploding-kittens" && (
 				<ChevronPx
 					onClick={toggleGame}
 					side={"left"}
 					className={"absolute left-0 z-10 p-2 pr-0 backdrop-blur-sm"}
 				/>
 			)}
-			{game === "foot" && (
+			{game === "football" && (
 				<ChevronPx
 					onClick={toggleGame}
 					side={"right"}
@@ -115,21 +117,18 @@ export const GameHeroSection: React.FC<GameHeroSectionProps> = ({
 						<p>{`${gameStats.assists} Assists`}</p>
 					</div>
 				)}
+				<Button
+					onClick={createTeam}
+					variant={"primary"}
+					className={"ml-auto flex items-center justify-center max-sm:w-full"}
+				>
+					<Gamepad2 /> Play Now
+				</Button>
 				<Dialog
 					open={isTeamDialogOpen}
 					onOpenChange={setIsTeamDialogOpen}
 					canDismiss={false}
 				>
-					<DialogTrigger>
-						<Button
-							variant={"primary"}
-							className={
-								"ml-auto flex items-center justify-center max-sm:w-full"
-							}
-						>
-							<Gamepad2 /> Play Now
-						</Button>
-					</DialogTrigger>
 					<DialogBody>
 						<GameOptionsSection />
 					</DialogBody>
