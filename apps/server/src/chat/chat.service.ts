@@ -245,7 +245,7 @@ export class ChatService {
     `, 'isMine')
     .setParameter('currentId', currentUser.id)
     .where('m.chatId = :chatId', { chatId })
-    .orderBy('m.id', 'ASC')
+    .orderBy('m.id', 'DESC')
     .offset(skip)
     .limit(limit)
     .getRawMany();

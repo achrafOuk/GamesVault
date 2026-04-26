@@ -7,13 +7,7 @@ import { useObservable } from "@/hooks/use-observable";
 import { updateInfiniteItemsCache } from "@/utils/query-cache-helpers";
 import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
-import {
-	useCallback,
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
 import type {
 	InfiniteData,
@@ -42,6 +36,7 @@ function Message({
 					isMine ? " bg-[#1C2F8D]" : " bg-white/10",
 				)}
 			>
+				{message.id}
 				<p className="text-sm py-2.5 text-body">{message.content}</p>
 				<span className="text-sm text-body">
 					{timeAgo(new Date(message.sendAt))}
@@ -80,62 +75,81 @@ function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 	return { messages, messagesQueryKey };
 }
 
-const useOBserveNewMessages = ({
-	messages,
-	queryClient,
-	messagesQueryKey,
-	chatId,
-	limit,
-	setSocket,
-}: {
-	messages: ReturnType<typeof useMessages>["messages"];
-	queryClient: QueryClient;
-	messagesQueryKey: QueryKey;
-	chatId: number;
-	limit: number;
-	setSocket: typeof useState<Socket>;
-}) => {
-	useEffect(() => {
-		if (messages.isLoading || messages.isError) return;
-		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
-			withCredentials: true,
-			transports: ["websocket", "polling"],
-		});
-		s.emit("chat:join-room", Number(chatId));
-		s.on(
-			"chat:new_message",
-			(data: components["schemas"]["ChatMessageResponseDto"]) => {
-				const oldData =
-					queryClient.getQueryData<
-						InfiniteData<
-							components["schemas"]["PaginatedChatMessagesResponseDto"]
-						>
-					>(messagesQueryKey);
-				if (!oldData) return;
-				updateInfiniteItemsCache({
-					queryClient,
-					queryKey: messagesQueryKey,
-					oldData,
-					item: data,
-					index: "last",
-					limit,
-				});
-			},
-		);
-		if (!s) setSocket(s);
-		return () => {
-			s.disconnect();
-		};
-	}, [
-		messages.isLoading,
-		messages.isError,
-		chatId,
-		messagesQueryKey,
+// const useObserveNewMessages = ({
+// 	messages,
+// 	queryClient,
+// 	messagesQueryKey,
+// 	chatId,
+// 	limit,
+// }: {
+// 	messages: ReturnType<typeof useMessages>["messages"];
+// 	queryClient: QueryClient;
+// 	messagesQueryKey: QueryKey;
+// 	chatId: number;
+// 	limit: number;
+// }) => {
+// 	useEffect(() => {
+// 		if (messages.isLoading || messages.isError) return;
+// 		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+// 			withCredentials: true,
+// 			transports: ["websocket", "polling"],
+// 		});
+// 		s.emit("chat:join-room", Number(chatId));
+// 		s.on(
+// 			"chat:new_message",
+// 			(data: components["schemas"]["ChatMessageResponseDto"]) => {
+// 				const oldData =
+// 					queryClient.getQueryData<
+// 						InfiniteData<
+// 							components["schemas"]["PaginatedChatMessagesResponseDto"]
+// 						>
+// 					>(messagesQueryKey);
+// 				if (!oldData) return;
+// 				updateInfiniteItemsCache({
+// 					queryClient,
+// 					queryKey: messagesQueryKey,
+// 					oldData,
+// 					item: data,
+// 					index: "last",
+// 					limit,
+// 				});
+// 			},
+// 		);
+// 		// if (!s) setSocket(s);
+// 		return () => {
+// 			s.disconnect();
+// 		};
+// 	}, [
+// 		messages.isLoading,
+// 		messages.isError,
+// 		chatId,
+// 		messagesQueryKey,
+// 		queryClient,
+// 		limit,
+// 	]);
+// };
+
+function onNewMessage(
+	data: components["schemas"]["ChatMessageResponseDto"],
+	queryClient: QueryClient,
+	messagesQueryKey: QueryKey,
+	limit: number,
+) {
+	const oldData =
+		queryClient.getQueryData<
+			InfiniteData<components["schemas"]["PaginatedChatMessagesResponseDto"]>
+		>(messagesQueryKey);
+	if (!oldData) return;
+	console.log("oldData:", data);
+	updateInfiniteItemsCache({
 		queryClient,
+		queryKey: messagesQueryKey,
+		oldData,
+		item: data,
+		index: "last",
 		limit,
-		setSocket,
-	]);
-};
+	});
+}
 
 export function ChatMessages() {
 	const param = useParams();
@@ -153,61 +167,54 @@ export function ChatMessages() {
 	});
 
 	// const socketRef = useRef<Socket | null>(null);
-	const [socket, setSocket] = useState<Socket | null>(null);
-	useOBserveNewMessages({
-		messages,
-		queryClient,
+	// const [socket, setSocket] = useState<Socket | null>(null);
+	const socketRef = useRef<Socket | null>(null);
+	useEffect(() => {
+		if (messages.isLoading || messages.isError) return;
+		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
+			withCredentials: true,
+			transports: ["websocket", "polling"],
+		});
+		s.on("connect", () => {
+			s.emit("chat:join-room", chatId);
+		});
+		s.on("chat:new_message", (data) =>
+			onNewMessage(data, queryClient, messagesQueryKey, limit),
+		);
+		socketRef.current = s;
+		// setSocket((current) => (current === s ? current : s));
+		return () => {
+			s.off("chat:new_message", onNewMessage);
+			s.disconnect();
+			socketRef.current = null;
+		};
+	}, [
+		messages.isLoading,
+		messages.isError,
+		chatId,
 		messagesQueryKey,
-		chatId: Number(chatId),
-		limit,
-		setSocket: setSocket as typeof useState<Socket>,
-	});
-	// useEffect(() => {
-	// 	if (messages.isLoading || messages.isError) return;
-	// 	const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
-	// 		withCredentials: true,
-	// 		transports: ["websocket", "polling"],
-	// 	});
-	// 	s.emit("chat:join-room", Number(chatId));
-	// 	s.on(
-	// 		"chat:new_message",
-	// 		(data: components["schemas"]["ChatMessageResponseDto"]) => {
-	// 			const oldData =
-	// 				queryClient.getQueryData<
-	// 					InfiniteData<
-	// 						components["schemas"]["PaginatedChatMessagesResponseDto"]
-	// 					>
-	// 				>(messagesQueryKey);
-	// 			if (!oldData) return;
-	// 			updateInfiniteItemsCache({
-	// 				queryClient,
-	// 				queryKey: messagesQueryKey,
-	// 				oldData,
-	// 				item: data,
-	// 				index: "last",
-	// 				limit,
-	// 			});
-	// 		},
-	// 	);
-	// 	if (!s) setSocket(s);
-	// 	return () => {
-	// 		s.disconnect();
-	// 	};
-	// }, [
-	// 	messages.isLoading,
-	// 	messages.isError,
-	// 	chatId,
-	// 	messagesQueryKey,
-	// 	queryClient,
-	// ]);
+		queryClient,
+	]);
+
+	const handleSendMessage = (message: string): boolean => {
+		if (message && message.length > 0) {
+			socketRef.current?.emit("chat:send_message", {
+				message,
+				chatid: Number(chatId),
+			});
+			return true;
+		}
+		return false;
+	};
+
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
 	// reverse the messages to show the latest messages at the bottom
 	const flatMessages =
 		messages.data?.pages
-			.slice()
-			.reverse()
-			.flatMap((page) => page.data) ?? [];
+			// .slice()
+			.flatMap((page) => page.data)
+			.reverse() ?? [];
 
 	useLayoutEffect(() => {
 		if (!flatMessages || flatMessages.length === 0) return;
@@ -239,7 +246,7 @@ export function ChatMessages() {
 				})}
 			</div>
 			<div className="border-t border-white/10 p-2">
-				<WriteBox socket={socket as Socket} />
+				<WriteBox handleSendMessage={handleSendMessage} />
 			</div>
 		</div>
 	);
