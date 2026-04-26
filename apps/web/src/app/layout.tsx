@@ -5,6 +5,7 @@ import "./globals.css";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import type { ReactNode } from "react";
 import { ViewTransition } from "react";
+import { NuqsAdapter } from "nuqs/adapters/next";
 
 const archivoSans = Archivo({
 	variable: "--font-archivo",
@@ -35,8 +36,10 @@ export default function RootLayout({
 				className={`${archivoSans.variable} ${archivoSans.className} h-full antialiased`}
 			>
 				<ReactQueryProvider>
-					<ReactQueryDevtools />
-					<ViewTransition>{children}</ViewTransition>
+					<NuqsAdapter>
+						<ReactQueryDevtools />
+						<ViewTransition>{children}</ViewTransition>
+					</NuqsAdapter>
 				</ReactQueryProvider>
 			</body>
 		</html>
