@@ -21,7 +21,7 @@ COPY --from=certs /certs/server.crt /etc/nginx/ssl/server.crt
 COPY --from=certs /certs/server.key /etc/nginx/ssl/server.key
 
 # Copy custom nginx config
-COPY nginx.conf /etc/nginx/nginx.conf
+COPY nginx/default.conf /etc/nginx/nginx.conf
 
 EXPOSE 80 443
 
