@@ -4,18 +4,11 @@ import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { useObservable } from "@/hooks/use-observable";
-import { updateInfiniteItemsCache } from "@/utils/query-cache-helpers";
 import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { io, type Socket } from "socket.io-client";
-import type {
-	InfiniteData,
-	QueryClient,
-	QueryKey,
-} from "@tanstack/react-query";
-import { useQueryClient } from "@tanstack/react-query";
+import { useLayoutEffect, useRef } from "react";
 import { timeAgo } from "@/utils/date-difference";
+import { useChatMessagesSocket } from "../hooks/use-chat-messages-socket";
 
 function Message({
 	message,
@@ -74,28 +67,6 @@ function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 	return { messages, messagesQueryKey };
 }
 
-function onNewMessage(
-	data: components["schemas"]["ChatMessageResponseDto"],
-	queryClient: QueryClient,
-	messagesQueryKey: QueryKey,
-	limit: number,
-) {
-	const oldData =
-		queryClient.getQueryData<
-			InfiniteData<components["schemas"]["PaginatedChatMessagesResponseDto"]>
-		>(messagesQueryKey);
-	if (!oldData) return;
-	console.log("oldData:", data);
-	updateInfiniteItemsCache({
-		queryClient,
-		queryKey: messagesQueryKey,
-		oldData,
-		item: data,
-		index: "first",
-		limit,
-	});
-}
-
 export function ChatMessages() {
 	const param = useParams();
 	const chatId = param.id as number | undefined;
@@ -105,52 +76,17 @@ export function ChatMessages() {
 		chatId: Number(chatId),
 		limit,
 	});
-	const queryClient = useQueryClient();
 	const loadMoreRef = useObservable({
 		hasNextPage: Boolean(messages.hasNextPage),
 		fetchNextPage: messages.fetchNextPage,
 	});
 
-	// const socketRef = useRef<Socket | null>(null);
-	// const [socket, setSocket] = useState<Socket | null>(null);
-	const socketRef = useRef<Socket | null>(null);
-	useEffect(() => {
-		if (messages.isLoading || messages.isError) return;
-		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
-			withCredentials: true,
-			transports: ["websocket", "polling"],
-		});
-		s.on("connect", () => {
-			s.emit("chat:join-room", chatId);
-		});
-		s.on("chat:new_message", (data) =>
-			onNewMessage(data, queryClient, messagesQueryKey, limit),
-		);
-		socketRef.current = s;
-		// setSocket((current) => (current === s ? current : s));
-		return () => {
-			s.off("chat:new_message", onNewMessage);
-			s.disconnect();
-			socketRef.current = null;
-		};
-	}, [
-		messages.isLoading,
-		messages.isError,
-		chatId,
+	const { handleSendMessage } = useChatMessagesSocket({
+		chatId: Number(chatId),
+		enabled: !messages.isLoading && !messages.isError,
+		limit,
 		messagesQueryKey,
-		queryClient,
-	]);
-
-	const handleSendMessage = (message: string): boolean => {
-		if (message && message.length > 0) {
-			socketRef.current?.emit("chat:send_message", {
-				message,
-				chatid: Number(chatId),
-			});
-			return true;
-		}
-		return false;
-	};
+	});
 
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
