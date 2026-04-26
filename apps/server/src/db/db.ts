@@ -1,5 +1,5 @@
-import { ConfigService } from '@nestjs/config';
-import { TypeOrmModuleOptions } from '@nestjs/typeorm';
+import type { ConfigService } from '@nestjs/config';
+import type { TypeOrmModuleOptions } from '@nestjs/typeorm';
 
 export const databaseConfig: (configService: ConfigService) =>TypeOrmModuleOptions = (configService) => ({
   type: 'postgres',
@@ -10,5 +10,5 @@ export const databaseConfig: (configService: ConfigService) =>TypeOrmModuleOptio
   database: configService.get<string>('DB_NAME'),
   entities: [__dirname + '/../**/*.entity{.ts,.js}'],
   synchronize: true,
-  ssl: true,
+  ssl: configService.get<string>('DB_SSL') === 'true',
 })

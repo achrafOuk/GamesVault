@@ -11,10 +11,6 @@ import { ChatBody } from "./components/ChatBody";
 import { useEffect } from "react";
 
 export function ChatComponent() {
-	// useEffect(() => {
-	// 	console.log("ChatComponent mounted");
-	// }, []);
-
 	return (
 		<main className="flex flex-row h-full">
 			<FriendsList />

@@ -92,18 +92,20 @@ export class AchievementsService {
             ...explodingKittensAchievements,
         };
 
-        for (const [name, seed] of Object.entries(allSeeds)) {
-            try {
-                const row = new Achievement();
-                row.name = name;
-                row.details = seed.description;
-                row.condition = seed.counter;
-                row.achievement_type = seed.achievement_type;
-                row.game_name = seed.game_name;
-                await this.achievements.save(row);
-            } catch {
-            }
-        }
+        await this.achievements
+            .createQueryBuilder()
+            .insert()
+            .values(
+                Object.entries(allSeeds).map(([name, seed]) => ({
+                    name,
+                    details: seed.description,
+                    condition: seed.counter,
+                    achievement_type: seed.achievement_type,
+                    game_name: seed.game_name,
+                })),
+            )
+            .orIgnore()
+            .execute();
         // await this.insertUserAchievements();
         //const f_achievements = await this.achievements.find({});
     }
