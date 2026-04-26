@@ -75,16 +75,18 @@ export class ChatService {
       }
     ]
     });
+    
     if (conversation)
     {
-      throw new ConflictException('conversation already exists');
+      return {conversationId: conversation.id};
+      //throw new ConflictException('conversation already exists');
     }
     const new_covnersation = this.chatRepository.create({
       user1Id:currentUser.id,
       user2Id: targetUserId,
     });
     await this.chatRepository.save(new_covnersation);
-    return {success: true}
+    return {conversationId: new_covnersation.id};
   }
 
   async getContacts(

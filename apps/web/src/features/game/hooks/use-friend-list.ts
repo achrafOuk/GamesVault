@@ -78,6 +78,17 @@ export const useFriendsList = ({ searchQuery }: { searchQuery?: string }) => {
 		},
 	});
 
+	const startChatMutation = $api.useMutation("post", "/chat/contact/{userid}", {
+		onSuccess: (data) => {
+			// biome-ignore lint/style/noNonNullAssertion: <sure in success data will be there>
+			location.href = `/chat/${data!.conversationId}`;
+		},
+	});
+
+	const startChat = (friendId: number) => {
+		startChatMutation.mutate({ params: { path: { userid: friendId } } });
+	};
+
 	const sendFriendRequest = (friendId: number) => {
 		friendsAddMutation.mutate({ body: { friend_id: friendId } });
 	};
@@ -101,5 +112,6 @@ export const useFriendsList = ({ searchQuery }: { searchQuery?: string }) => {
 		usersError: usersQuery.isError,
 		sendFriendRequest,
 		deleteFriend,
+		startChat: startChat,
 	};
 };

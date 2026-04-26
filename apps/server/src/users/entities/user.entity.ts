@@ -35,7 +35,7 @@ export class User {
     @Column({ type: 'varchar', length: 200, nullable: true })
     quote: string;
 
-	@Column({ type: "text", nullable: true })
+	@Column({ type: "text", nullable: true, default: "https://static.vecteezy.com/system/resources/thumbnails/003/337/584/small/default-avatar-photo-placeholder-profile-icon-vector.jpg"})
 	profilePic: string;
 
 	@Column({ type: "boolean", default: false })

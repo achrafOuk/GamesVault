@@ -229,6 +229,89 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** return paginated notification */
+        get: operations["NotificationsController_getAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** return the number of unread notifications */
+        get: operations["NotificationsController_getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** set all the messages of a user as read */
+        post: operations["NotificationsController_markAllAsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_streamNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/send-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_sendTestNotification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/friends/request": {
         parameters: {
             query?: never;
@@ -333,105 +416,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["FriendsController_getSentRequests"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/blocklist": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["BlocklistController_getBlockedUsers"];
-        put?: never;
-        post: operations["BlocklistController_blockUser"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/blocklist/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete: operations["BlocklistController_unblockUser"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** return paginated notification */
-        get: operations["NotificationsController_getAll"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/unread/count": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** return the number of unread notifications */
-        get: operations["NotificationsController_getUnreadCount"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/read": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** set all the messages of a user as read */
-        post: operations["NotificationsController_markAllAsRead"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/notifications/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["NotificationsController_streamNotifications"];
         put?: never;
         post?: never;
         delete?: never;
@@ -959,32 +943,6 @@ export interface components {
             condition: number;
             owned: boolean;
         };
-        SendFriendRequestDto: {
-            friend_id: number;
-        };
-        Friend: {
-            user_id: number;
-            friend_id: number;
-            /** Format: date-time */
-            created_at: string;
-            is_accepted: boolean;
-            user: components["schemas"]["User"];
-            friend: components["schemas"]["User"];
-        };
-        AcceptFriendRequestDto: {
-            user_id: number;
-        };
-        BlockUserDto: {
-            blocked_user_id: number;
-        };
-        Blocklist: {
-            user_id: number;
-            blocked_user_id: number;
-            /** Format: date-time */
-            created_at: string;
-            user: components["schemas"]["User"];
-            blockedUser: components["schemas"]["User"];
-        };
         /**
          * @description Notification type
          * @enum {string}
@@ -1027,6 +985,21 @@ export interface components {
         };
         NotificationReadtDTO: {
             success: boolean;
+        };
+        SendFriendRequestDto: {
+            friend_id: number;
+        };
+        Friend: {
+            user_id: number;
+            friend_id: number;
+            /** Format: date-time */
+            created_at: string;
+            is_accepted: boolean;
+            user: components["schemas"]["User"];
+            friend: components["schemas"]["User"];
+        };
+        AcceptFriendRequestDto: {
+            user_id: number;
         };
         GameTypeDto: {
             /**
@@ -1318,11 +1291,8 @@ export interface components {
             xpToNextLevel: number;
         };
         CreateConversationResponseDto: {
-            /**
-             * @description Creation result body. Empty because endpoint currently returns no payload.
-             * @example null
-             */
-            success?: boolean | null;
+            /** @description Creation result body. Empty because endpoint currently returns no payload. */
+            conversationId: number;
         };
         ContactResponseDto: {
             /** @example 12 */
@@ -1356,6 +1326,8 @@ export interface components {
             id: number;
             /** @example John */
             firstName: string;
+            /** @example Doe */
+            lastName: string;
             /** @example johnny */
             nickname: string;
             /** @example https://cdn.example.com/avatar.png */
@@ -1386,6 +1358,7 @@ export interface components {
              * @example Hello!
              */
             message: string;
+            chatid: number;
         };
         SendMessageResponseDto: {
             /** @example 45 */
@@ -1746,6 +1719,109 @@ export interface operations {
             };
         };
     };
+    NotificationsController_getAll: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotification"];
+                };
+            };
+        };
+    };
+    NotificationsController_getUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCountDTO"];
+                };
+            };
+        };
+    };
+    NotificationsController_markAllAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadtDTO"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_streamNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_sendTestNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     FriendsController_sendFriendRequest: {
         parameters: {
             query?: never;
@@ -1875,153 +1951,6 @@ export interface operations {
         };
     };
     FriendsController_getSentRequests: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BlocklistController_getBlockedUsers: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    BlocklistController_blockUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BlockUserDto"];
-            };
-        };
-        responses: {
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Blocklist"];
-                };
-            };
-        };
-    };
-    BlocklistController_unblockUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Blocklist"];
-                };
-            };
-        };
-    };
-    NotificationsController_getAll: {
-        parameters: {
-            query?: {
-                /** @description Page number (1-based), default 1 */
-                page?: number;
-                /** @description Page size, default 20, max 100 */
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Notification */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PaginatedNotification"];
-                };
-            };
-        };
-    };
-    NotificationsController_getUnreadCount: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationCountDTO"];
-                };
-            };
-        };
-    };
-    NotificationsController_markAllAsRead: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NotificationReadtDTO"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    NotificationsController_streamNotifications: {
         parameters: {
             query?: never;
             header?: never;
@@ -2543,7 +2472,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Conversation created successfully (empty payload) */
-            201: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2551,15 +2480,7 @@ export interface operations {
                     "application/json": components["schemas"]["CreateConversationResponseDto"];
                 };
             };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description User not found */
-            404: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };

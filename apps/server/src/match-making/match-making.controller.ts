@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common';
 import { TeamService } from './services/team.service';
 import { InviteService } from './services/invite.service';
+import { ExplodingkittensService } from 'src/explodingkittens/explodingkittens.service';
 
 /* ===================== DTOs ===================== */
 import {
@@ -51,7 +52,23 @@ export class MatchMakingController {
     private readonly teamService: TeamService,
     private readonly inviteService: InviteService,
     private readonly userSessionService: UsersSessionService,
+    private readonly explodingKittensService: ExplodingkittensService,
   ) {}
+
+  private async checkUserNotInGameOrMatchmaking(userId: number) {
+    const team = await this.teamService.getUserTeam(userId);
+    if (team) {
+      throw new UnauthorizedException('you are already in a team or matchmaking');
+    }
+    const userSession = this.userSessionService.getUserSession(userId);
+    if (userSession?.roomId != null) {
+      throw new UnauthorizedException('you are already in a game');
+    }
+    const explodingRoomId = this.explodingKittensService.getPlayerRoom(userId);
+    if (explodingRoomId != null) {
+      throw new UnauthorizedException('you are already in a game');
+    }
+  }
 
   @Post('/create-team')
   @ApiBody({
@@ -72,12 +89,8 @@ export class MatchMakingController {
     @Body() body: GameTypeDto,
   ) {
     const userId = user.id;
+    await this.checkUserNotInGameOrMatchmaking(userId);
     const config: TeamDto['config'] = body.game_type === 'football' ? DEFAULT_FOOTBALL_CONFIG : DEFAULT_EXPLOADING_KITTENS_CONFIG;
-    let team = await this.teamService.getUserTeam(user.id);
-    if (team)
-    {
-      return team;
-    }
     return await this.teamService.createTeam(userId, config);
   }
 
@@ -152,6 +165,7 @@ export class MatchMakingController {
     if (!userId) {
       throw new UnauthorizedException('you need to login');
     }
+    await this.checkUserNotInGameOrMatchmaking(userId);
     await this.inviteService.acceptInvite(userId, +teamId);
 
     return { success: true };

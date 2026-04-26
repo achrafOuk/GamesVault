@@ -1,7 +1,6 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Query } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { CurrentUser } from '../auth/decorators/current-user.decorator';
-import { User } from '../users.fake/users.service';
 import { ApiBody, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiParam, ApiQuery, ApiUnauthorizedResponse } from '@nestjs/swagger';
 import { SendMessageDto } from './dto/send-message.dto';
 import { CreateConversationResponseDto } from './dto/create-conversation-response.dto';
@@ -10,6 +9,7 @@ import { SendMessageResponseDto } from './dto/send-message-response.dto';
 import { PaginatedContactsResponseDto, PaginatedChatMessagesResponseDto } from './dto/paginated-chat-responses.dto';
 import { PaginationQueryDto } from '../games/dto/pagination-meta.dto';
 import { PaginatedContact } from './dto/paginated-contact.dto';
+import { User } from 'src/users/entities/user.entity';
 
 @Controller('chat')
 export class ChatController {
@@ -23,12 +23,12 @@ export class ChatController {
     description: 'Target user id',
     example: 5,
   })
-  @ApiCreatedResponse({
+  @ApiOkResponse({
     description: 'Conversation created successfully (empty payload)',
     type: CreateConversationResponseDto,
   })
-  @ApiNotFoundResponse({ description: 'User not found' })
-  @ApiUnauthorizedResponse({ description: 'Unauthorized' })
+  // @ApiNotFoundResponse({ description: 'User not found' })
+  // @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   createNewConversation(
     @CurrentUser() user: Pick<User, 'id'>,
     @Param('userid', ParseIntPipe) userid: number,

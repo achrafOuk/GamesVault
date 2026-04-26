@@ -7,6 +7,10 @@ export class ChatContactResponseDto {
   @ApiProperty({ example: 'John' })
   firstName!: string;
 
+
+  @ApiProperty({ example: 'Doe' })
+  lastName!: string;
+
   @ApiProperty({ example: 'johnny' })
   nickname!: string;
 

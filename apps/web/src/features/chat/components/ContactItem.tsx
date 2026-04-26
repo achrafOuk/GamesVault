@@ -1,9 +1,10 @@
 "use client";
-import { cn } from "@/lib/utils";
-import type { components } from "@/types/api";
-import { dateDifference } from "@/utils/date-difference";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { ProfilePicture } from "@/components/atoms/profile-picture";
+import { cn } from "@/lib/utils";
+import type { components } from "@/types/api";
+import { timeAgo } from "@/utils/date-difference";
 
 export function ContactItem({
 	contact,
@@ -19,32 +20,33 @@ export function ContactItem({
 			href={`/chat/${contact.id}`}
 			key={contact.id}
 			className={cn(
-				`flex flex-row items-center gap-2 p-2 cu`,
+				"flex flex-row items-center gap-2 p-2",
 				Number(chatId) === Number(contact.id)
-					? "bg-primary cursor-default"
+					? "cursor-default bg-primary/40 backdrop-blur-sm"
 					: "hover:bg-white/10",
 			)}
 		>
-			{contact.id}
 			<div>
-				<img
-					src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?fm=jpg&q=60&w=3000&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxzZWFyY2h8Mnx8dXNlciUyMHByb2ZpbGV8ZW58MHx8MHx8fDA%3D"
-					className="rounded-full object-cover w-[70px] "
-					alt="Profile Picture"
+				<ProfilePicture
+					height={56}
+					width={56}
+					src={contact.ProfilePic}
+					alt={`${contact.firstName} ${contact.lastName} - profile picture`}
 				/>
 			</div>
-			<div className="flex flex-col gap-2 w-[calc(100%-56px)]">
+			<div className="flex w-[calc(100%-56px)] flex-col gap-2">
 				<p>
 					{contact.firstName} {contact.lastName}
 				</p>
 				<p>{contact.last_message}</p>
 			</div>
 
-			<div className="flex flex-col gap-2 w-[56px]">
-				<p>{dateDifference(new Date(contact.sendAt || new Date()))}</p>
+			<div className="flex w-[56px] flex-col gap-2">
+				<p>{timeAgo(new Date(contact.sendAt || new Date()))}</p>
 				<p>
+					
 					{contact.isRead != null && !contact.isRead && (
-						<span className=" rounded-full w-[10px] h-[10px] bg-red-500"></span>
+						<span className="h-[10px] w-[10px] rounded-full bg-red-500" />
 					)}
 				</p>
 			</div>

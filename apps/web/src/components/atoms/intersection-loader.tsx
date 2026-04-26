@@ -25,12 +25,12 @@ export function IntersectionLoader({
 
 	if (!hasNextPage)
 		return (
-			<div className="p-4 text-center text-xs text-muted-foreground">
+			<div className="p-4 text-center text-muted-foreground text-xs">
 				No more matches
 			</div>
 		);
 	return (
-		<div ref={ref} className="p-4 text-center text-xs text-muted-foreground">
+		<div ref={ref} className="p-4 text-center text-muted-foreground text-xs">
 			Loading more...
 		</div>
 	);

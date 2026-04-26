@@ -1,20 +1,20 @@
-import { $api } from "@/utils/api";
-import { ContactItem } from "./ContactItem";
-import { useParams, useSearchParams } from "next/navigation";
-import { cn } from "@/lib/utils";
-import { io, type Socket } from "socket.io-client";
+import { type InfiniteData, useQueryClient } from "@tanstack/react-query";
+import { useParams } from "next/navigation";
+import { parseAsString, useQueryState } from "nuqs";
 import { useEffect, useRef } from "react";
-import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import { io, type Socket } from "socket.io-client";
+import { Input } from "@/components/atoms/input";
+import { useDebounce } from "@/hooks/use-debounce";
+import { useObservable } from "@/hooks/use-observable";
+import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
+import { $api } from "@/utils/api";
 import {
-	updateInfiniteItemsCache,
 	type InfiteItemCacheType,
 	type Paginated,
+	updateInfiniteItemsCache,
 } from "@/utils/query-cache-helpers";
-import { useObservable } from "@/hooks/use-observable";
-import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
-import { useDebounce } from "@/hooks/use-debounce";
-import { Input } from "@/components/atoms/input";
+import { ContactItem } from "./ContactItem";
 
 export function FriendsList() {
 	const param = useParams();
@@ -100,32 +100,23 @@ export function FriendsList() {
 		root: null,
 		threshold: 0,
 	});
-	// if (isLoading) return <div>Loading...</div>;
-	// if (isError)
-	// 	return <div>Error: {String(contactsError ?? "Request failed")}</div>;
+
 
 	return (
 		<aside
 			className={cn(
 				currentChatId ? "hidden" : "",
-				`w-full md:w-1/2 h-full p-4 md:flex  flex-col gap-2 border-r border-white/10`,
+				"h-full w-full flex-col gap-2 border-white/10 border-r p-4 md:flex md:w-1/2",
 			)}
 		>
-			<p className="text-white text-2xl font-bold">Messages</p>
+			<p className="font-bold text-2xl text-white">Messages</p>
 			<Input
 				placeholder="Search"
 				value={search}
 				onChange={(e) => setSearch(e.target.value)}
-				className="w-full p-2 rounded-md bg-white/10"
+				className="w-full rounded-md bg-white/10 p-2"
 			/>
-			{/* <input
-				type="text"
-				placeholder="Search"
-				defaultValue={search ?? ""}
-				onChange={(e) => setSearch(e.target.value)}
-				className="w-full p-2 rounded-md bg-white/10"
-			/> */}
-			<section className="flex flex-col  max-h-[500px] overflow-y-auto">
+			<section className="flex max-h-[500px] flex-col overflow-y-auto">
 				{!isLoading &&
 					!isError &&
 					contacts.map((contact) => (
@@ -136,7 +127,7 @@ export function FriendsList() {
 					<div>Error: {String(contactsError ?? "Request failed")}</div>
 				)}
 				{!isFetchingNextPage && !isLoading && !isError && hasNextPage && (
-					<div ref={loadMoreRef}></div>
+					<div ref={loadMoreRef} />
 				)}
 			</section>
 		</aside>

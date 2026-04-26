@@ -136,6 +136,7 @@ export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
 		usersLoading,
 		sendFriendRequest,
 		deleteFriend,
+		startChat,
 	} = useFriendsList({
 		searchQuery: search,
 	});
@@ -190,6 +191,7 @@ export const FriendsTab: React.FC<FriendsTabProps> = ({ c }) => {
 						key={friend.id}
 						friend={friend}
 						onBlock={() => deleteFriend(friend.id)}
+						onMessage={() => startChat(friend.id)}
 					/>
 				))}
 				{(friendsLoading || pendingFriendsListQuery.isLoading) && (

@@ -7,8 +7,6 @@ import {
 import { RemoteSocket } from "socket.io";
 import { gameResult, GamesService } from "../games/games.service";
 import { AchievementCheckerFactory } from "../achievements/checkers/achievement-checker-factory";
-import { check } from "zod";
-import { extend } from "zod/mini";
 import { UserDto } from "../users/dto/user.dto";
 
 export interface User extends Pick<UserDto, "profilePic"> {

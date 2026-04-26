@@ -4,9 +4,8 @@ export class CreateConversationResponseDto {
 	@ApiProperty({
 		description:
 			"Creation result body. Empty because endpoint currently returns no payload.",
-		example: null,
-		nullable: true,
-		required: false,
+		// example: 5,
+		required: true
 	})
-	success: boolean;
+	conversationId!: number;
 }

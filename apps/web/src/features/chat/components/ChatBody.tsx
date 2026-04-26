@@ -1,14 +1,14 @@
-import { useParams } from "next/navigation";
-import { UserHeader } from "./UserHeader";
 import { CircleEllipsis } from "lucide-react";
+import { useParams } from "next/navigation";
 import { ChatMessages } from "./ChatMessages";
+import { UserHeader } from "./UserHeader";
 
 export function ChatBody() {
 	const param = useParams();
 	const chatId = param.id as number | undefined;
 	if (chatId) {
 		return (
-			<div className="flex flex-col gap-2 w-full">
+			<div className="flex w-full flex-col gap-2">
 				<UserHeader chatId={Number(chatId)} />
 				<ChatMessages />
 			</div>
@@ -16,11 +16,11 @@ export function ChatBody() {
 	}
 
 	return (
-		<section className="hidden w-3/4 h-full p-4 md:flex flex-col  items-center gap-4 justify-center">
-			<p className="text-white text-2xl font-bold">
+		<section className="hidden h-full w-3/4 flex-col items-center justify-center gap-4 p-4 md:flex">
+			<p className="font-bold text-2xl text-white">
 				Start a new chat from the friends list
 			</p>
-			<CircleEllipsis className="text-white text-4xl " />
+			<CircleEllipsis className="text-4xl text-white" />
 		</section>
 	);
 }

@@ -72,5 +72,18 @@ services:
     ports:
       - "3001:3001"
 
+  nginx:
+    build:
+      context: .
+      dockerfile: nginx/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - server
+      - web
+    networks:
+      - ft_transcendence
+    ports:
+      - "443:443"
+
 volumes:
   postgres_data:
