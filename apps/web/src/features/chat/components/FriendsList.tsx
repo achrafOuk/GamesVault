@@ -16,6 +16,7 @@ import { useObservable } from "@/hooks/use-observable";
 export function FriendsList() {
 	const param = useParams();
 	const currentChatId = param.id as number | undefined;
+	const limit = 2;
 	// const {
 
 	const {
@@ -31,7 +32,7 @@ export function FriendsList() {
 		"/chat/contacts",
 		{
 			params: {
-				query: { limit: 2 },
+				query: { limit },
 			},
 		},
 		{
@@ -47,7 +48,7 @@ export function FriendsList() {
 	const queryClient = useQueryClient();
 	const contactsQuery = $api.queryOptions("get", "/chat/contacts", {
 		params: {
-			query: { limit: 1 },
+			query: { limit },
 		},
 	});
 	const socketRef = useRef<Socket | null>(null);
@@ -63,6 +64,7 @@ export function FriendsList() {
 		socketRef.current.on(
 			"chat:notifications",
 			(data: components["schemas"]["ContactResponseDto"]) => {
+				console.log("chat:notifications:", data);
 				updateInfiniteItemsCache<components["schemas"]["ContactResponseDto"]>({
 					queryClient,
 					queryKey: contactsQuery.queryKey as readonly unknown[],

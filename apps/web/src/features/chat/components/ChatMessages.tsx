@@ -36,7 +36,6 @@ function Message({
 					isMine ? " bg-[#1C2F8D]" : " bg-white/10",
 				)}
 			>
-				{message.id}
 				<p className="text-sm py-2.5 text-body">{message.content}</p>
 				<span className="text-sm text-body">
 					{timeAgo(new Date(message.sendAt))}
@@ -75,60 +74,6 @@ function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 	return { messages, messagesQueryKey };
 }
 
-// const useObserveNewMessages = ({
-// 	messages,
-// 	queryClient,
-// 	messagesQueryKey,
-// 	chatId,
-// 	limit,
-// }: {
-// 	messages: ReturnType<typeof useMessages>["messages"];
-// 	queryClient: QueryClient;
-// 	messagesQueryKey: QueryKey;
-// 	chatId: number;
-// 	limit: number;
-// }) => {
-// 	useEffect(() => {
-// 		if (messages.isLoading || messages.isError) return;
-// 		const s = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/chat`, {
-// 			withCredentials: true,
-// 			transports: ["websocket", "polling"],
-// 		});
-// 		s.emit("chat:join-room", Number(chatId));
-// 		s.on(
-// 			"chat:new_message",
-// 			(data: components["schemas"]["ChatMessageResponseDto"]) => {
-// 				const oldData =
-// 					queryClient.getQueryData<
-// 						InfiniteData<
-// 							components["schemas"]["PaginatedChatMessagesResponseDto"]
-// 						>
-// 					>(messagesQueryKey);
-// 				if (!oldData) return;
-// 				updateInfiniteItemsCache({
-// 					queryClient,
-// 					queryKey: messagesQueryKey,
-// 					oldData,
-// 					item: data,
-// 					index: "last",
-// 					limit,
-// 				});
-// 			},
-// 		);
-// 		// if (!s) setSocket(s);
-// 		return () => {
-// 			s.disconnect();
-// 		};
-// 	}, [
-// 		messages.isLoading,
-// 		messages.isError,
-// 		chatId,
-// 		messagesQueryKey,
-// 		queryClient,
-// 		limit,
-// 	]);
-// };
-
 function onNewMessage(
 	data: components["schemas"]["ChatMessageResponseDto"],
 	queryClient: QueryClient,
@@ -146,7 +91,7 @@ function onNewMessage(
 		queryKey: messagesQueryKey,
 		oldData,
 		item: data,
-		index: "last",
+		index: "first",
 		limit,
 	});
 }
@@ -236,7 +181,9 @@ export function ChatMessages() {
 				ref={scrollContainerRef}
 			>
 				{messages.isFetchingNextPage ? (
-					<div className="text-sm text-white/70 py-2">Loading more...</div>
+					<div className="text-sm text-white/70 py-2 mx-auto">
+						Loading more...
+					</div>
 				) : (
 					<div ref={loadMoreRef} className="h-3 w-full" />
 				)}
