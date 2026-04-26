@@ -2309,6 +2309,8 @@ export interface operations {
                 page?: number;
                 /** @description Page size, default 20, max 100 */
                 limit?: number;
+                /** @description Search contacts by nickname, first name, or last name */
+                search?: string;
             };
             header?: never;
             path?: never;

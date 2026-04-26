@@ -9,6 +9,7 @@ import { ChatContactResponseDto } from './dto/chat-contact-response.dto';
 import { SendMessageResponseDto } from './dto/send-message-response.dto';
 import { PaginatedContactsResponseDto, PaginatedChatMessagesResponseDto } from './dto/paginated-chat-responses.dto';
 import { PaginationQueryDto } from '../games/dto/pagination-meta.dto';
+import { PaginatedContact } from './dto/paginated-contact.dto';
 
 @Controller('chat')
 export class ChatController {
@@ -57,10 +58,16 @@ export class ChatController {
     type: Number,
     description: 'Page size, default 20, max 100',
   })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    type: String,
+    description: 'Search contacts by nickname, first name, or last name',
+  })
   @ApiUnauthorizedResponse({ description: 'Unauthorized' })
   async getContacts(
     @CurrentUser() user: Pick<User, 'id'>,
-    @Query() query: PaginationQueryDto,
+    @Query() query: PaginatedContact,
   )
   {
     return this.chatService.getContacts(user, query);

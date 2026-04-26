@@ -1,10 +1,11 @@
 import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { User } from '../users/entities/user.entity';
-import { Repository } from 'typeorm';
+import { Brackets, Repository, type SelectQueryBuilder } from 'typeorm';
 import { Chat } from './entity/chat.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Message } from './entity/message.entity';
 import type { PaginationQueryDto } from '../games/dto/pagination-meta.dto';
+import type { PaginatedContact } from './dto/paginated-contact.dto';
 import type {
   PaginatedChatMessagesResponseDto,
   PaginatedContactsResponseDto,
@@ -88,17 +89,46 @@ export class ChatService {
 
   async getContacts(
     currentUser: Pick<User, 'id'>,
-    query: PaginationQueryDto,
+    query: PaginatedContact,
   ): Promise<PaginatedContactsResponseDto> 
   {
     const page = query.page ?? 1;
     const limit = query.limit ?? 20;
     const skip = (page - 1) * limit;
+    const search = query.search?.trim();
+    const searchPattern = search ? `%${search}%` : undefined;
+    const applyContactSearchFilter = (qb: SelectQueryBuilder<Chat>) => {
+      if (!searchPattern) {
+        return qb;
+      }
 
-    const total = await this.chatRepository
+      return qb.andWhere(
+        new Brackets((where) => {
+          where.where(
+            `CASE WHEN u1.id = :id THEN u2."nickname" ELSE u1."nickname" END ILIKE :search`,
+          ).orWhere(
+            `CASE WHEN u1.id = :id THEN u2."firstName" ELSE u1."firstName" END ILIKE :search`,
+          ).orWhere(
+            `CASE WHEN u1.id = :id THEN u2."lastName" ELSE u1."lastName" END ILIKE :search`,
+          );
+        }),
+      )
+      .setParameters({'search': searchPattern, id: currentUser.id});
+    };
+
+    const totalQuery = applyContactSearchFilter(this.chatRepository
       .createQueryBuilder('c')
-      .where('c.user1 = :id or c.user2 = :id', { id: currentUser.id })
-      .getCount();
+      .innerJoin('c.user1', 'u1')
+      .innerJoin('c.user2', 'u2')
+      .where(
+        new Brackets((where) => {
+          where
+            .where('c.user1Id = :id', { id: currentUser.id })
+            .orWhere('c.user2Id = :id', { id: currentUser.id });
+        }),
+      ));
+
+    const total = await totalQuery.getCount();
 
     const buildQuery = (field:string, alias:string, id:number) => {
       const result = `
@@ -110,7 +140,7 @@ export class ChatService {
       return result;
     }
 
-    const conversations = await this.chatRepository
+    const contactsQuery = applyContactSearchFilter(this.chatRepository
     .createQueryBuilder('c')
     .innerJoin('c.user1', 'u1')
     .innerJoin('c.user2', 'u2')
@@ -161,14 +191,22 @@ export class ChatService {
         .limit(1),
       'isRead'
     )
-    .where('c.user1 = :id or c.user2 = :id', { id: currentUser.id })
+    .where(
+      new Brackets((where) => {
+        where
+          .where('c.user1Id = :id', { id: currentUser.id })
+          .orWhere('c.user2Id = :id', { id: currentUser.id });
+      }),
+    )
     .orderBy(
       `(SELECT m.created_at FROM messages m WHERE m.chat_id = c.chat_id ORDER BY m.created_at DESC LIMIT 1)`,
       "DESC"
     )
     .offset(skip)
     .limit(limit)
-    .setParameter('id', currentUser.id)
+    .setParameter('id', currentUser.id));
+
+    const conversations = await contactsQuery
     // .orderBy('m.created', 'DESC')
     .getRawMany();
     return {
