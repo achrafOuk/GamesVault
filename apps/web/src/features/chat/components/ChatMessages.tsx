@@ -3,11 +3,21 @@
 import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
+import { useObservable } from "@/hooks/use-observable";
+import { updateInfiniteItemsCache } from "@/utils/query-cache-helpers";
 import { useParams } from "next/navigation";
 import { WriteBox } from "./WriteBox";
-import { useEffect, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { io, type Socket } from "socket.io-client";
+import type { InfiniteData } from "@tanstack/react-query";
 import { useQueryClient } from "@tanstack/react-query";
+import { timeAgo } from "@/utils/date-difference";
 
 // const formatMessage = (message: any): components["schemas"]["ChatMessageResponseDto"] => {
 // 	return {
@@ -39,34 +49,57 @@ function Message({
 			>
 				<p className="text-sm py-2.5 text-body">{message.content}</p>
 				<span className="text-sm text-body">
-					{new Date(message.sendAt).toLocaleTimeString()}
+					{timeAgo(new Date(message.sendAt))}
+					{/* {new Date(message.sendAt).toLocaleTimeString()} */}
 				</span>
 			</div>
 		</div>
 	);
 }
 
-export function ChatMessages() {
-	const param = useParams();
-	const chatId = param.id as number | undefined;
-
+function useMessages({ chatId, limit }: { chatId: number; limit: number }) {
 	const messagesListParams = {
 		params: {
 			path: { chatId: Number(chatId) },
-			query: { page: 1, limit: 100 },
+			query: { page: 1, limit },
 		},
 	};
-	const messagesQuery = $api.queryOptions(
+	const messagesQueryKey = $api.queryOptions(
 		"get",
 		"/chat/messages/{chatId}",
 		messagesListParams,
-	);
-	const messages = $api.useQuery(
+	).queryKey;
+	const messages = $api.useInfiniteQuery(
 		"get",
 		"/chat/messages/{chatId}",
 		messagesListParams,
+		{
+			pageParamName: "page",
+			initialPageParam: 1,
+			getNextPageParam: (lastPage) => {
+				const { page, totalPages } = lastPage.meta;
+				console.log("lastPage:", page, totalPages);
+				return page < totalPages ? page + 1 : undefined;
+			},
+		},
 	);
+	return { messages, messagesQueryKey };
+}
+
+export function ChatMessages() {
+	const param = useParams();
+	const chatId = param.id as number | undefined;
+	const limit = 10;
+
+	const { messages, messagesQueryKey } = useMessages({
+		chatId: Number(chatId),
+		limit,
+	});
 	const queryClient = useQueryClient();
+	const loadMoreRef = useObservable({
+		hasNextPage: Boolean(messages.hasNextPage),
+		fetchNextPage: messages.fetchNextPage,
+	});
 
 	// const socketRef = useRef<Socket | null>(null);
 	const [socket, setSocket] = useState<Socket | null>(null);
@@ -80,32 +113,25 @@ export function ChatMessages() {
 		s.on(
 			"chat:new_message",
 			(data: components["schemas"]["ChatMessageResponseDto"]) => {
-				queryClient.setQueryData(
-					messagesQuery.queryKey,
-					(
-						old:
-							| components["schemas"]["PaginatedChatMessagesResponseDto"]
-							| undefined,
-					) => {
-						if (!old) return old;
-						const total = old.meta.total + 1;
-						const { limit } = old.meta;
-						return {
-							...old,
-							data: [...old.data, data],
-							meta: {
-								...old.meta,
-								total,
-								totalPages:
-									limit > 0 ? Math.ceil(total / limit) : 0,
-							},
-						};
-					},
-				);
+				const oldData =
+					queryClient.getQueryData<
+						InfiniteData<
+							components["schemas"]["PaginatedChatMessagesResponseDto"]
+						>
+					>(messagesQueryKey);
+				if (!oldData) return;
+				updateInfiniteItemsCache({
+					queryClient,
+					queryKey: messagesQueryKey,
+					oldData,
+					item: data,
+					index: "last",
+					limit,
+				});
 				console.log("chat:new_message:", data);
 			},
 		);
-		setSocket(s);
+		if (!s) setSocket(s);
 		return () => {
 			s.disconnect();
 		};
@@ -113,22 +139,45 @@ export function ChatMessages() {
 		messages.isLoading,
 		messages.isError,
 		chatId,
-		messagesQuery.queryKey,
+		messagesQueryKey,
 		queryClient,
 	]);
+	const bottomRef = useRef<HTMLDivElement | null>(null);
+	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+	useLayoutEffect(() => {
+		bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+		const container = scrollContainerRef.current;
+		if (container) {
+			container.scrollTop = container.scrollHeight - container.clientHeight;
+		}
+	}, []);
 
-	if (messages.isLoading || !socket) return <div>Loading...</div>;
+	if (messages.isLoading) return <div>Loading...</div>;
 	if (messages.isError)
-		return (
-			<div>Error: {String(messages.error ?? "Request failed")}</div>
-		);
+		return <div>Error: {String(messages.error ?? "Request failed")}</div>;
+	// reverse the messages to show the latest messages at the bottom
+	const flatMessages =
+		messages.data?.pages
+			.slice()
+			.reverse()
+			.flatMap((page) => page.data) ?? [];
 
 	return (
 		<div>
-			<div className="flex flex-col gap-2 w-full p-2 max-h-[72vh] h-[72vh] overflow-y-auto scrollbar">
-				{messages.data?.data.map((message) => {
+			<div
+				className="flex flex-col gap-2 w-full p-2 max-h-[72vh] h-[72vh] overflow-y-auto scrollbar"
+				ref={scrollContainerRef}
+			>
+				{messages.isFetchingNextPage ? (
+					<div className="text-sm text-white/70 py-2">Loading more...</div>
+				) : (
+					<div ref={loadMoreRef} className="h-3 w-full" />
+				)}
+
+				{flatMessages.map((message) => {
 					return <Message key={message.id} message={message} />;
 				})}
+				<div ref={bottomRef} />
 			</div>
 			<div className="border-t border-white/10 p-2">
 				<WriteBox socket={socket as Socket} />

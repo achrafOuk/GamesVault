@@ -30,3 +30,20 @@ export const dateDifference = (dateInput: Date | string | number): string => {
 
 	return targetDate.toLocaleDateString();
 };
+
+export const timeAgo = (date: Date): string => {
+	const now = new Date();
+	const diffMs = now.getTime() - date.getTime();
+	const msMin = 60 * 1000;
+	const msHour = msMin * 60;
+	const msDay = msHour * 24;
+	const msMon = msDay * 30;
+	const msYr = msDay * 365;
+
+	if (diffMs < msMin) return `${Math.round(diffMs / 1000)}s ago`;
+	if (diffMs < msHour) return `${Math.round(diffMs / msMin)}min ago`;
+	if (diffMs < msDay) return `${Math.round(diffMs / msHour)}h ago`;
+	if (diffMs < msMon) return `${Math.round(diffMs / msDay)} days ago`;
+	if (diffMs < msYr) return `${Math.round(diffMs / msMon)} months ago`;
+	return `${Math.round(diffMs / msYr)} years ago`;
+};

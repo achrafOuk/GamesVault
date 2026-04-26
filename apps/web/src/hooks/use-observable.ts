@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 
 interface UseObservableParams {
 	hasNextPage: boolean;
-	fetchNextPage: () => void | Promise<any>;
+	fetchNextPage: () => Promise<any>;
 	root?: Element | null;
 	rootMargin?: string;
 	threshold?: number | number[];
