@@ -116,16 +116,6 @@ const NotificationsScrollable = () => {
 			return;
 		}
 		eventSource.onmessage = (event) => {
-			// const new_notification = JSON.parse(event.data);
-			// // add new notification to query cache
-			// updateInfiniteItemsCache(
-			// 	queryClient,
-			// 	notificationsQuery.queryKey,
-			// 	notificationsData,
-			// 	new_notification,
-			// 	"first",
-			// 	limit,
-			// );
 			queryClient.invalidateQueries({
 				queryKey: notificationsQuery.queryKey,
 			});
@@ -241,25 +231,14 @@ export const Header: React.FC<HeaderProps> = ({
 					</span>
 					<div className="relative" ref={menuRef}>
 						<NotificationBadge count={notificationCounter} />
-						{profilePic ? (
-							<Image
-								src={profilePic}
-								alt={nickname}
-								width={44}
-								height={44}
-								className="rounded-full object-cover"
-								onClick={() => toggleNotifications()}
-							/>
-						) : (
-							<Image
-								src="/header/profile default header.jpg"
-								alt="Default avatar"
-								width={44}
-								height={44}
-								className="rounded-full object-cover"
-								onClick={() => toggleNotifications()}
-							/>
-						)}
+						<Image
+							src={profilePic as string}
+							alt={nickname}
+							width={44}
+							height={44}
+							className="rounded-full object-cover"
+							onClick={() => toggleNotifications()}
+						/>
 						{openNotifications && <NotificationsScrollable />}
 					</div>
 				</div>

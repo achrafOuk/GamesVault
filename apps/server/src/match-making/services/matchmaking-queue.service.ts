@@ -145,10 +145,7 @@ export class MatchmakingQueueService {
 				//////console.log('room:', result.roomId);
 			}
 			return result;
-		} catch (e: unknown) {
-			console.error("----------------------------");
-			console.error("match making:", e);
-			console.error("----------------------------");
+		} catch {
 			return null;
 		}
 	}

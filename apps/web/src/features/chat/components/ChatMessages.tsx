@@ -5,6 +5,7 @@ import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { useObservable } from "@/hooks/use-observable";
 import { useParams } from "next/navigation";
+import { ChatMessagesSkeleton } from "./chat-skeletons";
 import { WriteBox } from "./WriteBox";
 import { useLayoutEffect, useRef } from "react";
 import { timeAgo } from "@/utils/date-difference";
@@ -106,7 +107,7 @@ export function ChatMessages() {
 		container.scrollTop = container.scrollHeight - container.clientHeight;
 	}, [flatMessages]);
 
-	if (messages.isLoading) return <div>Loading...</div>;
+	if (messages.isLoading) return <ChatMessagesSkeleton />;
 	if (messages.isError)
 		return <div>Error: {String(messages.error ?? "Request failed")}</div>;
 

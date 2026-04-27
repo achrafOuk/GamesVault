@@ -1,5 +1,6 @@
 import { ProfilePicture } from "@/components/atoms/profile-picture";
 import { $api } from "@/utils/api";
+import { UserHeaderSkeleton } from "./chat-skeletons";
 
 export function UserHeader({ chatId }: { chatId: number }) {
 	const {
@@ -11,7 +12,7 @@ export function UserHeader({ chatId }: { chatId: number }) {
 			path: { chatId },
 		},
 	});
-	if (isLoading) return <div>Loading...</div>;
+	if (isLoading) return <UserHeaderSkeleton />;
 	if (isError) return <div>Unexcpedted error</div>;
 	console.log(chat);
 	return (

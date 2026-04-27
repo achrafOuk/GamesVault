@@ -1,19 +1,13 @@
 "use client";
 
-import type { components } from "@/types/api";
-import { $api } from "@/utils/api";
-import { dateDifference } from "@/utils/date-difference";
-import { CircleEllipsis } from "lucide-react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
-import { FriendsList } from "./components/FriendsList";
+// biome-ignore assist/source/organizeImports: whatever
 import { ChatBody } from "./components/ChatBody";
-import { useEffect } from "react";
+import { ContactsdsList } from "./components/ContactsList";
 
 export function ChatComponent() {
 	return (
 		<main className="flex flex-row h-full">
-			<FriendsList />
+			<ContactsdsList />
 			<ChatBody />
 		</main>
 	);

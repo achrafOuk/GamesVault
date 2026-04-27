@@ -14,9 +14,11 @@ import {
 	updateInfiniteItemsCache,
 } from "@/utils/query-cache-helpers";
 import { ContactItem } from "./ContactItem";
+import { ContactsListSkeleton } from "./chat-skeletons";
 import { useSocketEmit, useSocketEvent } from "@/hooks/use-socket-event";
 
-export function FriendsList() {
+
+export function ContactsdsList() {
 	const param = useParams();
 	const currentChatId = param.id as number | undefined;
 	const [search, setSearch] = useQueryState(
@@ -67,7 +69,6 @@ export function FriendsList() {
 		"chat",
 		"chat:notifications",
 		(data: components["schemas"]["ContactResponseDto"]) => {
-			console.log("chat:notifications:", data);
 			updateInfiniteItemsCache<components["schemas"]["ContactResponseDto"]>({
 				queryClient,
 				queryKey: contactsQuery.queryKey as readonly unknown[],
@@ -113,7 +114,7 @@ export function FriendsList() {
 					contacts.map((contact) => (
 						<ContactItem key={contact.id} contact={contact} />
 					))}
-				{isLoading && <div>Loading...</div>}
+				{isLoading && <ContactsListSkeleton />}
 				{isError && (
 					<div>Error: {String(contactsError ?? "Request failed")}</div>
 				)}
