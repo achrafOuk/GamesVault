@@ -4,6 +4,8 @@ import { IntersectionLoader } from "@/components/atoms/intersection-loader";
 import type { GameTypeQuery } from "@/features/game/constants";
 import { useHistory } from "../hooks/use-history";
 import { HistoryTabSkeleton } from "./history-tab-skeleton";
+import { unknown } from "zod";
+import type { components } from "@/types/api";
 
 export const StatCard = ({
 	icon: Icon,
@@ -27,6 +29,11 @@ interface HistoryTabProps {
 	game: GameTypeQuery;
 	userId: number;
 }
+
+type UserFootballGameHistoryRowDto =
+	components["schemas"]["UserFootballGameHistoryRowDto"];
+type UserExplodingKittensGameHistoryRowDto =
+	components["schemas"]["UserExplodingKittensGameHistoryRowDto"];
 
 export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 	const {
@@ -105,41 +112,51 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 							No matches played yet.
 						</div>
 					) : (
-						// biome-ignore lint/suspicious/noExplicitAny: <union types>
-						matches.map((match: any) => {
-							const isWin = match.isWinner;
-							return (
-								<div
-									key={match.id}
-									className="grid grid-cols-4 items-center border-white/5 border-b p-3 text-sm transition-colors hover:bg-white/5"
-								>
-									<div className="text-muted-foreground">
-										{new Date(match.match_date).toLocaleDateString()}
+						matches.map(
+							(
+								match:
+									| UserFootballGameHistoryRowDto
+									| UserExplodingKittensGameHistoryRowDto,
+							) => {
+								const m = match as UserFootballGameHistoryRowDto;
+								const match_result = m.result;
+								// const result:string = "isWinner" in match ? match.game_results : match.result === "winner";
+								return (
+									<div
+										key={match.id}
+										className="grid grid-cols-4 items-center border-white/5 border-b p-3 text-sm transition-colors hover:bg-white/5"
+									>
+										<div className="text-muted-foreground">
+											{new Date(match.match_date).toLocaleDateString()}
+										</div>
+										<div>
+											<span
+												className={`inline-flex rounded-sm px-2 py-0.5 font-bold text-[10px] ${
+													match_result === "winner"
+														? "bg-green-500/20 text-green-400"
+														: match_result === "draw"
+															? "bg-purple-500/20 text-purple-400"
+															: "bg-red-500/20 text-red-400"
+												}`}
+											>
+												{m.result}
+											</span>
+										</div>
+										<div className="font-mono">
+											{`${m.blueScore} - ${m.redScore}`}
+											{/* {m.blueScore !== undefined
+											? `${m.blueScore} - ${m.redScore}`
+											: m.result !== undefined
+												? `Score: ${match.result}`
+												: "-"} */}
+										</div>
+										<div className="text-right text-muted-foreground text-xs uppercase">
+											{game}
+										</div>
 									</div>
-									<div>
-										<span
-											className={`inline-flex rounded-sm px-2 py-0.5 font-bold text-[10px] ${
-												isWin
-													? "bg-green-500/20 text-green-400"
-													: "bg-red-500/20 text-red-400"
-											}`}
-										>
-											{isWin ? "VICTORY" : "DEFEAT"}
-										</span>
-									</div>
-									<div className="font-mono">
-										{match.blueScore !== undefined
-											? `${match.blueScore} - ${match.redScore}`
-											: match.score !== undefined
-												? `Score: ${match.score}`
-												: "-"}
-									</div>
-									<div className="text-right text-muted-foreground text-xs uppercase">
-										{game}
-									</div>
-								</div>
-							);
-						})
+								);
+							},
+						)
 					)}
 					{matches.length > 0 && (
 						<IntersectionLoader
