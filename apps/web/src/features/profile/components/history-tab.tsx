@@ -5,6 +5,7 @@ import type { GameTypeQuery } from "@/features/game/constants";
 import { useHistory } from "../hooks/use-history";
 import { HistoryTabSkeleton } from "./history-tab-skeleton";
 import type { components } from "@/types/api";
+import type { ProfileGameStats } from "@/features/game/types";
 
 export const StatCard = ({
 	icon: Icon,
@@ -117,38 +118,15 @@ const MatchesHistory = ({
 	);
 };
 
-export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
-	const {
-		history,
-		historyLoading,
-		gameStats,
-		gameStatsLoading,
-		fetchNextPage,
-		hasNextPage,
-	} = useHistory({
-		game,
-		userId: userId,
-	});
-
-	if (historyLoading || gameStatsLoading) {
-		return <HistoryTabSkeleton />;
-	}
-
-	const stats = gameStats;
-	const played = stats?.played || 0;
-	const wins = stats?.win || 0;
-	const losses = stats?.loss || 0;
-	const mvps = (stats?.mvp as number | undefined) ?? "N/A";
+const GameStats = ({ stats }: { stats: ProfileGameStats }) => {
+	const played = stats.played || 0;
+	const wins = stats.win || 0;
+	const losses = stats.loss || 0;
 	const winRate = played > 0 ? Math.round((wins / played) * 100) : 0;
-	const matches = history?.pages.flatMap((page) => page.data) || [];
 
-	return (
-		<div className="flex flex-col gap-6 pt-4">
-			<h3 className="flex items-center gap-2 font-bold uppercase">
-				<Swords className="h-5 w-5" /> Game Statistics
-			</h3>
-
-			{/* Top 4 Stat Cards */}
+	if (stats.game_type === "football") {
+		const mvps = stats.mvp;
+		return (
 			<div className="grid grid-cols-2 gap-4 md:grid-cols-4">
 				<StatCard
 					icon={TrendingUp}
@@ -175,7 +153,59 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
 					iconColor="text-amber-400"
 				/>
 			</div>
+		);
+	}
+	return (
+		<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+			<StatCard
+				icon={TrendingUp}
+				label="Win Rate"
+				value={`${winRate}%`}
+				iconColor="text-blue-400"
+			/>
+			<StatCard
+				icon={Trophy}
+				label="Wins"
+				value={wins}
+				iconColor="text-green-500"
+			/>
+			<StatCard
+				icon={XCircle}
+				label="Losses"
+				value={losses}
+				iconColor="text-red-500"
+			/>
+		</div>
+	);
+};
 
+export const HistoryTab: React.FC<HistoryTabProps> = ({ game, userId }) => {
+	const {
+		history,
+		historyLoading,
+		gameStats,
+		gameStatsLoading,
+		fetchNextPage,
+		hasNextPage,
+	} = useHistory({
+		game,
+		userId: userId,
+	});
+
+	if (historyLoading || gameStatsLoading) {
+		return <HistoryTabSkeleton />;
+	}
+
+	const stats = gameStats;
+	const matches = history?.pages.flatMap((page) => page.data) || [];
+
+	return (
+		<div className="flex flex-col gap-6 pt-4">
+			<h3 className="flex items-center gap-2 font-bold uppercase">
+				<Swords className="h-5 w-5" /> Game Statistics
+			</h3>
+
+			{stats && <GameStats stats={stats} />}
 			<h3 className="mt-2 flex items-center gap-2 font-bold uppercase">
 				Match History
 			</h3>
