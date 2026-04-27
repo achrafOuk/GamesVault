@@ -204,11 +204,14 @@ export const Header: React.FC<HeaderProps> = ({
 		"post",
 		"/notifications/read",
 	);
+	const notificationsQuery = $api.queryOptions("get", "/notifications");
+	const queryClient = useQueryClient();
 
 	async function toggleNotifications() {
 		setOpenNotifications((_) => !openNotifications);
 		if (openNotifications) {
 			await markAllAsRead({});
+			queryClient.invalidateQueries({ queryKey: notificationsQuery.queryKey });
 		}
 		setNotificationCounter("0");
 	}

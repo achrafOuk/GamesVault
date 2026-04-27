@@ -106,8 +106,6 @@ export class AchievementsService {
             )
             .orIgnore()
             .execute();
-        // await this.insertUserAchievements();
-        //const f_achievements = await this.achievements.find({});
     }
 
     async getUserAchievemnts(

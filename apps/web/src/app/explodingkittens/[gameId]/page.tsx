@@ -231,8 +231,6 @@ type WaitingForPlayOrNotNopeButton = {
 
 export default function ExplotionKittens() {
 	const param = useParams();
-	const gameId = param.gameId as string;
-	// const mounted = useRef<boolean>(false);
 	const socket = useRef<Socket | null>(null);
 	const [opponents, setOpponents] = useState<PlayerClient[]>([]);
 	const [gameState, setGameState] = useState<
@@ -342,20 +340,21 @@ export default function ExplotionKittens() {
 		});
 
 		socket.current.on("game:update", (data: any) => {
-			// setOpponents(data.opponents);
-			setGameState(data.status);
-			setDeck(data.deck);
-			setIsPlayerTurn(data.player.isTurn);
-			setPlayer(data.player);
-			setDiscard(data.discard);
-			if (data.status === "ongoing") setGameReady(true);
-			if (data.player?.status === "waiting_for_favor_card") setAction("favor");
+			setOpponents(() => data.opponents ?? []);
+			setGameState(() => data.status);
+			setDeck(() => data.deck);
+			setIsPlayerTurn(() => data.player.isTurn);
+			setPlayer(() => data.player);
+			setDiscard(() => data.discard);
+			if (data.status === "ongoing") setGameReady(() => true);
+			if (data.player?.status === "waiting_for_favor_card")
+				setAction(() => "favor");
 			else if (data.player?.status === "select_card_to_give")
-				setAction("give_card");
+				setAction(() => "give_card");
 			else if (data.player?.status === "waiting_for_play_or_not_nope_button")
-				setAction("select_nope_card_or_not");
+				setAction(() => "select_nope_card_or_not");
 			else if (data.player?.status === "waiting_for_player_response")
-				setAction("nope_waiting_others");
+				setAction(() => "nope_waiting_others");
 			else if (
 				data.player?.status === "thinking" ||
 				data.player?.status === "waiting"
