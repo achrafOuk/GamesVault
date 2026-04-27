@@ -7,18 +7,21 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    container_name: ft_transcendence_db
     networks:
       - ft_transcendence
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Renamed from `postgres_data` so existing clusters with the wrong DB name
+      # do not keep blocking—Compose will create a new volume and re-run init.
+      - ft_transcendence_pgdata:/var/lib/postgresql/data
     expose:
       - "5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -29,6 +32,7 @@ services:
       context: .
       dockerfile: apps/server/Dockerfile
     restart: unless-stopped
+    container_name: ft_transcendence_server
     networks:
       - ft_transcendence
     depends_on:
@@ -37,19 +41,19 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3000
-      HOSTNAME: "0.0.0.0"
-      # Database
-      DB_HOST: db
+      HOSTcontainer_name: "0.0.0.0"
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_CALLBACK_URL: ${GOOGLE_CALLBACK_URL}
       FRONTEND_URL: ${FRONTEND_URL}
-      DB_PORT: 5432
+      # Database
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
       DB_USER: ${DB_USER}
       DB_PASSWORD: ${DB_PASSWORD}
-      DB_NAME: ${DB_DB}
+      DB_NAME: ${DB_NAME}
       DB_SSL: ${DB_SSL}
-      # Auth
+            # Auth
       JWT_SECRET: ${JWT_SECRET}
       # CORS
       CORS_ORIGIN: ${CORS_ORIGIN}
@@ -64,6 +68,8 @@ services:
       args:
         NEXT_PUBLIC_SERVER_URL: ${NEXT_PUBLIC_SERVER_URL}
         NEXT_PUBLIC_SOCKET_SERVER: ${NEXT_PUBLIC_SOCKET_SERVER}
+
+    container_name: ft_transcendence_web
     restart: unless-stopped
     depends_on:
       - server
@@ -72,12 +78,13 @@ services:
     environment:
       NODE_ENV: production
       PORT: 3001
-      HOSTNAME: "0.0.0.0"
+      HOSTcontainer_name: "0.0.0.0"
       INTERNAL_SERVER_URL: "http://server:3000"
     expose:
       - "3001"
 
   nginx:
+    container_name: ft_transcendence_nginx
     build:
       context: .
       dockerfile: nginx/Dockerfile
@@ -91,4 +98,4 @@ services:
       - "443:443"
 
 volumes:
-  postgres_data:
+  ft_transcendence_pgdata:
