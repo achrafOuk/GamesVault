@@ -12,10 +12,10 @@ class SocketManager {
 	 */
 	public connect(namespace: string): Socket | null {
 		// Don't connect if there's no auth token
-		const token = tokenStorage.get();
-		if (!token) {
-			return null;
-		}
+		// const token = tokenStorage.get();
+		// if (!token) {
+		// 	return null;
+		// }
 
 		// Return existing connection if it exists
 		if (this.sockets.has(namespace)) {
@@ -24,11 +24,8 @@ class SocketManager {
 		}
 		// Create new connection
 		const socket = io(`${process.env.NEXT_PUBLIC_SOCKET_SERVER}/${namespace}`, {
-			transports: ["websocket"],
+			transports: ["websocket", "polling"],
 			withCredentials: true,
-			auth: {
-				token: tokenStorage.get(),
-			},
 			reconnection: true,
 			reconnectionAttempts: 2,
 			reconnectionDelay: 1000,

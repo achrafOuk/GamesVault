@@ -11,6 +11,7 @@ import {
 import { useMatchmakeStore } from "../stores/use-matchmake";
 import type { Team } from "../types";
 import { TEAM_QUERY_OPTIONS } from "./team-query-utils";
+import { updateItem } from "@/utils/query-cache-helpers";
 
 export const useGameOptions = (game: GameTypeQuery) => {
 	const router = useRouter();
@@ -31,7 +32,7 @@ export const useGameOptions = (game: GameTypeQuery) => {
 			meta: {
 				invalidatesQueries: [TEAM_QUERY_OPTIONS.queryKey as readonly string[]],
 			},
-			onSuccess: (data) => {
+			onSuccess: (data: Team) => {
 				setTeamId(data.id);
 				joinRoomNamespace("matchmaking", `team-${data.id}`);
 				setConfig(data.config);
@@ -71,7 +72,7 @@ export const useGameOptions = (game: GameTypeQuery) => {
 		return useMatchmakeStore.subscribe(
 			(states) => states.config,
 			(config, prevConfig) => {
-				if (teamId && config && !areObjectsEqual(config, prevConfig)) {
+				if (teamId !== null && config && !areObjectsEqual(config, prevConfig)) {
 					update({
 						params: { path: { teamId: teamId } },
 						body: { config },
