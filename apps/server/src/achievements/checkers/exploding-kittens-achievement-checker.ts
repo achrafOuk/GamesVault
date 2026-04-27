@@ -9,10 +9,6 @@ import Achievement from "../entities/achievements.entity";
 import { User } from "../../users/entities/user.entity";
 import { NotificationsService } from "src/notifications/notifications.service";
 
-/**
- * Evaluates Exploding Kittens achievements (seed: play/win counts on
- * {@link UsersGameProfile} for {@link GameType.EXPLODING_GAME}).
- */
 @Injectable()
 export class ExplodingKittensAchievementChecker implements IachievementChecker {
 	constructor(
@@ -48,7 +44,7 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 	}
 
 	private checkAchievement(count: number, achievement: Achievement): boolean {
-		return count >= achievement.condition;
+		return count === achievement.condition ;
 	}
 
 	async updateCounter(userId:number, achievementId: number, count:number)
@@ -66,25 +62,19 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 	}
 
 	async checkAchievements(usersId: number[]): Promise<void> {
-		console.log("[ExplodingKittensChecker] checkAchievements start", { usersId });
 		const achievements = await this.loadAchievements();
-
 		for (const userId of usersId) {
 			const userStats = await this.loadUserStats(userId);
 			if (!userStats) {
-				console.log("[ExplodingKittensChecker] skip user — no EK game profile", {
-					userId,
-				});
 				continue;
 			}
-			console.log('user stats:', userStats);
+			// console.log('user stats:', userStats);
 
 			const user = await this.userRepository.findOne({
 				where: { id: userId },
 			});
 			if (!user)
 			{
-				console.log("[ExplodingKittensChecker] user not found", { userId });
 				continue;
 			}
 			for (const achievement of achievements) {
@@ -108,20 +98,13 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 						stat,
 						achievement,
 				);
-				if (check) {
-					await this.userAchievementRepository
-						.createQueryBuilder()
-						.update()
-						.set({ obtiened_at: new Date() })
-						.where("user_id = :userId", { userId })
-						.andWhere("achievement_id = :achievementId", {
-							achievementId: achievement.id,
-						})
-						.execute();
-						console.log("[ExplodingKittensChecker] granted", {
-							nickname: user.nickname,
-							achievement: achievement.name,
-					    });
+				const UserAchievement = await this.userAchievementRepository
+				.findOne({
+					where: { user: user , achievement: achievement}
+				});
+				if (check && UserAchievement && UserAchievement.obtiened_at != null) {
+					UserAchievement.obtiened_at = new Date();
+					await this.userAchievementRepository.save(UserAchievement);
 					await this.notificationsService.createNotificationAndNotitify(
 						userId,
 						"NEW_ACHIEVEMENT",

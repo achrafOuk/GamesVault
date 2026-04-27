@@ -21,7 +21,8 @@ export class FootballChecker implements IachievementChecker {
         private achievementRiposotory: Repository<Achievement>,
 
         @InjectRepository(UserAchievement)
-        private userAchievemntRiposotory: Repository<UserAchievement>,
+		private userAchievementRepository: Repository<UserAchievement>,
+
         @InjectRepository(UsersGameProfile)
         private userGameProfile: Repository<UsersGameProfile>,
 
@@ -58,11 +59,11 @@ export class FootballChecker implements IachievementChecker {
     }
 
     private checkAchievement(count: number, achievement: Achievement) {
-        return count >= achievement.condition;
+        return count === achievement.condition;
     }
 
     async updateCounter(userId: number, achievementId: number, count: number) {
-        await this.userAchievemntRiposotory
+        await this.userAchievementRepository
             .createQueryBuilder()
             .update()
             .set({ counter: count })
@@ -107,22 +108,20 @@ export class FootballChecker implements IachievementChecker {
                     await this.updateCounter(userId, achievement.id, stat);
                 }
                 const check = this.checkAchievement(stat, achievement);
-                if (check) {
-                    await this.userAchievemntRiposotory
-                        .createQueryBuilder()
-                        .update()
-                        .set({
-                            obtiened_at: new Date(),
-                        })
-                        .where('user_id = :userId', { userId })
-                        .execute();
 
-                    await this.notificationsService.createNotificationAndNotitify(
-                        userId,
-                        'NEW_ACHIEVEMENT',
-                        `Congratulations! You've unlocked the achievement: ${achievement.name} in Football!`,
-                    );
-                }
+                const UserAchievement = await this.userAchievementRepository
+				.findOne({
+					where: { user: user , achievement: achievement}
+				});
+				if (check && UserAchievement && UserAchievement.obtiened_at != null) {
+					UserAchievement.obtiened_at = new Date();
+					await this.userAchievementRepository.save(UserAchievement);
+					await this.notificationsService.createNotificationAndNotitify(
+						userId,
+						"NEW_ACHIEVEMENT",
+						`Congratulations! You've earned the achievement: ${achievement.name}`,
+					);
+				}
             }
         }
     }

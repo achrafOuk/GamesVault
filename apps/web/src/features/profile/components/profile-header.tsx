@@ -1,8 +1,6 @@
 import type React from "react";
 import { ProfilePicture } from "@/components/atoms/profile-picture";
-import {
-	type GameTypeQuery
-} from "@/features/game/constants";
+import type { GameTypeQuery } from "@/features/game/constants";
 import { useGameProfile } from "../hooks/use-game-profile";
 import { useUser } from "../hooks/use-user";
 import { ProfileHeaderSkeleton } from "./profile-header-skeleton";
@@ -21,7 +19,8 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 	setGame,
 }) => {
 	// Implementation for fetching user and game profile data based on userId
-	const { user, userLoading, userError, updateImage, isPending } = useUser(userId);
+	const { user, userLoading, userError, updateImage, isPending } =
+		useUser(userId);
 	const { gameProfile, gameProfileLoading, gameProfileError } = useGameProfile({
 		game,
 		userId,
@@ -43,14 +42,27 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 			<div className="h-30 rounded-t-sm bg-blue-300 p-2" />
 			<div className="relative grid grid-cols-2 justify-between gap-2 gap-y-4 bg-secondary p-5 pt-12 max-sm:grid-cols-1">
 				<div className="-translate-y-1/2 absolute top-0 left-4 transform rounded-full border-4 border-secondary">
-					<Button disabled={isPending} className="rounded-full absolute text-xs p-1 bottom-0 right-0" onClick={()=>{
-						document.querySelector<HTMLInputElement>("input[type='file']")?.click();
-					}}><Camera /></Button>
-					<input type="file" accept="image/*" className="hidden" onChange={(e) => {
-						if (e.target.files && e.target.files[0]) {
-							updateImage(e.target.files[0]);
-						}
-					}} />
+					<Button
+						disabled={isPending}
+						className="rounded-full absolute text-xs p-1 bottom-0 right-0"
+						onClick={() => {
+							document
+								.querySelector<HTMLInputElement>("input[type='file']")
+								?.click();
+						}}
+					>
+						<Camera />
+					</Button>
+					<input
+						type="file"
+						accept="image/*"
+						className="hidden"
+						onChange={(e) => {
+							if (e.target.files?.[0]) {
+								updateImage(e.target.files[0]);
+							}
+						}}
+					/>
 					<ProfilePicture
 						src={user.profilePic}
 						height={64}

@@ -283,11 +283,7 @@ export class ExplodingkittendsGateway
 				case "favor":
 					room.setPlayerStatus(selectedPlayerId, "select_card_to_give");
 					room.setPlayerStatus(user.id, "waiting_for_favor_card");
-					this.broadcastGameData(
-						selectedPlayerId,
-						"game:select_give_card",
-						{},
-					);
+					this.broadcastGameData(selectedPlayerId, "game:select_give_card", {});
 					this.broadcastGameData(user.id, "game:wait_for_favor_card", {});
 			}
 		}
@@ -390,10 +386,7 @@ export class ExplodingkittendsGateway
 			gameData.action === "two_of_a_kind" ||
 			gameData.action === "three_of_a_kind"
 		) {
-			const otherPlayers = room.getSelectPlayerTargets(
-				userId,
-				gameData.action,
-			);
+			const otherPlayers = room.getSelectPlayerTargets(userId, gameData.action);
 			if (gameData.action === "favor" && otherPlayers.length === 0) {
 				room.resolveFavorWithNoEligibleTargets(userId);
 				return;
