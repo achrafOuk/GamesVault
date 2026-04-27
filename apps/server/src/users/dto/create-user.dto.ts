@@ -27,9 +27,4 @@ export class CreateUserDto {
 	@MinLength(8, { message: "password must be at least 8 characters long" })
 	@MaxLength(128, { message: "password must not exceed 128 characters" })
 	password: string;
-
-	// @ApiProperty({ required: false })
-	// @IsOptional()
-	// @IsString({ message: "profilePic must be a string" })
-	// profilePic: string;
 }

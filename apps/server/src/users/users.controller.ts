@@ -44,7 +44,8 @@ export class UsersController {
   update(
     @CurrentUser() user: Pick<UserDto, 'id'>, 
     @Body() updateUserDto: UpdateUserDto
-  ) {
+  ) 
+  {
     return this.usersService.update(user.id, updateUserDto);
   }
 

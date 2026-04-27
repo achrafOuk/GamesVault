@@ -791,7 +791,6 @@ export interface components {
             email: string;
             nickname: string;
             password: string;
-            profilePic?: string;
         };
         FootballStats: {
             footballStatsId: number;
@@ -900,6 +899,7 @@ export interface components {
             email?: string;
             nickname?: string;
             password?: string;
+            /** @description Base64 data URL or small URL; decoded image size must be ≤ 5MB. */
             profilePic?: string;
         };
         RegisterDto: {
@@ -909,7 +909,6 @@ export interface components {
             email: string;
             nickname: string;
             password: string;
-            profilePic?: string;
         };
         LoginDto: {
             /** Format: email */
