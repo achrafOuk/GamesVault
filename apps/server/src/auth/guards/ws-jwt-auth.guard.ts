@@ -66,10 +66,11 @@ export function registerWsAuthMiddleware(
 			}
 			// Verify token and fetch user data
 			const user = await authService.verifyToken(token);
+			if (!user) throw new Error("");
 			socket.data.user = user;
 			next();
 		} catch (err) {
-			console.log("Unauthorized: invalid token");
+			console.log("Unauthorized: invalid token", err);
 			next(new Error("Unauthorized: invalid token"));
 		}
 	});

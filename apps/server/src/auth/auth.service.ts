@@ -85,10 +85,11 @@ export class AuthService {
 			if (!user) {
 				throw new NotFoundException("User not found");
 			}
-			const { password, ...userWithoutPassword } = user;
+			const { password: _password, ...userWithoutPassword } = user;
 			return userWithoutPassword;
-		} catch (error) {
-			throw new UnauthorizedException("Invalid token");
+		} catch {
+			return null;
+			// throw new UnauthorizedException("Invalid token");
 		}
 	}
 }
