@@ -1,7 +1,7 @@
-import React, {type ReactNode, startTransition, useCallback, useState, ViewTransition,} from "react";
-import {useOutsideClick} from "@/hooks/use-click-outside";
-import {cn} from "@/lib/utils";
-import {PopoverProvider, usePopoverContext} from "@/providers/popover";
+import React, { type ReactNode, startTransition, useCallback, useState, ViewTransition, } from "react";
+import { useOutsideClick } from "@/hooks/use-click-outside";
+import { cn } from "@/lib/utils";
+import { PopoverProvider, usePopoverContext } from "@/providers/popover";
 
 type ClickableProps = {
 	onClick?: React.MouseEventHandler<HTMLElement>;
@@ -15,6 +15,7 @@ interface PopoverContentProps {
 	children: React.ReactNode;
 	side?: "top" | "bottom" | "left" | "right";
 	className?: string;
+	closeOnOutsideClick?: boolean;
 }
 
 type PopoverProps = React.FC<{
@@ -52,7 +53,7 @@ Popover.Trigger = ({ children }) => {
 	});
 };
 
-Popover.Content = ({ children, side = "bottom", className }) => {
+Popover.Content = ({ children, side = "bottom", className, closeOnOutsideClick = true }) => {
 	const { open, setOpen } = usePopoverContext();
 
 	const closePopover = useCallback(() => {
@@ -61,7 +62,7 @@ Popover.Content = ({ children, side = "bottom", className }) => {
 		});
 	}, [setOpen]);
 
-	const contentRef = useOutsideClick(closePopover);
+	const contentRef = useOutsideClick(closeOnOutsideClick ? closePopover : () => {});
 
 	const sideClasses = {
 		top: "bottom-full mb-2",

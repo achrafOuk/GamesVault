@@ -5,7 +5,7 @@ import { Card } from "./Card";
 
 export function SeeTheFutureCards({ cards, isOpen, setIsOpen}: { cards: tCard[] , isOpen: boolean, setIsOpen: React.Dispatch<React.SetStateAction<boolean>> }) {
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
+    <Dialog open={isOpen} onOpenChange={setIsOpen} canDismiss={false}>
       <DialogBody>
         <div className="text-center">See the next top 3 cards from the deck</div>
         <div className="flex gap-4">

@@ -32,11 +32,6 @@ export const usePendingFriendsList = () => {
 					user_id: friendId,
 				},
 			},
-			{
-				onSuccess: () => {
-					alert("Friend accepted!");
-				},
-			},
 		);
 	};
 
@@ -45,11 +40,6 @@ export const usePendingFriendsList = () => {
 			{
 				body: {
 					user_id: friendId,
-				},
-			},
-			{
-				onSuccess: () => {
-					alert("Friend rejected!");
 				},
 			},
 		);

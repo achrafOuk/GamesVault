@@ -37,10 +37,10 @@ export function DrawExplodingKittenModal({
   const maxIndex = Math.max(0, deckSize);
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()} canDismiss={false}>
       <DialogBody>
         <div className="flex flex-col gap-4 items-center">
-          <p className="text-center font-semibold text-lg">You drew an Exploding Kitten!</p>
+          <p className="text-center font-semibold text-lg">You draw an Exploding Kitten!</p>
           <div className="flex flex-col items-center justify-center">
             <Card card={card} selectedCards={[]} />
           </div>

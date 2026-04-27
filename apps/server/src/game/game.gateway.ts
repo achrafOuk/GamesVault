@@ -23,7 +23,7 @@ import { Throttle } from '@nestjs/throttler';
 @WebSocketGateway({
   namespace: 'game',
   cors: {
-    origin: '*',
+    origin: process.env.CORS_ORIGIN,
     methods: ['GET', 'POST'],
     credentials: true,
   },

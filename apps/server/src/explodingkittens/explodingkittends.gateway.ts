@@ -23,7 +23,7 @@ import { WsThrottlerGuard } from "src/guards/ws-throttler-guard";
 @WebSocketGateway({
 	namespace: "explotion-kittens",
 	cors: {
-		origin: ["*"],
+		origin: process.env.CORS_ORIGIN,
 		methods: ["GET", "POST"],
 		credentials: true,
 	},

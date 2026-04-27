@@ -35,7 +35,7 @@ type UserFootballGameHistoryRowDto =
 type UserExplodingKittensGameHistoryRowDto =
 	components["schemas"]["UserExplodingKittensGameHistoryRowDto"];
 
-const footballMatchHistory = (match: UserFootballGameHistoryRowDto) => {
+const FootballMatchHistory = (match: UserFootballGameHistoryRowDto) => {
 	return (
 		<div className="grid grid-cols-4 items-center border-white/5 border-b p-3 text-sm transition-colors hover:bg-white/5">
 			<div className="text-muted-foreground">
@@ -64,7 +64,7 @@ const footballMatchHistory = (match: UserFootballGameHistoryRowDto) => {
 	);
 };
 
-const explodingKittensMatchHistory = (
+const ExplodingKittensMatchHistory = (
 	match: UserExplodingKittensGameHistoryRowDto,
 ) => {
 	return (
@@ -109,9 +109,9 @@ const MatchesHistory = ({
 				| UserExplodingKittensGameHistoryRowDto,
 		) => {
 			if (match.game_type === "football") {
-				return footballMatchHistory(match);
+				return <FootballMatchHistory key={match.id} {...match} />;
 			} else if (match.game_type === "exploding-kittens") {
-				return explodingKittensMatchHistory(match);
+				return <ExplodingKittensMatchHistory key={match.id} {...match} />;
 			}
 			return null;
 		},

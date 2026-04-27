@@ -28,7 +28,7 @@ export const ProfilePicture: React.FC<ProfilePictureProps> = ({
 			alt={alt}
 			width={width}
 			height={height}
-			className={cn(className, "max-w-[70px] max-h-[70px]")}
+			className={cn(className, `min-w-[56px] min-h-[56px]`)}
 		/>
 	);
 };

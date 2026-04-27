@@ -185,7 +185,7 @@ function NameCardModal({
 	canSubmit: boolean;
 }) {
 	return (
-		<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+		<Dialog open={isOpen} onOpenChange={(open) => !open && onClose()} canDismiss={false}>
 			<DialogBody>
 				<div className="flex flex-col gap-4">
 					<div className="text-center font-semibold">

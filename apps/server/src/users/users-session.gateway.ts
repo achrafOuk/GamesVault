@@ -24,7 +24,7 @@ declare module 'socket.io' {
 
 @UseGuards(WsJwtAuthGuard)
 @UseGuards(WsThrottlerGuard)
-@WebSocketGateway({ namespace: 'presence', cors: { origin: '*' } })
+@WebSocketGateway({ namespace: 'presence', cors: { origin: process.env.CORS_ORIGIN } })
 export class UsersSessionGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit
 {

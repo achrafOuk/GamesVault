@@ -15,7 +15,7 @@ import { NotificationsService } from 'src/notifications/notifications.service';
 import { UsersSessionService } from 'src/users/users-session.service';
 
 @UseGuards(WsJwtAuthGuard)
-@WebSocketGateway({ namespace: 'presence', cors: { origin: '*' } })
+@WebSocketGateway({ namespace: 'presence', cors: { origin: process.env.CORS_ORIGIN } })
 export class FriendsGateway implements OnGatewayInit {
   @WebSocketServer() server!: Server;
 

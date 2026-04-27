@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import type { components } from "@/types/api";
 import { $api } from "@/utils/api";
 import { dateDifference } from "@/utils/date-difference";
+import { Popover, PopoverContent, PopoverTrigger } from "../atoms/popover";
 
 export const tomorrowSans = Tomorrow({
 	weight: "500",
@@ -55,7 +56,7 @@ const NotificationsList = ({
 	notifications: Notifications[];
 }) => {
 	return (
-		<div className="flex flex-col">
+		<div className="flex flex-col gap-2">
 			{notifications.map((notification: Notifications) => (
 				<Link
 					href="#"
@@ -89,6 +90,7 @@ const NotificationsScrollable = () => {
 			},
 		},
 		{
+			pageParamName: "page",
 			initialPageParam: 1,
 			getNextPageParam: (lastPage) => {
 				const { page, totalPages } = lastPage.meta;
@@ -130,9 +132,10 @@ const NotificationsScrollable = () => {
 		notificationsData?.pages.flatMap((page) => page.data) || [];
 
 	return (
-		<div className="absolute top-10 right-0 h-[200px] max-h-[200px] w-[300px] bg-background">
+		<>
+		{/* <div className="absolute top-10 right-0 h-[200px] max-h-[200px] w-[300px] bg-background"> */}
 			<div className="bg-white/10 p-2">Notifciations</div>
-			<div className="max-h-[200px] overflow-y-auto bg-background">
+			<div className="max-h-[200px] overflow-y-auto bg-background p-3 scrollbar">
 				{isLoading && <div>Loading...</div>}
 				{error && (
 					<div>
@@ -150,7 +153,8 @@ const NotificationsScrollable = () => {
 				)}
 				{!error && hasNextPage && <div ref={loadMoreRef} />}
 			</div>
-		</div>
+		{/* </div> */}
+			</>
 	);
 };
 
@@ -232,9 +236,11 @@ export const Header: React.FC<HeaderProps> = ({
 					>
 						{nickname}
 					</span>
-					<div className="relative" ref={menuRef}>
-						<NotificationBadge count={notificationCounter} />
-						<Image
+					<Popover>
+						<PopoverTrigger>
+							<div>
+							<NotificationBadge count={notificationCounter} />
+<Image
 							src={profilePic as string}
 							alt={nickname}
 							width={44}
@@ -242,8 +248,17 @@ export const Header: React.FC<HeaderProps> = ({
 							className="rounded-full object-cover"
 							onClick={() => toggleNotifications()}
 						/>
-						{openNotifications && <NotificationsScrollable />}
-					</div>
+						</div>
+						</PopoverTrigger>
+						<PopoverContent side="left" className="mt-5 mr-[-30px] p-0">
+							<NotificationsScrollable />
+						</PopoverContent>
+					</Popover>
+					{/* <div className="relative" ref={menuRef}>
+						
+						
+						{openNotifications && }
+					</div> */}
 				</div>
 			)}
 		</header>

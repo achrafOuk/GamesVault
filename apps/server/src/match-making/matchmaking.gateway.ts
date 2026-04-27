@@ -22,7 +22,7 @@ import { WsThrottlerGuard } from 'src/guards/ws-throttler-guard';
 
 @UseGuards(WsThrottlerGuard)
 @UseGuards(WsJwtAuthGuard)
-@WebSocketGateway({ namespace: 'matchmaking', cors: { origin: '*' } })
+@WebSocketGateway({ namespace: 'matchmaking', cors: { origin: process.env.CORS_ORIGIN } })
 export class MatchmakingGateway
   implements OnGatewayConnection, OnGatewayDisconnect, OnGatewayInit
 {

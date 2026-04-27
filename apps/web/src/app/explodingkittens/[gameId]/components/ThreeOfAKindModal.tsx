@@ -1,5 +1,5 @@
 import { Dialog, DialogBody } from "@/components/atoms/dialog";
-import { type Card as tCard, CARDS_ASSETS , type MakeMove , type Player, type PlayerClient } from '@ft_transcendence/shared';
+import { type PlayerClient } from '@ft_transcendence/shared';
 import { Button } from "@/components/atoms/button";
 
 const STEALABLE_CARD_NAMES: { value: string; label: string }[] = [
@@ -39,7 +39,7 @@ export function ThreeOfAKindModal({
   canSubmit: boolean;
 }) {
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}  canDismiss={false}>
       <DialogBody>
         <div className="flex flex-col gap-4">
           <div className="text-center font-semibold">3 of a Kind - Select target and card to request</div>

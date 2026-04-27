@@ -13,20 +13,23 @@ async function bootstrap() {
 	app.enableCors({
 		// origin: "http://localhost:3001",
 		// origin: ["*"],
-		origin: true,
+		origin: process.env.CORS_ORIGIN,
 		credentials: true,
 	});
-	const config = new DocumentBuilder()
-		.setTitle("FT_Transcendence Project")
-		.setDescription("Tods")
-		.setVersion("1.0")
-		.setOpenAPIVersion("3.0.0")
-		.addTag("ft_transcendence")
-		.build();
+	// For development, we want to serve the Swagger docs at /docs
+	if (process.env.NODE_ENV === "development") {
+		const config = new DocumentBuilder()
+			.setTitle("FT_Transcendence Project")
+			.setDescription("Tods")
+			.setVersion("1.0")
+			.setOpenAPIVersion("3.0.0")
+			.addTag("ft_transcendence")
+			.build();
 
-	app.useGlobalPipes(new ValidationPipe({ transform: true }));
-	const document = () => SwaggerModule.createDocument(app, config);
-	SwaggerModule.setup("docs", app, document, { jsonDocumentUrl: "/docs/json" });
+		app.useGlobalPipes(new ValidationPipe({ transform: true }));
+		const document = () => SwaggerModule.createDocument(app, config);
+		SwaggerModule.setup("docs", app, document, { jsonDocumentUrl: "/docs/json" });
+	}
 	await app.listen(process.env.PORT ?? 3000);
 }
 bootstrap();
