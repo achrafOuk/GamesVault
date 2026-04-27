@@ -1,3 +1,4 @@
+import { cn } from "@/lib/utils";
 import Image from "next/image";
 import type React from "react";
 
@@ -27,7 +28,7 @@ export const ProfilePicture: React.FC<ProfilePictureProps> = ({
 			alt={alt}
 			width={width}
 			height={height}
-			className={className}
+			className={cn(className, "max-w-[65px] max-h-[65px]")}
 		/>
 	);
 };
