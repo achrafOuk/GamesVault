@@ -74,14 +74,14 @@ const FriendListItem: React.FC<FriendListItemProps> = ({
 							<MessageSquare />
 							Message
 						</Button>
-						<Button
+						{/* <Button
 							className="bg-red-500/60 text-xs"
 							type="button"
 							onClick={() => onBlock?.(friend.id)}
 						>
 							<ShieldBan />
 							Block
-						</Button>
+						</Button> */}
 					</>
 				)}
 				{variant === "search" && (

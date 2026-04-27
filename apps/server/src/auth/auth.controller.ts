@@ -64,7 +64,7 @@ export class AuthController {
 
     const { access_token } = result;
     this.setTokenCookie(res, access_token);
-    return { token: access_token };
+    return { token: "" };
   }
 
   @Public()

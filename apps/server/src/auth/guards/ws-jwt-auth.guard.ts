@@ -5,10 +5,6 @@ import { WsException } from "@nestjs/websockets";
 import { extractJwtFromSocket } from "../utils/jwt-extractor";
 import { AuthService } from "../auth.service";
 
-/**
- * Guard for @SubscribeMessage handlers (does NOT run on handleConnection).
- * Optimized to avoid re-verification if user is already attached to socket.
- */
 @Injectable()
 export class WsJwtAuthGuard extends AuthGuard("jwt") {
 	canActivate(context: ExecutionContext): boolean | Promise<boolean> {

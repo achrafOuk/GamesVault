@@ -22,7 +22,6 @@ export function CountDownTimer({ ms }: { ms: number }) {
 export function OpponentProfiles({ opponents }: OpponentProfilesProps) {
 	return (
 		<div className="flex gap-x-10 justify-center">
-			legnth: {opponents.length}
 			{opponents.map((opponent: PlayerClient) => (
 				<div className="text-center flex flex-col text-2xl" key={opponent.id}>
 					<img

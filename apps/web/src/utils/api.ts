@@ -10,14 +10,6 @@ const fetchClient = createFetchClient<paths>({
 });
 
 // Add interceptor to include bearer token
-fetchClient.use({
-	onRequest({ request }) {
-		const token = tokenStorage.get();
-		if (token) {
-			request.headers.set("Authorization", `Bearer ${token}`);
-		}
-		return request;
-	},
-});
+fetchClient.use();
 
 export const $api = createClient(fetchClient);

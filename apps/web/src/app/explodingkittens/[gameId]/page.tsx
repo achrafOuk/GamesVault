@@ -626,24 +626,22 @@ export default function ExplotionKittens() {
 						/>
 
 						{canSelectPlayer && !spectatorOnly && (
-							<div className="flex justify-center bg-primary">
+							<div className="flex justify-center bg-background/80 p-[1%]">
+								<div>Select a player to active {action} card</div>
 								<div>
-									<div>Select a player to active {action} card</div>
-									<div>
-										{opponents
-											.filter((opponent) => opponent.isAlive)
-											.map((opponent) => (
-												<Fragment key={opponent.id}>
-													<Button
-														className="bg-background!"
-														variant="primary"
-														onClick={() => handleSelectPlayer(opponent.id)}
-													>
-														Select {opponent.name}
-													</Button>
-												</Fragment>
-											))}
-									</div>
+									{opponents
+										.filter((opponent) => opponent.isAlive)
+										.map((opponent) => (
+											<Fragment key={opponent.id}>
+												<Button
+													className="bg-background!"
+													variant="primary"
+													onClick={() => handleSelectPlayer(opponent.id)}
+												>
+													Select {opponent.name}
+												</Button>
+											</Fragment>
+										))}
 								</div>
 							</div>
 						)}

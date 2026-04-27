@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { $api } from "@/utils/api";
 
 function convertToBase64(file: File): Promise<string> {
@@ -22,7 +22,7 @@ export const useUser = (userId?: number | null) => {
 		staleTime: Number.POSITIVE_INFINITY,
 	});
 
-	const {mutate, isPending} = $api.useMutation("patch", "/users");
+	const { mutate, isPending } = $api.useMutation("patch", "/users");
 
 	const updateImage = async (image: File) => {
 		if (image.size > 5 * 1024 * 1024) {
@@ -30,28 +30,34 @@ export const useUser = (userId?: number | null) => {
 		}
 		const base64Image = await convertToBase64(image);
 
-		mutate({
-			body: {
-				profilePic: base64Image,
-			}
-		}, {
-			onSuccess: () => {
-				userQuery.refetch();
+		mutate(
+			{
+				body: {
+					profilePic: base64Image,
+				},
 			},
-		});
-	}
+			{
+				onSuccess: () => {
+					userQuery.refetch();
+				},
+			},
+		);
+	};
 
 	const updateInfos = async (infos: { email?: string; nickname?: string }) => {
-		mutate({
-			body: {
-				...infos,
-			}
-		}, {
-			onSuccess: () => {
-				userQuery.refetch();
+		mutate(
+			{
+				body: {
+					...infos,
+				},
 			},
-		});
-	}
+			{
+				onSuccess: () => {
+					userQuery.refetch();
+				},
+			},
+		);
+	};
 
 	return {
 		user: userQuery.data,
@@ -59,6 +65,6 @@ export const useUser = (userId?: number | null) => {
 		userError: userQuery.error,
 		updateImage,
 		updateInfos,
-		isPending
+		isPending,
 	};
 };
