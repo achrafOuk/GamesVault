@@ -6,12 +6,12 @@ export class NotificationsServerService {
     private clients: Map<number, Subject<any>> = new Map();
 
     subscribeToNotifications(userId: number) {
-        let subject = this.clients.get(userId);
-
-        if (!subject || subject.closed) {
-        subject = new Subject<any>();
-        this.clients.set(userId, subject);
+        const previous = this.clients.get(userId);
+        if (previous && !previous.closed) {
+            previous.complete();
         }
+        const subject = new Subject<any>();
+        this.clients.set(userId, subject);
         return subject;
     }
 

@@ -43,15 +43,6 @@ export class GamesService {
 		private readonly userGameProfileService: UserGameProfileService,
 	) {}
 
-	private async getFootballResult(roomId: number)
-	{
-
-	}
-
-	private async getExplodingKIttensResult(roomId: number)
-	{
-
-	}
 
 	async getGameResult(_params: GetGameResultParamsDto)
 	{
@@ -319,7 +310,6 @@ export class GamesService {
 		};
 	}
 
-	
 
 	private async getExplodingKittensHistory(
 		userId: number,

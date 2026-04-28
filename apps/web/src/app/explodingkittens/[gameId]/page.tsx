@@ -427,39 +427,24 @@ export default function ExplotionKittens() {
 			},
 		);
 
-		socket.current.on("game:countdown_update", (data: any) => {
-			// setPlayersTimeLimit(data);
-			const ops = data.find(
-				(d: Pick<PlayerClient, "id">) => d.id !== player?.id,
-			);
-			const current = data.find(
-				(d: Pick<PlayerClient, "id">) => d.id === player?.id,
-			);
-			if (player != null && current != null) {
-				setPlayer((player) => ({
-					...player,
+		socket.current.on("game:countdown_update", (data: PlayerClient[]) => {
+			setPlayer((prev: Player | null) => {
+				if (prev == null) return prev;
+				const current = data.find((d) => d.id === prev.id);
+				if (current == null) return prev;
+				return {
+					...prev,
 					...current,
 					time_limit: current.time_limit,
-				}));
-			}
+				};
+			});
 
-			if (ops) {
-				setOpponents((prev_oppenets) =>
-					prev_oppenets.map((opponent) => {
-						return { ...opponent, time_limit: ops.time_limit };
-					}),
-				);
-			}
-
-			setOpponents((prev_oppenets) =>
-				prev_oppenets.map((opponent) => {
-					return {
-						...opponent,
-						time_limit:
-							data.find((d: { id: number }) => d.id === opponent.id)
-								?.time_limit ?? 0,
-					};
-				}),
+			setOpponents((prevOpponents: PlayerClient[]) =>
+				prevOpponents.map((opponent) => ({
+					...opponent,
+					time_limit:
+						data.find((d) => d.id === opponent.id)?.time_limit ?? 0,
+				})),
 			);
 		});
 

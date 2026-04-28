@@ -122,9 +122,7 @@ const NotificationsScrollable = () => {
 				queryKey: notificationsQuery.queryKey,
 			});
 		};
-		eventSource.onerror = (event) => {
-			console.error(event);
-		};
+		
 		return () => eventSource.close();
 	}, [notificationsQuery.queryKey, queryClient, notificationsData]);
 
@@ -189,9 +187,6 @@ export const Header: React.FC<HeaderProps> = ({
 			setNotificationCounter((_) => result.count);
 		};
 		console.log("EventSource setup complete");
-		eventSource.onerror = (event) => {
-			console.error(event);
-		};
 
 		return () => {
 			eventSource.close();
@@ -209,13 +204,14 @@ export const Header: React.FC<HeaderProps> = ({
 		"/notifications/read",
 	);
 	const notificationsQuery = $api.queryOptions("get", "/notifications");
+	const notificationsUnreadCountQuery = $api.queryOptions("get", "/notifications/unread/count");
 	const queryClient = useQueryClient();
 
 	async function toggleNotifications() {
 		setOpenNotifications((_) => !openNotifications);
 		if (openNotifications) {
 			await markAllAsRead({});
-			queryClient.invalidateQueries({ queryKey: notificationsQuery.queryKey });
+			queryClient.invalidateQueries({ queryKey: [notificationsQuery.queryKey, notificationsUnreadCountQuery.queryKey ] });
 		}
 		setNotificationCounter("0");
 	}
@@ -254,11 +250,7 @@ export const Header: React.FC<HeaderProps> = ({
 							<NotificationsScrollable />
 						</PopoverContent>
 					</Popover>
-					{/* <div className="relative" ref={menuRef}>
-						
-						
-						{openNotifications && }
-					</div> */}
+					
 				</div>
 			)}
 		</header>

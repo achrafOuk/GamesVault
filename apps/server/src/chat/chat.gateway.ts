@@ -13,10 +13,27 @@ import { ChatService } from "./chat.service";
 import { BroadcasterService } from "../shared/broadcaster/broadcaster.service";
 import { SendMessageDto } from "./dto/send-message.dto";
 import { registerWsAuthMiddleware, WsJwtAuthGuard } from "../auth/guards/ws-jwt-auth.guard";
-import { UseGuards } from "@nestjs/common";
+import { HttpException, UseGuards } from "@nestjs/common";
 import { AuthService } from "../auth/auth.service";
 import { WsThrottlerGuard } from "src/guards/ws-throttler-guard";
 import { Throttle } from "@nestjs/throttler";
+
+function getWsHandlerErrorMessage(error: unknown): string {
+	if (error instanceof HttpException) {
+		const res = error.getResponse();
+		if (typeof res === "string") {
+			return res;
+		}
+		if (typeof res === "object" && res !== null && "message" in res) {
+			const msg = (res as { message: string | string[] }).message;
+			return Array.isArray(msg) ? msg.join(", ") : String(msg);
+		}
+	}
+	if (error instanceof Error) {
+		return error.message;
+	}
+	return "An unexpected error occurred";
+}
 
 @UseGuards(WsThrottlerGuard)
 @Throttle({default: { ttl: 1000, limit: 10, blockDuration: 5 * 1000}})
@@ -61,18 +78,16 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     @MessageBody() roomId: number,
   )
   {
-    // if (!client.data.user) return;
     try
     {
       await this.chatService.findConversationForUser(client.data.user.id, roomId)
       console.log(`${client.data.user.id} join room ${roomId}`);
       client.join(`chat-${roomId}`);
     }
-    catch(e)
+    catch (e: unknown)
     {
-      console.log('e:', e)
-      client.disconnect();
-      return;
+      const message = getWsHandlerErrorMessage(e);
+      client.emit("chat:error", { event: "chat:join-room", message });
     }
 
   }
@@ -88,10 +103,10 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       await this.chatService.findConversationForUser(client.data.user.id, roomId)
       client.leave(`chat-${roomId}`);
     }
-    catch
+    catch (e: unknown)
     {
-      client.disconnect();
-      return;
+      const message = getWsHandlerErrorMessage(e);
+      client.emit("chat:error", { event: "chat:leave_room", message });
     }
   }
 
@@ -143,11 +158,10 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       }
 
     }
-    catch(e)
+    catch (e: unknown)
     {
-      console.log('send:',e)
-      client.disconnect();
-      return;
+      const message = getWsHandlerErrorMessage(e);
+      client.emit("chat:error", { event: "chat:send_message", message });
     }
   }
 
