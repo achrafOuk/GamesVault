@@ -122,9 +122,7 @@ const NotificationsScrollable = () => {
 				queryKey: notificationsQuery.queryKey,
 			});
 		};
-		eventSource.onerror = (event) => {
-			console.error(event);
-		};
+		
 		return () => eventSource.close();
 	}, [notificationsQuery.queryKey, queryClient, notificationsData]);
 
@@ -189,9 +187,6 @@ export const Header: React.FC<HeaderProps> = ({
 			setNotificationCounter((_) => result.count);
 		};
 		console.log("EventSource setup complete");
-		eventSource.onerror = (event) => {
-			console.error(event);
-		};
 
 		return () => {
 			eventSource.close();

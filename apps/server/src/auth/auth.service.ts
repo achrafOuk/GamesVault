@@ -1,4 +1,5 @@
 import {
+    ConflictException,
 	Injectable,
 	NotFoundException,
 	UnauthorizedException,
@@ -9,6 +10,8 @@ import { UsersService } from "../users/users.service";
 import { RegisterDto } from "./dto/register.dto";
 import { LoginDto } from "./dto/login.dto";
 import { AchievementsService } from "../achievements/achievements.service";
+import { UserGameProfileService } from "../games/user-game-profile.service";
+import { GameType } from "../games/entities/game-type.enum";
 
 @Injectable()
 export class AuthService {
@@ -16,6 +19,7 @@ export class AuthService {
 		private usersService: UsersService,
 		private jwtService: JwtService,
 		private achievementsService: AchievementsService,
+		private userGameProfileService: UserGameProfileService,
 	) {}
 
 	async validateUser(email: string, password: string) {
@@ -50,19 +54,24 @@ export class AuthService {
 	async register(registerDto: RegisterDto) {
 		const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 		if (await this.usersService.findByEmail(registerDto.email)) {
-			throw new UnauthorizedException("Email already in use");
+			throw new ConflictException("Email already in use");
 		}
 		if (await this.usersService.findByNickname(registerDto.nickname)) {
-			throw new UnauthorizedException("Nickname already in use");
+			throw new ConflictException("Nickname already in use");
 		}
 		const user = await this.usersService.create({
 			...registerDto,
 			password: hashedPassword,
 		});
 		const { password: _, ...result } = user;
-		// initialize the achievemnts for each user
 		await this.achievementsService.createUserAchievements(user.id);
-		// await
+		await Promise.all([
+			this.userGameProfileService.findOrCreateProfile(
+				user.id,
+				GameType.EXPLODING_GAME,
+			),
+			this.userGameProfileService.findOrCreateProfile(user.id, GameType.FOOTBALL),
+		]);
 		return result;
 	}
 
@@ -89,7 +98,6 @@ export class AuthService {
 			return userWithoutPassword;
 		} catch {
 			return null;
-			// throw new UnauthorizedException("Invalid token");
 		}
 	}
 }

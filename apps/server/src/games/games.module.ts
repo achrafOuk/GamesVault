@@ -26,6 +26,10 @@ const gamesEntities = [
 	imports: [TypeOrmModule.forFeature(gamesEntities), NotificationsModule],
 	controllers: [GamesController],
 	providers: [GamesService, UserGameProfileService],
-	exports: [GamesService, TypeOrmModule.forFeature(gamesEntities)],
+	exports: [
+		GamesService,
+		UserGameProfileService,
+		TypeOrmModule.forFeature(gamesEntities),
+	],
 })
 export class GamesModule {}

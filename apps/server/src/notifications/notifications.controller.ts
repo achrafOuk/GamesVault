@@ -93,6 +93,12 @@ export class NotificationsController {
     const unread_message = await this.notificationsService.getUnreadCount(req.user.id);
     console.log('unread_message:', unread_message);
 
+    // Cleanup on client disconnect.
+    req.on('close', () => {
+      this.notificationsServerService.unsubscribeFromNotifications(req.user.id);
+    });
+      
+
     return subject.pipe(
       map((notification: any) => ({
         data: {count: unread_message, ...notification},

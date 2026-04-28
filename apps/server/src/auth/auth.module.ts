@@ -9,11 +9,13 @@ import { GoogleStrategy } from "./strategies/google.strategy";
 import { WsGuardGuard } from "./guards/ws-guard.guard";
 import { UsersModule } from "../users/users.module";
 import { AchievementsModule } from "../achievements/achievements.module";
+import { GamesModule } from "../games/games.module";
 
 @Module({
 	imports: [
 		forwardRef(() => UsersModule),
 		forwardRef(() => AchievementsModule),
+		GamesModule,
 		PassportModule,
 		JwtModule.registerAsync({
 			useFactory: () => ({
