@@ -5,6 +5,8 @@ import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { User } from './entities/user.entity';
 import { AchievementsService } from '../achievements/achievements.service';
+import { UserGameProfileService } from '../games/user-game-profile.service';
+import { GameType } from '../games/entities/game-type.enum';
 
 
 @Injectable()
@@ -13,7 +15,19 @@ export class UsersService {
     @InjectRepository(User)
     private usersRepository: Repository<User>,
     private achievementsService: AchievementsService,
+    private userGameProfileService: UserGameProfileService,
   ) { }
+
+  private async createUserData(userId: number) {
+    await this.achievementsService.createUserAchievements(userId);
+    await Promise.all([
+      this.userGameProfileService.findOrCreateProfile(
+        userId,
+        GameType.EXPLODING_GAME,
+      ),
+      this.userGameProfileService.findOrCreateProfile(userId, GameType.FOOTBALL),
+    ]);
+  }
 
   async create(createUserDto: CreateUserDto): Promise<User> {
     const user = this.usersRepository.create(createUserDto);
@@ -128,7 +142,7 @@ export class UsersService {
       profilePic: profile.profilePic ?? "/header/profile default header.jpg",
     });
     const savedUser = await this.usersRepository.save(newUser);
-    await this.achievementsService.createUserAchievements(savedUser.id);
+    await this.createUserData(savedUser.id);
     return savedUser;
   }
 }

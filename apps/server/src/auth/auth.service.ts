@@ -51,6 +51,18 @@ export class AuthService {
 		};
 	}
 
+	private async createUserData(userId: number)
+	{
+		await this.achievementsService.createUserAchievements(userId);
+		await Promise.all([
+			this.userGameProfileService.findOrCreateProfile(
+				userId,
+				GameType.EXPLODING_GAME,
+			),
+			this.userGameProfileService.findOrCreateProfile(userId, GameType.FOOTBALL),
+		]);
+	}
+
 	async register(registerDto: RegisterDto) {
 		const hashedPassword = await bcrypt.hash(registerDto.password, 10);
 		if (await this.usersService.findByEmail(registerDto.email)) {
@@ -64,14 +76,7 @@ export class AuthService {
 			password: hashedPassword,
 		});
 		const { password: _, ...result } = user;
-		await this.achievementsService.createUserAchievements(user.id);
-		await Promise.all([
-			this.userGameProfileService.findOrCreateProfile(
-				user.id,
-				GameType.EXPLODING_GAME,
-			),
-			this.userGameProfileService.findOrCreateProfile(user.id, GameType.FOOTBALL),
-		]);
+		this.createUserData(user.id)
 		return result;
 	}
 

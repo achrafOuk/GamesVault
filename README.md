@@ -1,7 +1,7 @@
 # ft_transcendence
 
 
-*Document your cohort, institution, or contributors in [Team information](#team-information).*
+*This project has been created as part of the 42 curriculum by aoukouho, aerrfig.*
 
 Browser-based multiplayer gaming with real-time chat, friends, matchmaking, achievements, and notifications. The codebase is a **pnpm** + **Turborepo** monorepo: **Next.js** frontend, **NestJS** API on **PostgreSQL**, and **Docker Compose** with **Nginx** (HTTPS, `/api` and Socket.IO proxying).
 
@@ -37,16 +37,23 @@ Use subsections for each member (role, responsibilities). Example shape:
 **Responsibilities:**
   - Defined product vision and priorities
   - Managed product backlog and feature requirements
-  - Implemented core Football game mechanics with real-time synchronization
+  - Implemented core Football game mechanics with real-time synchronization and spectacle mode
   - Developed matchmaking system front-end
   - implemented a dashboard page showing overall statistics and quick access actions (front-end)
   - implemented user profile
   - Ensured features aligned with user needs and project goals ensuring accessible experience
   - Authentication module allowing user to sign up and login to his account added other auth features like OAuth and 2FA ensuring secure access to plateform
-  - Implemented chat feature enabling smooth communication between users using websockets
+
+### aoukouho — Tech lead
+
+**Responsibilities:**
+  - Developed matchmaking system backend
+  - Design the infrastrucutre and database schema
   - Implemented core Exploading Kittens game logic and experience
+  - implemented Gamification system (Achievements system, level, Leaderboard, games statistics)
+  - Implemented chat feature enabling smooth communication between users using websockets
   - Created Notifications system works along with achievements system and level up
-  - Gamification system (Achievements system, level, Leaderboard)
+
 
 ## Features
 
