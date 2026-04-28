@@ -102,7 +102,7 @@ export class ExplodingKittensAchievementChecker implements IachievementChecker {
 				.findOne({
 					where: { user: user , achievement: achievement}
 				});
-				if (check && UserAchievement && UserAchievement.obtiened_at != null) {
+				if (check && UserAchievement && UserAchievement.obtiened_at == null) {
 					UserAchievement.obtiened_at = new Date();
 					await this.userAchievementRepository.save(UserAchievement);
 					await this.notificationsService.createNotificationAndNotitify(

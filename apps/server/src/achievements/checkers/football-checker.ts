@@ -109,11 +109,11 @@ export class FootballChecker implements IachievementChecker {
                 }
                 const check = this.checkAchievement(stat, achievement);
 
-                const UserAchievement = await this.userAchievementRepository
+            const UserAchievement = await this.userAchievementRepository
 				.findOne({
 					where: { user: user , achievement: achievement}
 				});
-				if (check && UserAchievement && UserAchievement.obtiened_at != null) {
+				if (check && UserAchievement && UserAchievement.obtiened_at == null) {
 					UserAchievement.obtiened_at = new Date();
 					await this.userAchievementRepository.save(UserAchievement);
 					await this.notificationsService.createNotificationAndNotitify(

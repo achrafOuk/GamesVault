@@ -93,8 +93,8 @@ services:
     networks:
       - ft_transcendence
     ports:
-      - "443:443"
-      - "80:80"
+      - "1443:443"
+
 
 volumes:
   ft_transcendence_pgdata:
