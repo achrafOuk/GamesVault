@@ -7,6 +7,7 @@ import { ProfileHeaderSkeleton } from "./profile-header-skeleton";
 import { Button } from "@/components/atoms/button";
 import { Camera, MessageSquare } from "lucide-react";
 import { $api } from "@/utils/api";
+import { useMe } from "../hooks/use-me";
 
 export interface ProfileHeaderProps {
 	userId: number;
@@ -20,6 +21,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 	setGame,
 }) => {
 	// Implementation for fetching user and game profile data based on userId
+	const {user: me} = useMe();
 	const { user, userLoading, userError, updateImage, isPending } =
 		useUser(userId);
 	const { gameProfile, gameProfileLoading, gameProfileError } = useGameProfile({
@@ -37,7 +39,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 		startChatMutation.mutate({ params: { path: { userid: friendId } } });
 	};
 
-	if (userLoading || gameProfileLoading) return <ProfileHeaderSkeleton />;
+	if (userLoading || gameProfileLoading || !me) return <ProfileHeaderSkeleton />;
 	if (userError || gameProfileError || !user || !gameProfile)
 		return (
 			<div>
@@ -100,9 +102,11 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 						</select>
 					</div>
 					<p className="text-muted-foreground text-sm">{user.email}</p>
-					<Button type="button" variant="secondary" className="mt-4" onClick={() => startChat(user.id)}>
-						<MessageSquare /> Send Message
-					</Button>
+					{userId !== me.id && (
+						<Button type="button" variant="secondary" className="mt-4" onClick={() => startChat(user.id)}>
+							<MessageSquare /> Send Message
+						</Button>
+					)}
 				</div>
 				<div className="flex flex-col gap-2">
 					<div className="flex justify-between">

@@ -11,6 +11,9 @@ const nextConfig: NextConfig = {
 	turbopack: {
 		root: path.resolve(__dirname, '../..'),
 	},
+	compiler: {
+		removeConsole: process.env.NODE_ENV === 'production',
+	},
 	experimental: {
 		viewTransition: true,
 	},

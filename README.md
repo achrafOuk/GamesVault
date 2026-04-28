@@ -30,14 +30,23 @@ Browser-based multiplayer gaming with real-time chat, friends, matchmaking, achi
 The client is a **Next.js** app using **REST** and **Socket.IO** against a **NestJS** backend. Typed clients can be generated from the **OpenAPI** spec in development. In Docker, **Nginx** exposes a single **HTTPS** origin that serves the app and forwards `/api/` and `/socket.io/` to the API.
 
 ## Team Information
-
 Use subsections for each member (role, responsibilities). Example shape:
 
-### Name — Role
+### aerrfig — Product Owner (PO)
 
 **Responsibilities:**
-
-- …
+  - Defined product vision and priorities
+  - Managed product backlog and feature requirements
+  - Implemented core Football game mechanics with real-time synchronization
+  - Developed matchmaking system front-end
+  - implemented a dashboard page showing overall statistics and quick access actions (front-end)
+  - implemented user profile
+  - Ensured features aligned with user needs and project goals ensuring accessible experience
+  - Authentication module allowing user to sign up and login to his account added other auth features like OAuth and 2FA ensuring secure access to plateform
+  - Implemented chat feature enabling smooth communication between users using websockets
+  - Implemented core Exploading Kittens game logic and experience
+  - Created Notifications system works along with achievements system and level up
+  - Gamification system (Achievements system, level, Leaderboard)
 
 ## Features
 
