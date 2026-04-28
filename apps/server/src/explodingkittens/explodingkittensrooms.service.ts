@@ -23,7 +23,7 @@ import { GameRuleValidator } from "./services/game-rule-validator";
 
 // class that handle the game logic of each room, and store the game data
 
-export const DEFAULT_EK_TURN_MS = 0.5 * 1000 * 60;
+export const DEFAULT_EK_TURN_MS = 5 * 1000 * 60;
 
 export type TickTurnResult = {
 	countdownUpdate: {
