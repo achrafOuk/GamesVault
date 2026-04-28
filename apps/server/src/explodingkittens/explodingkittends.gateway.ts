@@ -183,28 +183,26 @@ export class ExplodingkittendsGateway
 			}
 		}
 		await this.gameService.handleGameStart(roomId, userId);
-		const currentStatus = this.gameService.getGameStatus(roomId, userId);
-		if (currentStatus === "ongoing") {
+		if (game_status === "start") {
+			this.server.to(`roomId-${roomId}`).emit("game:game_ready");
 			this.startRoomCountdown(roomId);
-			if (game_status === "waiting") {
-				this.server.to(`roomId-${roomId}`).emit("game:game_ready");
-			} else {
-				const player_status =
-					await this.gameService.getPlayerStatusAfterReconnection(
-						roomId,
-						client.data.user.id,
-					);
-				if (
-					player_status != null &&
-					"status" in player_status &&
-					player_status.status
-				) {
-					this.broadcastGameData(
-						userId,
-						player_status.status,
-						(player_status as { payload: object }).payload,
-					);
-				}
+		} else if (game_status === "ongoing") {
+			this.startRoomCountdown(roomId);
+			const player_status =
+				await this.gameService.getPlayerStatusAfterReconnection(
+					roomId,
+					client.data.user.id,
+				);
+			if (
+				player_status != null &&
+				"status" in player_status &&
+				player_status.status
+			) {
+				this.broadcastGameData(
+					userId,
+					player_status.status,
+					(player_status as { payload: object }).payload,
+				);
 			}
 		}
 		this.broadcastGameStatus(roomId);

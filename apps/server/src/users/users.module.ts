@@ -7,15 +7,9 @@ import { UsersSessionGateway } from './users-session.gateway';
 import { AuthModule } from '../auth/auth.module';
 import { UsersSessionService } from './users-session.service';
 import { AchievementsModule } from '../achievements/achievements.module';
-import { GamesModule } from '../games/games.module';
 
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([User]),
-    forwardRef(() => AuthModule),
-    AchievementsModule,
-    GamesModule,
-  ],
+  imports: [TypeOrmModule.forFeature([User]), forwardRef(() => AuthModule), AchievementsModule],
   controllers: [UsersController],
   providers: [UsersService, UsersSessionGateway, UsersSessionService],
   exports: [UsersService, UsersSessionService],

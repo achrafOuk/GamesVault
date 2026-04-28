@@ -3,19 +3,19 @@
 
 *This project has been created as part of the 42 curriculum by aoukouho, aerrfig.*
 
-Browser-based multiplayer gaming with real-time chat, friends, matchmaking, achievements, and notifications. The codebase is a **pnpm** + **Turborepo** monorepo: **Next.js** frontend, **NestJS** API on **PostgreSQL**, and **Docker Compose** with **Nginx** (HTTPS, `/api` and Socket.IO proxying).
+A full-stack multiplayer gaming platform featuring multiplayer gaming with real-time chat, friends, matchmaking, achievements, and notifications. The codebase is a **pnpm** + **Turborepo** monorepo: **Next.js** frontend, **NestJS** API on **PostgreSQL**, and **Docker Compose** with **Nginx** (HTTPS, `/api` and Socket.IO proxying).
 
 ## Table of Contents
 
 - [Overview](#overview)
 - [Team Information](#team-information)
 - [Features](#features)
-- [Tech Stack](#tech-stack)
+- [Technical Stack](#tech-stack)
 - [Database Schema](#database-schema)
 - [Architecture](#architecture)
 - [Modules](#modules)
 - [Prerequisites](#prerequisites)
-- [Installation](#installation)
+- [Instructions](#instructions)
 - [Configuration](#configuration)
 - [Usage](#usage)
 - [Project Structure](#project-structure)
@@ -30,9 +30,8 @@ Browser-based multiplayer gaming with real-time chat, friends, matchmaking, achi
 The client is a **Next.js** app using **REST** and **Socket.IO** against a **NestJS** backend. Typed clients can be generated from the **OpenAPI** spec in development. In Docker, **Nginx** exposes a single **HTTPS** origin that serves the app and forwards `/api/` and `/socket.io/` to the API.
 
 ## Team Information
-Use subsections for each member (role, responsibilities). Example shape:
 
-### aerrfig — Product Owner (PO)
+### aerrfig — Product Owner / Product Manager (PO/PM)
 
 **Responsibilities:**
   - Defined product vision and priorities
@@ -44,12 +43,13 @@ Use subsections for each member (role, responsibilities). Example shape:
   - Ensured features aligned with user needs and project goals ensuring accessible experience
   - Authentication module allowing user to sign up and login to his account added other auth features like OAuth and 2FA ensuring secure access to plateform
 
-### aoukouho — Tech lead
+### aoukouho — Tech lead / Developer
 
 **Responsibilities:**
   - Developed matchmaking system backend
   - Design the infrastrucutre and database schema
   - Implemented core Exploading Kittens game logic and experience
+  - Implemented Dashboard backend ressources
   - implemented Gamification system (Achievements system, level, Leaderboard, games statistics)
   - Implemented chat feature enabling smooth communication between users using websockets
   - Created Notifications system works along with achievements system and level up
@@ -83,7 +83,7 @@ Use subsections for each member (role, responsibilities). Example shape:
 - **Dashboard** — Signed-in home / overview area.
 - **Legal** — Terms of use and privacy policy routes in the web app.
 
-## Tech Stack
+## Technical Stack
 
 ### Frontend
 
@@ -110,33 +110,14 @@ Use subsections for each member (role, responsibilities). Example shape:
 
 - **Monorepo**: Turborepo, pnpm workspaces
 - **Containerization**: Docker & Docker Compose (Postgres, Nest, Next, Nginx)
-- **Reverse proxy / TLS**: Nginx (HTTPS on **443** in the default Compose file)
+- Reverse proxy / TLS**: Nginx (HTTPS over port **1443** in the default Compose file)
 - **Quality**: Biome (lint/format)
 - **Automation**: Makefile (`build`, `down`, `clean`, `re`)
 
 ## Database Schema
 
 ### Tables and relationships (high level)
-
-```text
-                    ┌─────────────┐
-                    │    users    │
-                    └──────┬──────┘
-           ┌───────────────┼───────────────┐
-           │               │               │
-           ▼               ▼               ▼
-    ┌─────────────┐  ┌─────────────┐  ┌───────────────────┐
-    │   friends   │  │    chats    │  │    notifications    │
-    └─────────────┘  └──────┬──────┘  └────────────────────┘
-                            │
-                            ▼
-                     ┌─────────────┐
-                     │  messages   │
-                     └─────────────┘
-
-    users ── matches / game_room / mode-specific stats
-         ── achievements ⇄ user_achievements
-```
+![image](https://media.discordapp.net/attachments/1225970241507426414/1498651208209137696/transcendence.png?ex=69f1ef33&is=69f09db3&hm=e86af9f66fc7e20cd93cee921949089be0ec4d21956c7b081cbdfd925a511afa&=&format=webp&quality=lossless&width=1302&height=1278)
 
 ### Representative entities
 
@@ -217,19 +198,84 @@ Backend responsibility is split into **NestJS modules** under [`apps/server/src`
 
 | Module | Role |
 | ------ | ---- |
+| **AppModule** | Root module that bootstraps the application and registers global providers |
 | **AuthModule** | Register, login, logout, JWT cookie/session flow, Google OAuth callback, 2FA endpoints |
 | **UsersModule** | Profiles and account fields |
 | **FriendsModule** | Friend relationships; HTTP + gateway |
 | **ChatModule** | Conversations, messages, chat gateway |
 | **MatchMakingModule** | Queue, teams, matchmaking gateway |
 | **GameModule** | Core match entities (`matches`, `player_match_stats`) and game gateway |
-| **GamesModule** | Rooms, football stats, Exploding Kittens, user game profiles |
+| **GamesModule** | Rooms, football stats, user game profiles |
+| **ExplodingKittensModule** | Exploding Kittens core logic, gateway, rooms, and services |
 | **NotificationsModule** | User notifications |
 | **AchievementsModule** | Achievements and unlocks |
 
 **Cross-cutting**: global **JwtAuthGuard**, **ThrottlerModule**, **ConfigModule**.
 
 **Monorepo packages**: `apps/web` (frontend), `apps/server` (API), `packages/shared` (shared types/utilities).
+
+## Project Requirements (Major & Minor Modules)
+
+The project adheres to the specific point-based system of ft_transcendence.
+
+### Point Calculation
+
+**Total Points Evaluation** (Major = 2pts, Minor = 1pt)
+
+| Module | Type | Points | Team Member |
+|--------|------|--------|-------------|
+| Use a framework as backend | Major | 2 | aoukouho, aerrfig |
+| Use a front-end framework or toolkit | Minor | 1 | aerrfig, aoukouho |
+| Use a database for the backend | Minor | 1 | aoukouho |
+| Two-Factor Authentication (2FA) / OAuth | Major | 2 | aerrfig |
+| Use Matchmaking | Major | 2 | aoukouho, aerrfig |
+| Live chat | Major | 2 | aoukouho |
+| Secondary game (Exploding Kittens) | Major | 2 | aoukouho |
+| Dashboard / Advanced Profile / Gamification | Major | 2 | aerrfig, aoukouho |
+
+*(Note: Adjust the above selection based on your final evaluation requirements).*
+
+### Justification and Implementation details
+
+#### 1. Backend Framework (Major - 2pts)
+- **Justification:** Strict requirement. We selected NestJS for its robust architectural patterns, native TypeScript support, and out-of-the-box WebSockets compatibility.
+- **Implementation:** Built upon logical feature modules (Users, Auth, Game, Chat, etc.), utilizing dependency injection, standard Guards for auth, and TypeORM for queries.
+- **Worked on by:** aoukouho, aerrfig
+
+#### 2. Frontend Framework (Minor - 1pt)
+- **Justification:** Required for better interactive UX and structured routing. Next.js 16 leverages App Router and seamless TS syntax.
+- **Implementation:** React with Zustand for state, TailwindCSS for styling, and Socket.IO-client for real-time reactivity. Uses Server Components where applicable.
+- **Worked on by:** aerrfig, aoukouho
+
+#### 3. Database (Minor - 1pt)
+- **Justification:** Essential for saving game state, match history, entities and users.
+- **Implementation:** PostgreSQL configured in `docker-compose.yml` and accessed via TypeORM entities mapping table relations.
+- **Worked on by:** aoukouho
+
+#### 4. Authentication: 2FA & OAuth (Major - 2pts)
+- **Justification:** Highly increases platform security and simplifies the onboarding process.
+- **Implementation:** Local password hashing (bcrypt) alongside Google OAuth (`google` passport strategy). TOTP-based 2FA (`otplib`) blocks full route access via customized JWT states until verified.
+- **Worked on by:** aerrfig
+
+#### 5. Matchmaking (Major - 2pts)
+- **Justification:** Enhances the competitive game experience by automatically coupling awaiting players.
+- **Implementation:** In-memory queue system via Socket.IO events (`MatchMakingModule`). Groups players and sets up fresh game instances dynamically.
+- **Worked on by:** aoukouho, aerrfig
+
+#### 6. Live Chat (Major - 2pts)
+- **Justification:** Key community feature allowing interactions directly inside the project dashboard.
+- **Implementation:** Persistent channels to send messages. Fully handled by `ChatModule` passing DTO-validated payloads through socket pipes.
+- **Worked on by:** aoukouho 
+
+#### 7. Secondary Game: Exploding Kittens (Major - 2pts)
+- **Justification:** A custom complex game. Implementing an entirely different genre (card game) showcases backend flexibility in handling turn-based discrete logic versus a typical physics tick game.
+- **Implementation:** `ExplodingKittensModule` handles strictly server-validated turn logic, card draws, and specialized game events.
+- **Worked on by:** aoukouho
+
+#### 8. Advanced Profile, Dashboard & Achievements (Major - 2pts)
+- **Justification:** Brings the whole project together by adding gamification metrics and overview interfaces.
+- **Implementation:** Dedicated routes aggregating matches, wins/losses, friends list, and dynamic achievement unlocking hooks evaluated periodically.
+- **Worked on by:** aerrfig, aoukouho
 
 ## Prerequisites
 
@@ -238,7 +284,7 @@ Backend responsibility is split into **NestJS modules** under [`apps/server/src`
 - **Docker** and **Docker Compose** (for the full stack with Postgres + Nginx)
 - **Git**
 
-## Installation
+## Instructions
 
 ### Using Docker (recommended)
 
@@ -262,8 +308,8 @@ Backend responsibility is split into **NestJS modules** under [`apps/server/src`
    ```
    Or: `docker compose up` (without `make clean`) if you want to keep local `node_modules`.
 5. **Access**
-   - App: **https://localhost** (accept the dev certificate if needed)
-   - REST (via proxy): **https://localhost/api** (paths map to Nest without the `/api` prefix on the server)
+   - App: **https://localhost:1443** (accept the dev certificate if needed)
+   - REST (via proxy): **https://localhost:1443/api** (paths map to Nest without the `/api` prefix on the server)
    - OpenAPI UI (development API only): **http://localhost:3000/docs** when `NODE_ENV=development`
 
 ### Local development without Docker
@@ -291,12 +337,12 @@ Replace placeholders from [`.env.example`](.env.example):
 | `DB_NAME` | Yes | `ft_transcendence_db` | Database name |
 | `DB_SSL` | Yes | `false` locally | `true` if Postgres requires TLS |
 | `JWT_SECRET` | Yes | long random string | JWT signing |
-| `CORS_ORIGIN` | Yes | `https://localhost` or `http://localhost:3001` | Allowed browser origin |
-| `NEXT_PUBLIC_SERVER_URL` | Yes for web image builds | `https://localhost/api` | Public REST base URL in the client |
-| `NEXT_PUBLIC_SOCKET_SERVER` | Yes for web image builds | `https://localhost` | Socket.IO origin for the browser |
-| `FRONTEND_URL` | Yes for OAuth redirects | `https://localhost` | Post-login redirect base |
+| `CORS_ORIGIN` | Yes | `https://localhost:1443` or `http://localhost:3001` | Allowed browser origin |
+| `NEXT_PUBLIC_SERVER_URL` | Yes for web image builds | `https://localhost:1443/api` | Public REST base URL in the client |
+| `NEXT_PUBLIC_SOCKET_SERVER` | Yes for web image builds | `https://localhost:1443` | Socket.IO origin for the browser |
+| `FRONTEND_URL` | Yes for OAuth redirects | `https://localhost:1443` | Post-login redirect base |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | For Google login | from Google Cloud | OAuth credentials |
-| `GOOGLE_CALLBACK_URL` | For Google login | `https://localhost/api/auth/google/callback` | Must match Google Cloud and Nginx |
+| `GOOGLE_CALLBACK_URL` | For Google login | `https://localhost:1443/api/auth/google/callback` | Must match Google Cloud and Nginx |
 
 Compose also sets **`INTERNAL_SERVER_URL=http://server:3000`** on the **web** service for server-side fetches ([`docker-compose.yml`](docker-compose.yml)).
 
@@ -308,7 +354,7 @@ Edit [`nginx/default.conf`](nginx/default.conf) for proxy paths, timeouts, and T
 
 ### Creating an account
 
-1. Open **https://localhost** (Docker) or your dev URL.
+1. Open **https://localhost:1443** (Docker) or your dev URL.
 2. Use **Sign up** or **Google** (if OAuth env vars are set).
 3. Complete any **2FA** steps if enabled for your account.
 
@@ -354,12 +400,14 @@ ft_transcendence/
 │       ├── Dockerfile
 │       └── package.json
 ├── packages/
-│   └── shared/              # Shared package
+│   ├── config/              # Shared tooling configs (tsconfig)
+│   └── shared/              # Shared types and logic
 ├── nginx/
 │   ├── default.conf
 │   └── Dockerfile
 ├── docker-compose.yml
 ├── Makefile
+├── pnpm-workspace.yaml
 ├── turbo.json
 ├── package.json
 └── .env.example
@@ -402,7 +450,7 @@ GET    /auth/google/callback
 
 ### Socket.IO events (illustrative)
 
-Events are defined on gateways under `apps/server/src` (e.g. `chat`, `game`, `match-making`, `friends`, `explodingkittens`). Examples:
+Events are defined on gateways under `apps/server/src` (e.g. `chat`, `game`, `match-making`, `friends`, `explodingkittens`, `presence`). Examples:
 
 **Chat**
 
@@ -466,7 +514,8 @@ pnpm build            # Production builds
 pnpm start            # Run built apps
 pnpm check            # Biome
 pnpm check-types      # TypeScript
-pnpm --filter web api:generate   # (create typesafe clients' fetcher based on the swagger docs in the backend)
+pnpm --filter web api:generate   # (create typesafe clients' fetcher based on the swagger docs)
+pnpm --filter web create:feature <name> # Scaffolds a new Next.js feature folder structure
 ```
 
 ### Database
@@ -479,7 +528,7 @@ pnpm --filter web api:generate   # (create typesafe clients' fetcher based on th
 
 - **`make build` deleted `node_modules`** — `build` depends on `clean`. Run `pnpm install` afterward, or start Compose without going through `make build`.
 - **CORS or Socket failures** — `CORS_ORIGIN` and `NEXT_PUBLIC_*` must match the exact origin you open in the browser (scheme + host + port).
-- **Google redirect_uri mismatch** — `GOOGLE_CALLBACK_URL` must match the console registration (e.g. `https://localhost/api/auth/google/callback`).
+- **Google redirect_uri mismatch** — `GOOGLE_CALLBACK_URL` must match the console registration (e.g. `https://localhost:1443/api/auth/google/callback`).
 - **pnpm --filter web api:generate does not works (dev mode only)** the server need to be running so this command can work
 
 ## Cleanup
@@ -503,6 +552,8 @@ Removes `node_modules`, `.next`, `dist`, `.turbo`, etc.
 ### Other targets
 
 - `make re` — `down` then `build`
+- `make build-nocache` — Builds the docker images from scratch without using cache
+- `make nuke` — DANGEROUS! Removes all containers, images, volumes, and networks globally on the Docker host, not just for this project. Use with extreme caution.
 
 ## Resources
 

@@ -72,10 +72,15 @@ export class NotificationsService {
 
   async createNotificationAndNotitify(userId: number, type: NotificationType, message: string)
   {
+
     const notification = await this.create(userId, type, message);
+
     this.notificationsServerService.notify(userId, notification);
     console.log('notify user:', userId);
   }
+
+
+
 
 
 }
