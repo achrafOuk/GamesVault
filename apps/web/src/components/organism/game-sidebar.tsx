@@ -1,61 +1,76 @@
 import {
 	Gamepad,
 	LayoutDashboard,
+	LogOut,
 	MessageSquare,
 	Settings,
-	Store,
 	User,
 } from "lucide-react";
-import { Poppins } from "next/font/google";
 import { usePathname } from "next/navigation";
 import type React from "react";
-import { useEffect } from "react";
 import { SideBar } from "@/components/organism/sidebar";
+import { useLogout } from "@/hooks/use-logout";
+import { ImportantActionButton } from "../molecules/important-action";
+import { tomorrowSans } from "./header";
 
-const poppins = Poppins({
-	variable: "--font-poppins",
-	weight: ["500", "600", "700"],
-});
-
-const SIDE_BAR_ELEMENTS = [
+const MAIN_NAV_ELEMENTS = [
 	{
 		title: "Dashboard",
-		icon: <LayoutDashboard className={"h-5 w-5"} />,
-		link: "/",
+		icon: <LayoutDashboard className={"h-6 w-6"} />,
+		link: "/dashboard",
 	},
 	{
 		title: "Chat",
-		icon: <MessageSquare className={"h-5 w-5"} />,
+		icon: <MessageSquare className={"h-6 w-6"} />,
 		link: "/chat",
 	},
-	{ title: "Game", icon: <Gamepad className={"h-5 w-5"} />, link: "/game" },
-	{ title: "Store", icon: <Store className={"h-5 w-5"} />, link: "/store" },
-	{
-		title: "Settings",
-		icon: <Settings className={"h-5 w-5"} />,
-		link: "/settings",
-	},
-	{ title: "Profile", icon: <User className={"h-5 w-5"} />, link: "/profile" },
+	{ title: "Game", icon: <Gamepad className={"h-6 w-6"} />, link: "/game" },
+	// { title: "Store", icon: <Store className={"h-6 w-6"} />, link: "/store" },
+	{ title: "Profile", icon: <User className={"h-6 w-6"} />, link: "/profile" },
 ];
 
 export const GameSideBar: React.FC = () => {
 	const pathname = usePathname();
+	const { logout } = useLogout();
 
 	return (
-		<SideBar className={`${poppins.className}`}>
-			<SideBar.Header>Ping Pong</SideBar.Header>
-			<SideBar.Group>
-				{SIDE_BAR_ELEMENTS.map(({ title, icon, link }) => (
+		<SideBar className={tomorrowSans.className}>
+			<SideBar.Header>PING BANG</SideBar.Header>
+			<div className="flex grow items-center pb-36">
+				<SideBar.Group>
+					{MAIN_NAV_ELEMENTS.map(({ title, icon, link }) => (
+						<SideBar.Element
+							href={link}
+							isActive={pathname.startsWith(link)}
+							key={title}
+							title={title}
+						>
+							{icon}
+						</SideBar.Element>
+					))}
+				</SideBar.Group>
+			</div>
+			<SideBar.Footer>
+				<SideBar.Element
+					href="/settings"
+					isActive={pathname === "/settings"}
+					title="Settings"
+				>
+					<Settings className="h-5 w-5" />
+				</SideBar.Element>
+				<ImportantActionButton
+					title="Are you sure you want to leave?"
+					onClick={() => logout()}
+				>
 					<SideBar.Element
-						href={link}
-						isActive={pathname === link}
-						key={title}
-						title={title}
+						isActive={false}
+						title="Logout"
+						className="text-base text-primary"
 					>
-						{icon}
+						<LogOut className="h-5 w-5" />
 					</SideBar.Element>
-				))}
-			</SideBar.Group>
+				</ImportantActionButton>
+			</SideBar.Footer>
 		</SideBar>
 	);
 };

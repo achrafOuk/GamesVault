@@ -1,89 +1,108 @@
-import { motion } from "framer-motion";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
-import { SidebarProvider, useSidebarContext } from "@/providers/sidebar";
+import { useSidebarContext } from "@/providers/sidebar";
 
-export const SideBar: React.FC<{ children: ReactNode; className?: string }> & {
+export const SideBar: React.FC<{
+	children: ReactNode;
+	className?: string;
+}> & {
 	Header: React.FC<{ children: ReactNode }>;
 	Group: React.FC<{ children: ReactNode }>;
+	Footer: React.FC<{ children: ReactNode }>;
 	Element: React.FC<{
 		children: ReactNode;
 		title: string;
 		isActive: boolean;
-		href: string;
+		href?: string;
+		onClick?: () => void;
+		className?: string;
 	}>;
 } = ({ children, className }) => {
-	const [open, setOpen] = useState(true);
-	const value = { open, setOpen };
+	const { open, setOpen } = useSidebarContext();
 
 	return (
-		<SidebarProvider value={value}>
-			<motion.aside
-				className={cn("border-r", className)}
-				animate={{
-					width: open ? "280px" : "auto",
-				}}
-				transition={{ duration: 0.5 }}
-				initial={false}
+		<>
+			<button
+				type="button"
+				aria-label="Close sidebar"
+				onClick={() => setOpen(false)}
+				className={cn(
+					"fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 md:hidden",
+					open ? "opacity-100" : "pointer-events-none opacity-0",
+				)}
+			/>
+			<aside
+				className={cn(
+					"fixed z-2000 h-screen flex-col overflow-visible border-white/10 border-r bg-background transition-all duration-300 ease-in-out md:z-30",
+					open
+						? "w-64 translate-x-0"
+						: "-translate-x-full w-20 md:translate-x-0",
+					className,
+				)}
 			>
-				{children}
-			</motion.aside>
-		</SidebarProvider>
+				<div className="sticky top-0 flex h-full grow flex-col">{children}</div>
+			</aside>
+			<button
+				onClick={() => setOpen(!open)}
+				type="button"
+				className={cn(
+					"-translate-y-1/2 fixed top-[43%] z-50 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-white transition-all duration-300",
+					open ? "left-60" : "left-2 md:left-16",
+				)}
+			>
+				{!open ? (
+					<ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
+				) : (
+					<ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
+				)}
+			</button>
+		</>
 	);
 };
 
 const SidebarHeader: React.FC<{ children: ReactNode }> = ({ children }) => {
-	const { open, setOpen } = useSidebarContext();
+	const { open } = useSidebarContext();
 	return (
-		<div className={"relative flex items-center gap-4 border-b p-6 uppercase"}>
-			<Image src="/logo.svg" alt="logo" width={32} height={32} />
-			{open && <div>{children}</div>}
-			<button
-				onClick={() => setOpen(!open)}
-				type={"button"}
-				className={
-					"translate-0 absolute right-0 mr-[-10px] transform cursor-pointer rounded-full border-r-2 bg-background"
-				}
-			>
-				{!open ? (
-					<ChevronRight className={"h-5 w-5"} />
-				) : (
-					<ChevronLeft className={"h-5 w-5"} />
-				)}
-			</button>
+		<div
+			className={cn(
+				"flex items-center font-bold text-2xl uppercase",
+				open ? "gap-4 py-9 pt-15 pr-9 pl-5" : "justify-center px-2 py-9 pt-12",
+			)}
+		>
+			<Image
+				src="/logo.svg"
+				alt="logo"
+				width={40}
+				height={40}
+				className="shrink-0"
+			/>
+			{open && <div className="whitespace-nowrap">{children}</div>}
 		</div>
 	);
 };
 
 const SidebarGroup: React.FC<{ children: ReactNode }> = ({ children }) => {
 	const { open } = useSidebarContext();
-
-	const containerVariants = {
-		open: {
-			transition: {
-				staggerChildren: 0.05,
-			},
-		},
-		closed: {
-			transition: {
-				staggerChildren: 0.03,
-				staggerDirection: -1,
-			},
-		},
-	};
-
 	return (
-		<motion.div
-			className={"flex w-full flex-col gap-2 p-4"}
-			variants={containerVariants}
-			initial={false}
-			animate={open ? "open" : "closed"}
+		<div
+			className={cn("flex w-full flex-col gap-6 p-4", !open && "items-center")}
 		>
 			{children}
-		</motion.div>
+		</div>
+	);
+};
+
+const SidebarFooter: React.FC<{ children: ReactNode }> = ({ children }) => {
+	const { open } = useSidebarContext();
+	return (
+		<div
+			className={cn("flex w-full flex-col gap-0 p-4", !open && "items-center")}
+		>
+			{children}
+		</div>
 	);
 };
 
@@ -91,41 +110,37 @@ const SidebarElement: React.FC<{
 	children: ReactNode;
 	title: string;
 	isActive: boolean;
-	href: string;
-}> = ({ children, title, isActive, href }) => {
+	href?: string;
+	onClick?: () => void;
+	className?: string;
+}> = ({ children, title, isActive, href, onClick, className }) => {
 	const { open } = useSidebarContext();
 
-	const itemVariants = {
-		open: {
-			opacity: 1,
-			x: 0,
-		},
-		closed: {
-			opacity: 1,
-			x: 0,
-		},
-	};
-
-	return (
-		// @ts-expect-error
-		<Link href={href}>
-			<motion.div
-				className={cn(
-					"flex cursor-pointer items-center gap-4 rounded-sm p-3 text-secondary text-sm transition-colors duration-200",
-					isActive && "bg-primary text-foreground",
-				)}
-				variants={itemVariants}
-				whileHover={{ scale: 1.02 }}
-				whileTap={{ scale: 0.98 }}
-				transition={{ duration: 0.1 }}
-			>
-				{children}
-				{open && <p>{title}</p>}
-			</motion.div>
-		</Link>
+	const content = (
+		<div
+			className={cn(
+				"flex cursor-pointer items-center rounded-sm p-3 text-sidebar-foreground text-sm transition duration-500 hover:scale-105",
+				open ? "gap-4" : "justify-center",
+				isActive && "bg-primary text-foreground",
+				className,
+			)}
+		>
+			<span className="shrink-0">{children}</span>
+			{open && <p className="whitespace-nowrap">{title}</p>}
+		</div>
 	);
+
+	if (onClick) {
+		return (
+			<button type="button" onClick={onClick} className="w-full">
+				{content}
+			</button>
+		);
+	}
+	return <Link href={href || "/"}>{content}</Link>;
 };
 
 SideBar.Header = SidebarHeader;
 SideBar.Group = SidebarGroup;
+SideBar.Footer = SidebarFooter;
 SideBar.Element = SidebarElement;

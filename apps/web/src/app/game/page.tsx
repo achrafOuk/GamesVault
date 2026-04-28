@@ -1,18 +1,63 @@
 "use client";
+import { Pixelify_Sans } from "next/font/google";
+import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import GlobalLayout from "@/components/layouts/global-layout";
-import { main } from "@/features/game/utils/main";
-import {useQuery} from "@tanstack/react-query";
-import {$api} from "@/utils/api";
+import Loader from "@/components/loader";
+import { InvitedDialog } from "@/features/game/components/molecules/invited-dialog";
+import { ResumeDialog } from "@/features/game/components/molecules/resume-dialog";
+import { GameDescription } from "@/features/game/components/organisms/game-description";
+import { GameHeroSection } from "@/features/game/components/organisms/game-hero";
+import { useGamePageData } from "@/features/game/hooks/use-game-page-data";
+import { MatchmakingProvider } from "@/features/game/providers/matchmaking-provider";
 
-export default function Game() {
+export const pixelify = Pixelify_Sans({
+	weight: ["400", "500"],
+	subsets: ["latin"],
+	variable: "--pixelify-sans",
+	preload: false,
+});
+
+const GameContent = () => {
+	const router = useRouter();
+	const { me, gameStats, isLoading, isError } = useGamePageData();
+
 	useEffect(() => {
-		main();
-	}, []);
+		if (isError) {
+			router.replace("/");
+		}
+	}, [isError, router]);
 
+	if (isLoading || !me) {
+		return <Loader />;
+	}
 	return (
 		<GlobalLayout>
-			<canvas id="game" className={"h-full w-full border-4 border-primary"} />
+			<InvitedDialog />
+			<ResumeDialog />
+			<div
+				className={`flex ${pixelify.className} h-full w-full flex-col gap-2`}
+			>
+				<div>
+					<p className={"font-medium text-xl"}>Available Games</p>
+				</div>
+				<div className="flex h-full w-full gap-2">
+					<div className="flex grow flex-col gap-2">
+						<GameHeroSection gameStats={gameStats} />
+						<GameDescription />
+					</div>
+					{/* <Leaderboard /> */}
+					{/* <GamePageSidebar me={me} gameStats={gameStats} /> */}
+				</div>
+			</div>
 		</GlobalLayout>
+	);
+};
+
+export default function Game() {
+	return (
+		<MatchmakingProvider>
+			<GameContent />
+		</MatchmakingProvider>
 	);
 }

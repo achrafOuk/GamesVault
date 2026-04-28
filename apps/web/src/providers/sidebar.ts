@@ -1,13 +1,31 @@
-import { createContext, useContext } from "react";
+import {
+	createContext,
+	createElement,
+	type ReactNode,
+	useContext,
+	useState,
+} from "react";
 
-interface sidebarContextData {
+interface SidebarContextData {
 	open: boolean;
 	setOpen: (open: boolean) => void;
 }
 
-const sidebarContext = createContext<sidebarContextData | undefined>(undefined);
+interface SidebarProviderProps {
+	children: ReactNode;
+	defaultOpen?: boolean;
+}
 
-export const SidebarProvider = sidebarContext.Provider;
+const sidebarContext = createContext<SidebarContextData | undefined>(undefined);
+
+export function SidebarProvider({
+	children,
+	defaultOpen = false,
+}: SidebarProviderProps) {
+	const [open, setOpen] = useState(defaultOpen);
+
+	return createElement(sidebarContext.Provider, { value: { open, setOpen } }, children);
+}
 
 export const useSidebarContext = () => {
 	const context = useContext(sidebarContext);

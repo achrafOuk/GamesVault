@@ -4,30 +4,30 @@
  */
 
 export interface paths {
-    "/todos": {
+    "/users": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["TodosController_getTodos"];
+        get: operations["UsersController_findAll"];
         put?: never;
-        post: operations["TodosController_addTodo"];
+        post: operations["UsersController_create"];
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["UsersController_update"];
         trace?: never;
     };
-    "/todos/{id}": {
+    "/users/search": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["TodosController_getOneTodo"];
+        get: operations["UsersController_searchUsers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -36,14 +36,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/": {
+    "/users/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["AppController_getHello"];
+        get: operations["UsersController_findOne"];
         put?: never;
         post?: never;
         delete?: never;
@@ -52,16 +52,729 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/{username}": {
+    "/auth/register": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["AppController_testHello"];
+        get?: never;
+        put?: never;
+        post: operations["AuthController_register"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/verify-login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_verifyTwoFaLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_generateTwoFa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_enableTwoFa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/2fa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_disableTwoFa"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/logout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AuthController_logout"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_getMe"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_googleLogin"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AuthController_googleCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/achievements/user/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** get the achievements of a user */
+        get: operations["AchievementsController_getUserAchievements"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** return paginated notification */
+        get: operations["NotificationsController_getAll"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/unread/count": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** return the number of unread notifications */
+        get: operations["NotificationsController_getUnreadCount"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** set all the messages of a user as read */
+        post: operations["NotificationsController_markAllAsRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_streamNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/send-test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotificationsController_sendTestNotification"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FriendsController_sendFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FriendsController_acceptFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FriendsController_rejectFriendRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["FriendsController_removeFriend"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FriendsController_getFriends"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/pending": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FriendsController_getPendingRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/friends/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FriendsController_getSentRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/create-team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MatchMakingController_getTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/team": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get current user team */
+        get: operations["MatchMakingController_fetchTeam"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/invite/{invitedId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Invite a user to your team */
+        post: operations["MatchMakingController_inviteUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/invite/{teamId}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept a team invitation */
+        post: operations["MatchMakingController_acceptInviteUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/invite/{teamId}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline a team invitation */
+        post: operations["MatchMakingController_declineInviteUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/leave/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leave a team */
+        post: operations["MatchMakingController_leaveTeam"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/match-making/config/{teamId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Update team configuration (leader only) */
+        post: operations["MatchMakingController_updateTeamConfig"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/stats/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getUserStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/history/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getUserMatchHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/{matchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GameController_getMatchDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/game/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["GameController_resetGames"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/result/{game}/{roomId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Match result for a room
+         * @description Returns the stored result for the given game and room identifier.
+         */
+        get: operations["GamesController_getGameResult"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/history/{game}/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paginated match history for a user
+         * @description Returns football or Exploding Kittens history based on `game`. Use `page` and `limit` query parameters (defaults: page=1, limit=20).
+         */
+        get: operations["GamesController_getUserGameHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/stats/{game}/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * User statistics for a game
+         * @description Returns profile stats (wins, losses, played, xp, level). Football responses also include goals, assists, and mvp from match stats.
+         */
+        get: operations["GamesController_getUserStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/leaderboard/{game}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Paginated leaderboard
+         * @description Players ranked by level then xp for the given game. Global `position` is stable across pages. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
+        get: operations["GamesController_getLeaderboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/profile/{game}/{userId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public game profile for a user
+         * @description Returns nickname, avatar, level, and xp for the user in the given game. Omitting a profile row yields an empty response body.
+         */
+        get: operations["GamesController_getUserProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/contact/{userid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create a new direct conversation with a user */
+        post: operations["ChatController_createNewConversation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/contacts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get current user chat contacts
+         * @description Paginated list ordered by latest message activity. Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
+        get: operations["ChatController_getContacts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/contact/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a contact details by conversation id */
+        get: operations["ChatController_getChatContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/chat/messages/{chatId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get messages for a conversation
+         * @description Paginated messages in chronological order (oldest first in each page). Use `page` and `limit` (defaults: page=1, limit=20; max limit=100).
+         */
+        get: operations["ChatController_getChatMessage"];
+        put?: never;
+        /** Send a message to a chat */
+        post: operations["ChatController_sendMessage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -72,24 +785,596 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        TodoDto: {
+        CreateUserDto: {
+            firstName: string;
+            lastName: string;
+            email: string;
+            nickname: string;
+            password: string;
+        };
+        FootballStats: {
+            footballStatsId: number;
+            user: components["schemas"]["User"];
+            goals: number;
+            assists: number;
+            mvp: number;
+        };
+        Matches: {
+            id: number;
+            gameRoom: components["schemas"]["GameRoom"];
+            /** @enum {string} */
+            winner: "RED" | "BLUE" | "DRAW";
+            blueScore: number;
+            redScore: number;
+            duration: number;
+            mvp: components["schemas"]["User"];
+        };
+        GameRoom: {
+            id: number;
+            /** @enum {string} */
+            game_type: "exploding_game" | "football";
+            /** Format: date-time */
+            created_at: string;
+            matches: components["schemas"]["Matches"][];
+        };
+        FootballPlayerMatchStats: {
+            id: number;
+            user: components["schemas"]["User"];
+            game_room: components["schemas"]["GameRoom"];
+            goals: number;
+            assists: number;
+            /** @enum {string} */
+            team: "BLUE" | "RED";
+        };
+        ExplodingKittensResults: {
+            id: number;
+            user: components["schemas"]["User"];
+            game_room: components["schemas"]["GameRoom"];
+            score: number;
+            isWinner: boolean;
+            playersCount: number;
+        };
+        Achievement: {
             id: number;
             name: string;
-            description: string;
-            done: boolean;
-            /** Format: date-time */
-            createdAt: string;
-            /** Format: date-time */
-            updatedAt: string;
+            details: string;
+            condition: number;
+            achievement_type: Record<string, never>;
+            game_name: Record<string, never>;
+            userachievements: components["schemas"]["UserAchievement"][];
         };
-        CreateTodoDto: {
+        UserAchievement: {
+            id: number;
+            /** Format: date-time */
+            obtiened_at: string | null;
+            counter: number;
+            user: components["schemas"]["User"];
+            achievement: components["schemas"]["Achievement"];
+        };
+        User: {
+            id: number;
+            firstName: string;
+            lastName: string;
+            email: string;
+            nickname: string;
+            password: string;
+            quote: string;
+            profilePic: string;
+            isOnline: boolean;
+            isTwoFaEnabled: boolean;
+            googleId: string | null;
+            twoFaSecret: string;
+            gameProfiles: components["schemas"]["UsersGameProfile"][];
+            footballStats: components["schemas"]["FootballStats"];
+            football_player_stats: components["schemas"]["FootballPlayerMatchStats"][];
+            ek_player_stats: components["schemas"]["ExplodingKittensResults"];
+            mvpMatches: components["schemas"]["Matches"][];
+            achievements: components["schemas"]["UserAchievement"][];
+        };
+        UsersGameProfile: {
+            statsId: number;
+            user: components["schemas"]["User"];
+            /** @enum {string} */
+            gameType: "exploding_game" | "football";
+            win: number;
+            loss: number;
+            played: number;
+            xp: number;
+            level: number;
+        };
+        UserDto: {
+            id: number;
+            firstName: string;
+            lastName: string;
+            email: string;
+            nickname: string;
+            profilePic?: string;
+            quote?: string;
+            isOnline: boolean;
+            isTwoFaEnabled: boolean;
+        };
+        UpdateUserDto: {
+            firstName?: string;
+            lastName?: string;
+            email?: string;
+            nickname?: string;
+            password?: string;
+            /** @description Base64 data URL or small URL; decoded image size must be ≤ 5MB. */
+            profilePic?: string;
+        };
+        RegisterDto: {
+            firstName: string;
+            lastName: string;
+            /** Format: email */
+            email: string;
+            nickname: string;
+            password: string;
+        };
+        LoginDto: {
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        TwoFaLoginDto: {
+            tempToken: string;
+            code: string;
+        };
+        TwoFaVerifyLoginResponseDto: {
+            /** @description JWT token for authenticated access */
+            token: string;
+        };
+        TwoFaGenerateResponseDto: {
+            /** @description The secret key for 2FA, used for backup and manual entry */
+            secret: string;
+            /** @description Data URL for the QR code to scan with the authenticator app */
+            qrCodeDataUrl: string;
+        };
+        TwoFaCodeDto: {
+            code: string;
+        };
+        AchievementDto: {
+            id: number;
             name: string;
-            description: string;
-            done: boolean;
+            details: string;
             /** Format: date-time */
+            obtiened_at: string | null;
+            counter: number;
+            condition: number;
+            owned: boolean;
+        };
+        /**
+         * @description Notification type
+         * @enum {string}
+         */
+        NotificationType: "FRIEND_REQUEST" | "NEW_ACHIEVEMENT" | "NEW_LEVEL" | "FRIEND_ACCEPT";
+        NotificationDto: {
+            /** @description Notification id */
+            id: number;
+            /** @description Owner user id */
+            userId: number;
+            /** @description Notification type */
+            type: components["schemas"]["NotificationType"];
+            /** @description Notification body */
+            message: string;
+            /** @description Whether the notification has been read */
+            isRead: boolean;
+            /**
+             * Format: date-time
+             * @description Creation timestamp
+             */
             createdAt: string;
+        };
+        PaginationMetaDto: {
+            /** @description Total number of rows across all pages */
+            total: number;
+            /** @description Current page (1-based) */
+            page: number;
+            /** @description Page size */
+            limit: number;
+            /** @description Total number of pages */
+            totalPages: number;
+        };
+        PaginatedNotification: {
+            /** @description Page of notifications */
+            data: components["schemas"]["NotificationDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        NotificationCountDTO: {
+            count: string;
+        };
+        NotificationReadtDTO: {
+            success: boolean;
+        };
+        SendFriendRequestDto: {
+            friend_id: number;
+        };
+        Friend: {
+            user_id: number;
+            friend_id: number;
             /** Format: date-time */
-            updatedAt: string;
+            created_at: string;
+            is_accepted: boolean;
+            user: components["schemas"]["User"];
+            friend: components["schemas"]["User"];
+        };
+        AcceptFriendRequestDto: {
+            user_id: number;
+        };
+        GameTypeDto: {
+            /**
+             * @example football
+             * @enum {string}
+             */
+            game_type: "exploding_game" | "football";
+        };
+        FootballConfigDto: {
+            /** @enum {string} */
+            game_type: "football";
+            size: number;
+            /** @enum {string} */
+            field_color: "green" | "black";
+            time: number;
+        };
+        ExplosionKittensConfigDto: {
+            /** @enum {string} */
+            game_type: "explosion_kittens";
+            size: number;
+        };
+        PlayerDto: {
+            id: number;
+            username: string;
+            isLeader: boolean;
+            /** @enum {string} */
+            status: "pending" | "unready" | "ready";
+            imgUrl: string;
+        };
+        TeamDto: {
+            id: number;
+            players: components["schemas"]["PlayerDto"][];
+            invitedPlayers: components["schemas"]["PlayerDto"][];
+            config: components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+            searchingForMatch: boolean;
+        };
+        SuccessResponseDto: {
+            /** @example true */
+            success: boolean;
+        };
+        TeamConfigBodyDto: {
+            config: components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+        };
+        UserStatsDto: {
+            totalGoals: number;
+            totalAssists: number;
+            totalMatches: number;
+            wins: number;
+            mvpCount: number;
+        };
+        PlayerMatchStatsDto: {
+            id: number;
+            userId: number;
+            nickname: string;
+            /** @enum {string} */
+            team: "red" | "blue";
+            goals: number;
+            assists: number;
+        };
+        MatchDto: {
+            id: number;
+            /** @enum {string} */
+            winner: "red" | "blue" | "draw";
+            blueScore: number;
+            redScore: number;
+            duration: number;
+            mvpUserId?: number | null;
+            /** Format: date-time */
+            playedAt: string;
+            playerStats: components["schemas"]["PlayerMatchStatsDto"][];
+        };
+        FootballHistoryTeamPlayerDto: {
+            /**
+             * @description User id
+             * @example 42
+             */
+            userId: number;
+            /**
+             * @description Display name
+             * @example alice
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example https://example.com/a.png
+             */
+            profilePic: string | null;
+        };
+        UserFootballGameHistoryRowDto: {
+            /**
+             * @description Game type discriminator for this history row
+             * @example football
+             * @enum {string}
+             */
+            game_type: "football";
+            id: number;
+            /**
+             * @description Goals scored by the blue team
+             * @example 2
+             */
+            blueScore: number;
+            /**
+             * @description Goals scored by the red team
+             * @example 1
+             */
+            redScore: number;
+            /**
+             * @description Match outcome for the requesting user
+             * @example winner
+             * @enum {string}
+             */
+            result: "winner" | "draw" | "loss";
+            /** @description Players assigned to the red team for this room */
+            redTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /** @description Players assigned to the blue team for this room */
+            blueTeam: components["schemas"]["FootballHistoryTeamPlayerDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
+        ExplodingKittensHistoryGameResultEntryDto: {
+            /**
+             * @description Score for this player in the room
+             * @example 10
+             */
+            score: number;
+            /**
+             * @description Display name
+             * @example bob
+             */
+            nickname: string;
+            /**
+             * @description Avatar URL or path
+             * @example null
+             */
+            profilePic: string | null;
+            /**
+             * @description User id
+             * @example 7
+             */
+            userId: number;
+        };
+        UserExplodingKittensGameHistoryRowDto: {
+            /**
+             * @description Game type discriminator for this history row
+             * @example exploding-kittens
+             * @enum {string}
+             */
+            game_type: "exploding-kittens";
+            /**
+             * @description `exploding_kittens_results` row id
+             * @example 100
+             */
+            id: number;
+            /**
+             * @description This user's score in the room
+             * @example 8
+             */
+            score: number;
+            /**
+             * @description Total players in the game room for this match
+             * @example 4
+             */
+            players_count: number;
+            /**
+             * @description Whether this user won the match
+             * @example false
+             */
+            isWinner: boolean;
+            /** @description All players in the room with scores (ordered by score ascending) */
+            game_results: components["schemas"]["ExplodingKittensHistoryGameResultEntryDto"][];
+            /**
+             * Format: date-time
+             * @description When the game room was created (`game_rooms.created_at`)
+             */
+            match_date: string;
+        };
+        PaginatedUserGameHistoryDto: {
+            /** @description History rows; shape depends on game (football rows or exploding-kittens rows). */
+            data: (components["schemas"]["UserFootballGameHistoryRowDto"] | components["schemas"]["UserExplodingKittensGameHistoryRowDto"])[];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        UserFootballGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /** @enum {string} */
+            game_type: "football";
+            /**
+             * @description Career goals total (updated when each match is stored)
+             * @example 12
+             */
+            goals: number;
+            /**
+             * @description Career assists total (from `football_stats`)
+             * @example 7
+             */
+            assists: number;
+            /**
+             * @description Number of matches where this user was MVP
+             * @example 3
+             */
+            mvp: number;
+        };
+        UserExplodingKittensGameStatDto: {
+            /**
+             * @description Primary key of the `users_game_profile` row
+             * @example 1
+             */
+            statsId: number;
+            /**
+             * @description Wins recorded for this game
+             * @example 5
+             */
+            win: number;
+            /**
+             * @description Losses recorded for this game
+             * @example 2
+             */
+            loss: number;
+            /**
+             * @description Matches played (wins + losses + draws, per profile logic)
+             * @example 10
+             */
+            played: number;
+            /**
+             * @description Total XP for this game
+             * @example 420
+             */
+            xp: number;
+            /**
+             * @description Level derived from XP for this game
+             * @example 3
+             */
+            level: number;
+            /** @enum {string} */
+            game_type: "exploding_kittens";
+        };
+        LeaderboardEntryDto: {
+            /** @description User id */
+            id: number;
+            nickname: string;
+            /** @description Profile picture URL */
+            profilePic: string | null;
+            level: number;
+            xp: number;
+            /** @description Global rank on this game leaderboard (1 = highest) */
+            position: number;
+        };
+        PaginatedLeaderboardDto: {
+            data: components["schemas"]["LeaderboardEntryDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        UserGameProfilePublicDto: {
+            nickname: string;
+            /** @description Profile picture URL */
+            profilePic: string | null;
+            level: number;
+            xp: number;
+            xpToNextLevel: number;
+        };
+        CreateConversationResponseDto: {
+            /** @description Creation result body. Empty because endpoint currently returns no payload. */
+            conversationId: number;
+        };
+        ContactResponseDto: {
+            /** @example 12 */
+            id: number;
+            /** @example johnny */
+            nickname: string;
+            /** @example John */
+            firstName: string;
+            /** @example Doe */
+            lastName: string;
+            /** @example true */
+            isOnline: boolean;
+            /** @example https://cdn.example.com/avatar.png */
+            ProfilePic: string;
+            /** @example hey there */
+            last_message: string | null;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:15:00.000Z
+             */
+            sendAt: string | null;
+            /** @example true */
+            isRead: boolean | null;
+        };
+        PaginatedContactsResponseDto: {
+            data: components["schemas"]["ContactResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        ChatContactResponseDto: {
+            /** @example 12 */
+            id: number;
+            /** @example John */
+            firstName: string;
+            /** @example Doe */
+            lastName: string;
+            /** @example johnny */
+            nickname: string;
+            /** @example https://cdn.example.com/avatar.png */
+            profilePic: string;
+            /** @example true */
+            isOnline: boolean;
+        };
+        ChatMessageResponseDto: {
+            /** @example 1 */
+            id: number;
+            /** @example Hello */
+            content: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:00:00.000Z
+             */
+            sendAt: string;
+            /** @example false */
+            isMine: boolean;
+        };
+        PaginatedChatMessagesResponseDto: {
+            data: components["schemas"]["ChatMessageResponseDto"][];
+            meta: components["schemas"]["PaginationMetaDto"];
+        };
+        SendMessageDto: {
+            /**
+             * @description Message text
+             * @example Hello!
+             */
+            message: string;
+            chatid: number;
+        };
+        SendMessageResponseDto: {
+            /** @example 45 */
+            id: number;
+            /** @example 12 */
+            chatId: number;
+            /** @example 7 */
+            senderId: number;
+            /** @example Hello there */
+            message: string;
+            /**
+             * Format: date-time
+             * @example 2026-04-23T10:20:00.000Z
+             */
+            createdAt: string;
+            /** @example null */
+            isRead: boolean | null;
         };
     };
     responses: never;
@@ -100,7 +1385,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    TodosController_getTodos: {
+    UsersController_findAll: {
         parameters: {
             query?: never;
             header?: never;
@@ -109,25 +1394,17 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description list of todos */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TodoDto"][];
+                    "application/json": components["schemas"]["UserDto"][];
                 };
-            };
-            /** @description error */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
-    TodosController_addTodo: {
+    UsersController_create: {
         parameters: {
             query?: never;
             header?: never;
@@ -136,7 +1413,94 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateTodoDto"];
+                "application/json": components["schemas"]["CreateUserDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["User"];
+                };
+            };
+        };
+    };
+    UsersController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateUserDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UsersController_searchUsers: {
+        parameters: {
+            query: {
+                /** @description Search query */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"][];
+                };
+            };
+        };
+    };
+    UsersController_findOne: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"];
+                };
+            };
+        };
+    };
+    AuthController_register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterDto"];
             };
         };
         responses: {
@@ -148,29 +1512,120 @@ export interface operations {
             };
         };
     };
-    TodosController_getOneTodo: {
+    AuthController_login: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                id: number;
-            };
+            path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginDto"];
+            };
+        };
         responses: {
-            /** @description one todos */
-            default: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TodoDto"];
+                    "application/json": Record<string, never>;
                 };
             };
         };
     };
-    AppController_getHello: {
+    AuthController_verifyTwoFaLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaLoginDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFaVerifyLoginResponseDto"];
+                };
+            };
+        };
+    };
+    AuthController_generateTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFaGenerateResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_enableTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_disableTwoFa: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFaCodeDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_logout: {
         parameters: {
             query?: never;
             header?: never;
@@ -187,7 +1642,7 @@ export interface operations {
             };
         };
     };
-    AppController_testHello: {
+    AuthController_getMe: {
         parameters: {
             query?: never;
             header?: never;
@@ -197,6 +1652,988 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"];
+                };
+            };
+        };
+    };
+    AuthController_googleLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AuthController_googleCallback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AchievementsController_getUserAchievements: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User ID */
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite sent successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AchievementDto"][];
+                };
+            };
+        };
+    };
+    NotificationsController_getAll: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Notification */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedNotification"];
+                };
+            };
+        };
+    };
+    NotificationsController_getUnreadCount: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationCountDTO"];
+                };
+            };
+        };
+    };
+    NotificationsController_markAllAsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationReadtDTO"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_streamNotifications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotificationsController_sendTestNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    FriendsController_sendFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendFriendRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
+            };
+        };
+    };
+    FriendsController_acceptFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptFriendRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
+            };
+        };
+    };
+    FriendsController_rejectFriendRequest: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptFriendRequestDto"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
+            };
+        };
+    };
+    FriendsController_removeFriend: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Friend"];
+                };
+            };
+        };
+    };
+    FriendsController_getFriends: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"][];
+                };
+            };
+        };
+    };
+    FriendsController_getPendingRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserDto"][];
+                };
+            };
+        };
+    };
+    FriendsController_getSentRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchMakingController_getTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameTypeDto"];
+            };
+        };
+        responses: {
+            /** @description Team created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+        };
+    };
+    MatchMakingController_fetchTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Current user team */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDto"];
+                };
+            };
+        };
+    };
+    MatchMakingController_inviteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description User ID to invite */
+                invitedId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invite sent successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated or invalid invite */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Inviter or invited user not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchMakingController_acceptInviteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation accepted */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated or invalid team */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team or invitation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchMakingController_declineInviteUser: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Invitation declined */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated or invalid team */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team or invitation not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchMakingController_leaveTeam: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Left the team successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuccessResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authenticated or not in team */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Team not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    MatchMakingController_updateTeamConfig: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Team ID */
+                teamId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamConfigBodyDto"];
+            };
+        };
+        responses: {
+            /** @description Team configuration updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FootballConfigDto"] | components["schemas"]["ExplosionKittensConfigDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_getUserStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserStatsDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_getUserMatchHistory: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDto"][];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_getMatchDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                matchId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatchDto"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GameController_resetGames: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Game data reset successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GamesController_getGameResult: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
+                /** @description Game room id */
+                roomId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Result payload; shape depends on `game` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    GamesController_getUserGameHistory: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
+                /** @description User id */
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `data` rows differ by game: football includes blueScore, redScore, result; exploding-kittens includes score, players_count, isWinner, game_results. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedUserGameHistoryDto"];
+                };
+            };
+        };
+    };
+    GamesController_getUserStats: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
+                /** @description User id */
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Merged stats object; fields vary by game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    } & (components["schemas"]["UserFootballGameStatDto"] | components["schemas"]["UserExplodingKittensGameStatDto"]);
+                };
+            };
+        };
+    };
+    GamesController_getLeaderboard: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Leaderboard entries and pagination metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedLeaderboardDto"];
+                };
+            };
+        };
+    };
+    GamesController_getUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Game slug: football or exploding-kittens */
+                game: "exploding-kittens" | "football";
+                /** @description User id */
+                userId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Display fields when a `users_game_profile` row exists for the user and game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserGameProfilePublicDto"];
+                };
+            };
+        };
+    };
+    ChatController_createNewConversation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Target user id */
+                userid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Conversation created successfully (empty payload) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreateConversationResponseDto"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getContacts: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+                /** @description Search contacts by nickname, first name, or last name */
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contacts page with pagination metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedContactsResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getChatContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Contact fetched successfully */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatContactResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_getChatMessage: {
+        parameters: {
+            query?: {
+                /** @description Page number (1-based), default 1 */
+                page?: number;
+                /** @description Page size, default 20, max 100 */
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Messages page with pagination metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedChatMessagesResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChatController_sendMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Conversation id */
+                chatId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendMessageDto"];
+            };
+        };
+        responses: {
+            /** @description Message sent successfully */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SendMessageResponseDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Conversation does not exist or user is not a member */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

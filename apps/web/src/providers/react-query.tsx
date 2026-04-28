@@ -1,14 +1,20 @@
 "use client";
 
-// import { MutationCache } from "@tanstack/query-core";
-import {MutationCache, QueryClient, QueryClientProvider} from "@tanstack/react-query";
-import type { FetchOptions } from "openapi-fetch";
+import {
+	MutationCache,
+	QueryClient,
+	QueryClientProvider,
+} from "@tanstack/react-query";
 import type React from "react";
 
 declare module "@tanstack/react-query" {
 	interface Register {
 		mutationMeta: {
-			invalidatesQueries?: readonly string[] | string[];
+			invalidatesQueries?:
+				| Array<string[]>
+				| Array<readonly string[]>
+				| readonly string[]
+				| string[];
 			successMessage?: string;
 			errorMessage?: string;
 		};
@@ -27,22 +33,26 @@ const queryClient = new QueryClient({
 				// toast.error(mutation.meta.errorMessage);
 			}
 		},
-		onSettled: (_data, _error, _variables, _context, mutation) => {
-			if (mutation.meta?.invalidatesQueries) {
-				queryClient.invalidateQueries({
-					queryKey: mutation.meta.invalidatesQueries,
+		onSettled: async (_data, _error, _variables, _context, mutation) => {
+			const keysToInvalidate = mutation.meta?.invalidatesQueries;
+
+			if (Array.isArray(keysToInvalidate)) {
+				// If it's a 2D array (array of keys), loop and invalidate each
+				keysToInvalidate.forEach((key) => {
+					queryClient.invalidateQueries({ queryKey: key as readonly string[] });
 				});
 			}
 		},
 	}),
 	defaultOptions: {
 		queries: {
+			refetchOnWindowFocus: false,
 			staleTime: 5 * 60 * 1000, // Example stale time
-			retry: false,
+			retry: 1, // Example retry count
 		},
 	},
 });
- 
+
 export default function ReactQueryProvider({
 	children,
 }: {

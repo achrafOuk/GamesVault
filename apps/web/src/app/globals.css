@@ -53,7 +53,7 @@
 	--popover-foreground: oklch(0.985 0 0);
 	--primary: rgb(176, 43, 69);
 	--primary-foreground: oklch(0.205 0 0);
-	--secondary: rgba(100, 116, 139, 1);
+	--secondary: rgba(255, 255, 255, 0.1);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: oklch(0.269 0 0);
 	--muted-foreground: oklch(0.708 0 0);
@@ -69,7 +69,7 @@
 	--chart-4: oklch(0.627 0.265 303.9);
 	--chart-5: oklch(0.645 0.246 16.439);
 	--sidebar: oklch(0.205 0 0);
-	--sidebar-foreground: oklch(0.985 0 0);
+	--sidebar-foreground: oklch(55.439% 0.04078 257.446);
 	--sidebar-primary: oklch(0.488 0.243 264.376);
 	--sidebar-primary-foreground: oklch(0.985 0 0);
 	--sidebar-accent: oklch(0.269 0 0);
@@ -86,7 +86,7 @@
 	--popover-foreground: hsl(0, 0%, 98.5%);
 	--primary: #13a538;
 	--primary-foreground: oklch(0.205 0 0);
-	--secondary: #191f28;
+	--secondary: rgba(255, 255, 255, 0.1);
 	--secondary-foreground: oklch(0.985 0 0);
 	--muted: hsl(0, 0%, 26.9%);
 	--muted-foreground: hsl(0, 0%, 70.8%);
@@ -126,4 +126,31 @@
 
 input[aria-invalid="true"] {
 	border-color: var(--destructive);
+}
+
+.auth-bg-gradiant {
+	background:
+		radial-gradient(ellipse at bottom left, rgba(139, 30, 63, 0.4) 0%, transparent 50%),
+		radial-gradient(ellipse at bottom right, rgba(139, 30, 63, 0.3) 0%, transparent 50%),
+		radial-gradient(ellipse at top center, rgba(30, 30, 80, 0.5) 0%, transparent 60%),
+		#0c0e1a;
+}
+
+@layer utilities {
+	.scrollbar::-webkit-scrollbar {
+		width: 6px;
+	}
+
+	.scrollbar::-webkit-scrollbar-track {
+		border-radius: 100vh;
+	}
+
+	.scrollbar::-webkit-scrollbar-thumb {
+		background: var(--input);
+		border-radius: 100vh;
+	}
+
+	.scrollbar::-webkit-scrollbar-thumb:hover {
+		background: #c0a0b9;
+	}
 }

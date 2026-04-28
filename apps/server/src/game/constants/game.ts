@@ -1,0 +1,22 @@
+export const TICK_RATE = 60;
+export const SPEED = 1 / TICK_RATE;
+export const PLAYER_RADIUS = 0.1;
+export const BALL_RADIUS = 0.05;
+export const TURN_SPEED = SPEED * 4;
+export const MOVE_SPEED = SPEED ;
+export const FRICTION_DECREMENT = SPEED * (15 / 1000);
+export const FRICTION = SPEED * 0.5;
+export const WORLD_WIDTH = 3;
+export const WORLD_HEIGHT = 2;
+export const GOAL_HEIGHT = 0.5;
+export const PLAYERS_IN_ROW = 4;
+export const PLAYER_SIZE = PLAYER_RADIUS * 2;
+export const SPACE = WORLD_HEIGHT - (PLAYER_RADIUS * 2) * PLAYERS_IN_ROW;
+export const SPACE_BETWEEN = SPACE / PLAYERS_IN_ROW;
+
+export const GOAL_CELEBRATION_SECONDS = 3;
+export const KICKOFF_COUNTDOWN_SECONDS = 3;
+export const GOLDEN_GOAL_BANNER_SECONDS = 2;
+export const MATCH_DISPLAY_TOTAL_SECONDS = 90 * 60;
+export const MATCH_EXTRA_TIME_TOTAL_SECONDS = 120 * 60;
+export const FORFEIT_SCORE = 3;

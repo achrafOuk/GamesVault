@@ -1,2 +1,1 @@
-// chat feature entry
-export {};
+export { ChatComponent } from "./chat";

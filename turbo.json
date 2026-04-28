@@ -7,15 +7,14 @@
 			"inputs": ["$TURBO_DEFAULT$", ".env*"],
 			"outputs": ["dist/**"]
 		},
-		"lint": {
-			"dependsOn": ["^lint"]
-		},
-		"check-types": {
-			"dependsOn": ["^check-types"]
+		"start": {
+			"dependsOn": ["^build"],
+			"cache": false,
+			"persistent": true
 		},
 		"dev": {
 			"cache": false,
-			"persistent": true,
+			"persistent": true
 		}
 	}
 }
