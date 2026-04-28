@@ -1,5 +1,5 @@
+import { cn } from "@/lib/utils";
 import {
-	type ExplodingkittensGameClient,
 	type PlayerClient,
 } from "@ft_transcendence/shared";
 
@@ -27,7 +27,7 @@ export function OpponentProfiles({ opponents }: OpponentProfilesProps) {
 					<img
 						src={opponent.profilePic}
 						alt={opponent.name}
-						className="w-[100px] h-[100px] rounded-full border-4 border-[#F8E700CC]"
+						className={cn(`w-[100px] h-[100px] rounded-full border-4 border-[#F8E700CC]`, !opponent.isAlive && "grayscale")}
 					/>
 					<div className="flex flex-col justify-between items-center">
 						<div className="flex flex-row items-center gap-2">

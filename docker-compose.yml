@@ -15,8 +15,6 @@ services:
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_NAME}
     volumes:
-      # Renamed from `postgres_data` so existing clusters with the wrong DB name
-      # do not keep blocking—Compose will create a new volume and re-run init.
       - ft_transcendence_pgdata:/var/lib/postgresql/data
     expose:
       - "5432"
@@ -96,6 +94,7 @@ services:
       - ft_transcendence
     ports:
       - "443:443"
+      - "80:80"
 
 volumes:
   ft_transcendence_pgdata:
