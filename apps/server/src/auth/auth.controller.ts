@@ -32,7 +32,7 @@ export class AuthController {
   constructor(
     private authService: AuthService,
     private twoFaService: TwoFaService,
-  ) {}
+  ) { }
 
   private setTokenCookie(res: Response, token: string) {
     res.cookie('access_token', token, {
@@ -64,7 +64,7 @@ export class AuthController {
 
     const { access_token } = result;
     this.setTokenCookie(res, access_token);
-    return { token: "" };
+    return { token: access_token };
   }
 
   @Public()
@@ -114,7 +114,7 @@ export class AuthController {
   @Public()
   @Get('google')
   @UseGuards(AuthGuard('google'))
-  googleLogin() {}
+  googleLogin() { }
 
   @Public()
   @Get('google/callback')
